@@ -1,0 +1,88 @@
+.hero-scroll-image,
+.hero-scroll-chapter {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-scroll-track[data-scene-active] {
+    scroll-margin-top: var(--scene-inset, 0px);
+  }
+
+  .hero-scroll-track[data-scene-active]::after {
+    content: "";
+    display: block;
+    height: 82vh;
+    height: clamp(460px, 82svh, 760px);
+  }
+
+  .hero-scroll-track[data-scene-active] > .hero {
+    position: sticky;
+    top: var(--scene-inset, 0px);
+    isolation: isolate;
+  }
+
+  [data-scene-active] .hero-scroll-image {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: inherit;
+    transform-origin: 64% 58%;
+    transform: translateY(var(--scene-image-y, 0px)) scale(var(--scene-scale, 1));
+  }
+
+  [data-scene-active] .hero::before {
+    z-index: 1;
+  }
+
+  [data-scene-active] .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: #17120e;
+    opacity: var(--scene-darkness, 0);
+  }
+
+  [data-scene-active] .heroCopy,
+  [data-scene-active] .heroArt,
+  [data-scene-active] .scrollHint {
+    opacity: var(--scene-opening-opacity, 1);
+    translate: 0 var(--scene-opening-y, 0px);
+  }
+
+  [data-scene-active] .hero-scroll-chapter {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    height: min(100%, calc(100svh - var(--scene-inset, 0px)));
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 32px clamp(24px, 7vw, 110px);
+    color: #fff8ef;
+    font: 500 clamp(38px, 6.5vw, 94px)/1.24 "Noto Serif KR", "Noto Serif CJK KR", serif;
+    letter-spacing: -.075em;
+    text-align: center;
+    word-break: keep-all;
+    opacity: var(--scene-chapter-opacity, 0);
+    transform: translateY(var(--scene-chapter-y, 36px));
+    pointer-events: none;
+  }
+
+  [data-past-opening] .heroCopy {
+    pointer-events: none;
+  }
+
+  [data-scene-active] .hero:has(.heroCopy:focus-visible, .heroCopy :focus-visible) .heroCopy {
+    opacity: 1;
+    translate: none;
+    pointer-events: auto;
+  }
+
+  [data-scene-active] .hero:has(.heroCopy:focus-visible, .heroCopy :focus-visible) .hero-scroll-chapter {
+    opacity: 0;
+  }
+}

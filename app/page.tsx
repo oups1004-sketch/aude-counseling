@@ -2,7 +2,9 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import "./story-letter.css";
+import "./home-scroll.css";
 import StoryConfirmation from "./StoryConfirmation";
+import { revealHomeSections } from "./home-scroll";
 
 const contactEmail = "oups1004@gmail.com";
 const openChatUrl = "https://m.site.naver.com/2hPA6";
@@ -60,6 +62,7 @@ const singleAssessmentTests = [
 ] as const;
 
 export default function Home() {
+  const home = useRef<HTMLElement>(null);
   const storyForm = useRef<HTMLFormElement | null>(null);
   const storySuccess = useRef<HTMLHeadingElement | null>(null);
   const storySending = useRef(false);
@@ -80,6 +83,10 @@ export default function Home() {
   const [counselingOpen, setCounselingOpen] = useState(true);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (home.current) return revealHomeSections(home.current);
+  }, []);
 
   useEffect(() => {
     if (storyStatus !== "sent") return;
@@ -282,7 +289,7 @@ export default function Home() {
   }
 
   return (
-    <main>
+    <main ref={home}>
       <header className="header">
         <a className="brand" href="#top" aria-label="아우데 심리상담 홈">
           <span className="brandMark">A</span>
@@ -304,32 +311,36 @@ export default function Home() {
         </nav>
       </header>
 
-      <section className="hero" id="top">
-        <div className="heroCopy">
-          <p className="eyebrow">AUDE · 용기를 내다</p>
-          <h1>용기는,<br />내 이야기를 꺼내는 데서<br />시작됩니다.</h1>
-          <p className="heroText">정답을 건네기보다, 당신이 살아온 이야기를 함께 읽습니다. 지금의 어려움 속에서도 다시 선택할 수 있는 방향을 함께 찾아갑니다.</p>
-          <div className="heroActions">
-            <a className="primaryButton heroChoice" href="#story">
-              <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
-            </a>
-            <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({ behavior: "smooth" }) : setCapacityModalOpen(true)}>
-              <span className="heroChoiceCopy"><small>COUNSELING</small><strong>{counselingOpen ? "온라인 상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}</strong></span><ArrowIcon />
-            </button>
+      <div className="hero-scroll-track" id="top">
+        <section className="hero">
+          <div className="hero-scroll-image" aria-hidden="true" />
+          <div className="heroCopy">
+            <p className="eyebrow">AUDE · 용기를 내다</p>
+            <h1>용기는,<br />내 이야기를 꺼내는 데서<br />시작됩니다.</h1>
+            <p className="heroText">정답을 건네기보다, 당신이 살아온 이야기를 함께 읽습니다. 지금의 어려움 속에서도 다시 선택할 수 있는 방향을 함께 찾아갑니다.</p>
+            <div className="heroActions">
+              <a className="primaryButton heroChoice" href="#story">
+                <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
+              </a>
+              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({ behavior: "smooth" }) : setCapacityModalOpen(true)}>
+                <span className="heroChoiceCopy"><small>COUNSELING</small><strong>{counselingOpen ? "온라인 상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}</strong></span><ArrowIcon />
+              </button>
+            </div>
           </div>
-        </div>
-        <div className="heroArt" aria-hidden="true">
-          <div className="halo" />
-          <div className="courageLine"><span>AUDE</span></div>
-          <p>이해한 뒤에는,<br />다시 선택할 수 있습니다.</p>
-        </div>
-        <p className="scrollHint">SCROLL TO LISTEN</p>
-      </section>
+          <div className="heroArt" aria-hidden="true">
+            <div className="halo" />
+            <div className="courageLine"><span>AUDE</span></div>
+            <p>지금의 당신 너머,<br />또 다른 당신.</p>
+          </div>
+          <p className="scrollHint">SCROLL TO LISTEN</p>
+          <p className="hero-scroll-chapter" aria-hidden="true"><span>지금의 당신 너머,<br />또 다른 당신.</span></p>
+        </section>
+      </div>
 
       <section className="intro section" id="about">
         <div>
           <p className="sectionNumber">01 / ABOUT AUDE</p>
-          <h2>말하는 순간,<br />이야기는 달라지기 시작합니다.</h2>
+          <h2>지금의 어려움이,<br />당신의 전부는 아닙니다.</h2>
         </div>
         <div className="introBody">
           <p className="lead">아우데(Aude)는 라틴어로<br /><em>“용기를 내라”</em>는 뜻입니다.</p>
