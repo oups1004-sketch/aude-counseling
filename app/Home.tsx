@@ -50,7 +50,7 @@ const testCategories = [
 
 import { singleAssessmentTests } from "./prices";
 
-export default function Home({journal,graduated}:{journal:React.ReactNode;graduated:boolean}) {
+export default function Home({journal}:{journal:React.ReactNode}) {
   preload("/api/hero-image", {as: "image", type: "image/webp"});
   const guide = useRef<HTMLDialogElement>(null);
   const [access,setAccess]=useState("");
@@ -415,7 +415,7 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
         </div>
         <img className="bioPhoto" src="/aude-conversation.webp" width="1122" height="1402" loading="lazy" alt="햇살 아래 작은 테이블을 사이에 두고 놓인 두 의자" />
         <dl className="bioFacts">
-            <div><dt>학력</dt><dd>한국교원대학교 교육학사<br />한국교원대학교 일반대학원 상담심리전공 <span>{graduated?"석사 졸업":"석사 졸업 예정"}</span></dd></div>
+            <div><dt>학력</dt><dd>한국교원대학교 교육학사<br />한국교원대학교 일반대학원 상담심리전공</dd></div>
             <div><dt>경력</dt><dd><b>現</b> 대학상담센터 상담자<br /><b>前</b> 고등학교 진로·진학상담부장</dd></div>
             <div><dt>자격</dt><dd>전문상담교사 1급 (교육부)<br />상담심리사 2급 (한국상담심리학회)<br />청소년상담사 2급 (여성가족부)<br />독서심리상담사 1급 (한국산업인력진흥원)</dd></div>
             <div><dt>상담 관점</dt><dd>아들러 심리학 · 내러티브 상담</dd></div>
