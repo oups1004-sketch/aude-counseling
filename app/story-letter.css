@@ -43,3 +43,13 @@
  .letterSend{width:100%;min-width:0}
 }
 #story .letterWritingHeading #story-guide{margin:12px 0 0;color:#665f57;font:400 clamp(14px,1.05vw,16px)/1.75 "Pretendard",sans-serif;letter-spacing:-.02em;word-break:keep-all;text-wrap:pretty}
+
+#story-guide mark {
+  color: inherit;
+  padding-inline: .12em;
+  margin-inline: -.12em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 16' preserveAspectRatio='none'%3E%3Cpath fill='%23ffba65' opacity='.43' d='M2 5Q48 3 91 3T179 1L177 12Q138 11 87 13T0 15Z'/%3E%3Cpath fill='%23f9ab55' opacity='.16' d='M1 7Q80 3 180 4L179 10Q94 9 2 14Z'/%3E%3C/svg%3E") center 91% / 100% .63em no-repeat;
+}
+#story-guide mark:first-child {background-position: center 87%;background-size: 100% .68em}

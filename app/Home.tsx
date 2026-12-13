@@ -439,8 +439,8 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         {storyStatus === "sent" ? <div className="letterSuccess" role="status"><h3 ref={storySuccess} tabIndex={-1}>사연을 잘 받았습니다.</h3></div> : (
           <form className="letterForm" onSubmit={submitStory}>
             <div className="letterWritingHeading"><label htmlFor="story-message">외삼춘 상담소에 보내는 사연</label>
-              <p id="story-guide">사연은 이름·지역·직장 등 개인을 알아볼 수 있는 정보를 빼고 각색합니다.<br />
-                소개 여부와 관계없이 일부 사연에는 이메일로 답장을 드립니다.</p>
+              <p id="story-guide">사연은 이름·지역·직장 등 개인을 알아볼 수 있는 정보를 빼고 <mark>각색</mark>합니다.<br />
+                소개 여부와 관계없이 <mark>일부 사연에는 이메일로 답장</mark>을 드립니다.</p>
             </div>
             <div className="letterWriting">
               <textarea id="story-message" name="story" required maxLength={5000} rows={9} aria-describedby="story-guide story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
