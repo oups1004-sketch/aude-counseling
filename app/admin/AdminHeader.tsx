@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  House,
+  BookOpen, House,
   Contact,
   Inbox,
   Users,
@@ -23,6 +23,7 @@ const sections = [
     label: "일정관리",
     icon: CalendarDays,
   },
+  { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
   { key: "members", href: "/admin/members", label: "회원", icon: Contact },
   { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {

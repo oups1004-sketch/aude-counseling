@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 
 const sections = [
   ["about", "아우데 소개"],
-  ["counseling", "심리상담"],
+  ["counseling", "상담 안내"],
   ["assessment", "심리검사"],
   ["counselor", "상담자"],
+  ["journal","저널"],
   ["story", "사연 보내기"],
-  ["support", "고객지원"],
+
 ] as const;
 
 export default function SiteHeader({ showSignup, signedIn }: { showSignup: boolean; signedIn:boolean }) {
@@ -68,7 +69,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
         <img src="/aude-header-logo.webp" alt="AUDE" />
       </a>
 
-      {pathname !== "/account" && <a className="signupPreviewLink" href={signedIn ? "/account" : "/account?mode=signup"}>{signedIn ? "내 상담실" : showSignup ? "로그인 · 회원가입" : "회원가입"}</a>}
+
       <button
         className="siteMenuButton"
         type="button"
@@ -84,13 +85,14 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
         {sections.map(([id, label]) => (
           <a
             key={id}
-            href={`/#${id}`}
-            className={activeSection === id ? "active" : ""}
+            href={id==="journal"?"/journal":`/#${id}`}
+            className={(id==="journal"?pathname==="/journal":activeSection === id) ? "active" : ""}
             onClick={() => setMenuOpen(false)}
           >
             {label}
           </a>
         ))}
+        <a href={signedIn?"/account":"/account?mode=login"}>{signedIn?"내 상담실":"로그인"}</a>
         <button className={`siteConsultCta${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounseling}>
           {counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}
         </button>

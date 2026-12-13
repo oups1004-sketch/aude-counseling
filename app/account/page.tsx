@@ -41,7 +41,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{appl
         {error && <p role="alert">{errors[error]}</p>}
         <button disabled={!preview && !smsReady} name="action" value={signup?"signup":"login"}>{signup?"가입하기":"로그인"}</button>
       </form>
-      {(preview||smsReady) && <a href={(signup?"/account?mode=login":"/account?mode=signup")+"&apply="+intent}>{signup?"로그인":"회원가입"}</a>}
+      {<a href={(signup?"/account?mode=login":"/account?mode=signup")+"&apply="+intent}>{signup?"로그인":"회원가입"}</a>}
     </>}
     {preview && <a href="/admin/members">관리자 · 회원 명단 ↗</a>}
   </main>;

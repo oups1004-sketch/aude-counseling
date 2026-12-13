@@ -8,9 +8,13 @@ import "./account.css";
 type Entry={seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
 export default async function Desk({intent,member,office=false,error,saved}:{
-  intent?:string;member:{id:string;name:string;phone:string};office?:boolean;error?:string;saved?:string
+  intent?:string;member:{id:string;name:string;phone:string;birth_date?:string};office?:boolean;error?:string;saved?:string
 }) {
   const id=member.id;
+  const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
+  const birth=member.birth_date;
+  const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0;
+  const ageGroup=age>=50?"50대 이상":Math.floor(age/10)+"0대";
   const result=await supabaseAdminRequest(items+"?select=seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
   const rows:Entry[]=await result.json();
   const requests=rows.filter(r=>r.kind==="request");
@@ -36,7 +40,7 @@ export default async function Desk({intent,member,office=false,error,saved}:{
       <form action={action()}>
         <input type="hidden" name="kind" value="request"/>
         <ServicePicker intent={intent}/>
-        <label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{["10대","20대","30대","40대","50대 이상"].map(a=><option key={a}>{a}</option>)}</select></label>
+        {birth?<input type="hidden" name="age" value={ageGroup}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{["10대","20대","30대","40대","50대 이상"].map(a=><option key={a}>{a}</option>)}</select></label>}
         <label>희망 요일과 시간<input name="time" required maxLength={100}/></label>
         <label>신청 이유 또는 희망 검사 (선택)<textarea name="reason" maxLength={500}/></label>
         <label><input type="checkbox" name="consent" required/> 신청 접수와 일정 조율을 위한 입력 정보 이용에 동의합니다.</label>

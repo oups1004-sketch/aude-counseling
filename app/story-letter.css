@@ -37,3 +37,22 @@
 @media(max-width:600px){.letterWelcome{padding-right:0}.letterSketch{display:none}.letterBeforeWriting{font-size:14px}.letterWritingHeading span{font-size:12px}.letterSend{min-width:0;gap:16px}.letterMeta{min-width:0}.letterMeta select{min-width:0}}
 @media(max-width:360px){.letterForm{padding:12px}.letterWriting textarea{padding:16px 12px}.letterWritingHeading{padding:16px 12px 0}.letterSubmitRow{margin:0 -12px -12px;padding:20px 16px}.letterMeta{grid-template-columns:1fr}}
 
+
+#story .letterHeading{align-items:end;gap:clamp(24px,4vw,68px);margin-bottom:36px}
+#story .letterWelcome{gap:10px}
+#story .letterInvitation{font-size:clamp(16px,1.2vw,18px);line-height:1.75;max-width:27em;color:#514b42;text-wrap:pretty}
+#story .letterWritingHeading label{font-size:16px;font-weight:500}
+#story .letterPublication{text-align:right}
+#story .letterDetails{align-items:start}
+#story .letterCheck{font-size:14px}
+#story .formError:empty{display:none}
+#about .introBody p,#counselor .profileLead,.heroCopy .heroText{word-break:keep-all;text-wrap:pretty}
+#support{width:88%;max-width:940px;padding-inline:0}
+#support summary{font-weight:500}
+@media(max-width:740px){
+ #story .letterHeading{display:block;margin-bottom:24px}
+ #story .letterWelcome{margin-top:18px}
+ #story .letterSketch{display:none}
+ #story .letterInvitation{font-size:15px}
+ #story .letterWriting textarea{min-height:220px}
+}

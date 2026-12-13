@@ -191,7 +191,7 @@ export default function Home() {
     }
     const email = String(data.get("email") || "").trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setStoryError("이메일 주소를 확인해 주세요. 예: name@example.com. 답장을 원하지 않으면 비워두셔도 됩니다.");
+      setStoryError("이메일 주소를 확인해 주세요. 답장을 원하지 않으면 비워두셔도 됩니다.");
       setStoryStatus("error");
       form.querySelector<HTMLInputElement>("[name=email]")?.focus();
       return;
@@ -321,7 +321,7 @@ export default function Home() {
           <div className="heroCopy">
             <p className="eyebrow">AUDE · 용기를 내다</p>
             <h1>용기는,<br />내 이야기를 꺼내는 데서<br />시작됩니다.</h1>
-            <p className="heroText">정답을 건네기보다, 당신이 살아온 이야기를 함께 읽습니다. 지금의 어려움 속에서도 다시 선택할 수 있는 방향을 함께 찾아갑니다.</p>
+            <p className="heroText">관계와 감정, 진로에 관한 고민을 온라인으로 나눕니다.</p>
             <div className="heroActions">
               <a className="primaryButton heroChoice" href="#story">
                 <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
@@ -344,12 +344,11 @@ export default function Home() {
       <section className="intro section" id="about">
         <div>
           <p className="sectionNumber">01 / ABOUT AUDE</p>
-          <h2>지금의 어려움이,<br />당신의 전부는 아닙니다.</h2>
+          <h2>지금의 어려움이<br />당신의 전부는 아닙니다.</h2>
         </div>
         <div className="introBody">
           <p className="lead">아우데(Aude)는 라틴어로<br /><em>“용기를 내라”</em>는 뜻입니다.</p>
-          <p>누구에게나 삶의 방향을 잃고, 자신마저 낯설게 느껴지는 순간이 있습니다. 하지만 지금 겪고 있는 어려움이 당신의 모든 모습을 설명하지는 않습니다.</p>
-          <p>아우데 심리상담은 무엇이 잘못되었는지를 찾아내는 데 머물기보다, 당신이 지금까지 어떻게 살아왔고 무엇을 중요하게 여겨왔는지를 함께 살펴봅니다. 그리고 그 이야기 안에서 앞으로의 선택을 만들어갈 힘을 찾아갑니다.</p>
+          <p>힘든 시간을 보내면서도 놓지 않았던 것들이 있습니다. 상담에서는 그동안 어떻게 버텨왔는지, 앞으로 무엇을 지키며 살고 싶은지 함께 이야기합니다.</p>
         </div>
       </section>
 
@@ -397,7 +396,7 @@ export default function Home() {
         <div className="profile">
           <p className="sectionNumber">03 / COUNSELOR</p>
           <h2>상담자 소개</h2>
-          <p className="profileLead">“사람을 문제로 보지 않습니다.<br />그 사람이 살아온 방식과, 앞으로 가고 싶은 방향을 봅니다.”</p>
+          <p className="profileLead">“어떤 마음으로 그 시간을 지나오셨는지,<br />먼저 듣고 싶습니다.”</p>
           <dl>
             <div><dt>학력</dt><dd>상담심리학 석사</dd></div>
             <div><dt>활동</dt><dd>대학상담센터 상담자<br />고등학교 진로·진학상담부장</dd></div>
@@ -421,34 +420,32 @@ export default function Home() {
                 <path d="m23 80 85-2M16 39l2 36" opacity=".25" />
               </g>
             </svg>
-            <p className="letterInvitation">잘 정리된 글이 아니어도 괜찮습니다.<br />요즘 자꾸 떠오르는 장면이나 하지 못했던 말을<br className="letterDesktopBreak" /> 편한 마음으로 남겨주세요.</p>
+            <p id="story-publication-note" className="letterInvitation">이름·지역·직장 등 개인을 알아볼 수 있는 정보는 빼고 사연을 각색합니다.</p>
           </div>
         </div>
-        {storyStatus !== "sent" && <p id="story-publication-note" className="letterBeforeWriting">사연은 개인정보를 제외한 뒤 ‘외삼춘 상담소’의 영상·콘텐츠에서 소개될 수 있습니다. 소개에 동의하시는 경우에만 접수할 수 있습니다.</p>}
-        {storyStatus === "sent" ? <div className="letterSuccess" role="status"><span>이야기가 전해졌어요.</span><h3 ref={storySuccess} tabIndex={-1}>보내주신 마음,<br />천천히 읽어볼게요.</h3><p>쉽지 않은 이야기를 나눠주셔서 감사합니다.<br />보내주신 사연은 개인정보를 제외한 뒤 ‘외삼춘 상담소’에서 소개될 수 있습니다.</p></div> : (
+        {storyStatus === "sent" ? <div className="letterSuccess" role="status"><h3 ref={storySuccess} tabIndex={-1}>사연을 잘 받았습니다.</h3></div> : (
           <form className="letterForm" onSubmit={submitStory}>
             <div className="letterWriting">
-              <div className="letterWritingHeading"><label htmlFor="story-message">당신의 이야기</label><span>외삼춘 상담소에 보내는 사연</span></div>
-              <textarea id="story-message" name="story" required maxLength={5000} rows={9} placeholder="어디서부터 이야기해 볼까요?" aria-describedby="story-publication-note story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
-              <p id="story-length" className="letterPublication">{storyLength.toLocaleString()} / 5,000자{storyLength >= 5000 ? " · 최대 글자 수에 도달했습니다." : " · 보내기 전 내용을 다시 확인할 수 있습니다."}</p>
+              <div className="letterWritingHeading"><label htmlFor="story-message">외삼춘 상담소에 보내는 사연</label></div>
+              <textarea id="story-message" name="story" required maxLength={5000} rows={9} placeholder="사연을 적어 주세요." aria-describedby="story-publication-note story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
+              <p id="story-length" className="letterPublication">{storyLength.toLocaleString()} / 5,000자{storyLength >= 5000 ? " · 최대 글자 수에 도달했습니다." : ""}</p>
             </div>
             <div className="letterDetails">
               <div className="letterMeta">
-                <label>닉네임 <span>선택</span><input name="nickname" maxLength={40} placeholder="익명도 괜찮아요" /></label>
+                <label>닉네임 <span>선택</span><input name="nickname" maxLength={40} placeholder="익명" /></label>
                 <label>연령대 <span>선택</span><select name="ageGroup" defaultValue=""><option value="">선택하지 않음</option><option>10대</option><option>20대</option><option>30대</option><option>40대</option><option>50대 이상</option></select></label>
                 <label>성별 <span>선택</span><select name="gender" defaultValue=""><option value="">선택하지 않음</option><option>여성</option><option>남성</option><option>기타</option></select></label>
               </div>
-              <label className="letterEmail">답장받을 이메일 <span>선택</span><input name="email" type="email" maxLength={254} autoComplete="email" placeholder="name@example.com" /><small>답장을 원하시면 이메일을 남겨주세요. 모든 사연에 답변을 드리기는 어렵습니다.</small></label>
+              <label className="letterEmail">이메일 <span>선택</span><input name="email" type="email" maxLength={254} autoComplete="email" placeholder="답장을 원하시면 입력해 주세요" /></label>
             </div>
             <div className="letterSubmitRow">
-              <div><label className="letterCheck"><input type="checkbox" name="privacyConsent" required /><span>사연 접수와 답변을 위한 <button type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button>를 확인했습니다. (필수)</span></label><p>이름·지역·직장 등 개인을 알아볼 수 있는 정보는 공개하지 않습니다.</p></div>
-              <button className="letterSend" type="submit" disabled={storyStatus === "sending"}>{storyStatus === "sending" ? "보내는 중…" : "동의 확인 후 보내기"}<ArrowIcon /></button>
+              <div><label className="letterCheck"><input type="checkbox" name="privacyConsent" required /><span><button type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button>를 확인했습니다. (필수)</span></label></div>
+              <button className="letterSend" type="submit" disabled={storyStatus === "sending"}>{storyStatus === "sending" ? "보내는 중…" : "사연 보내기"}<ArrowIcon /></button>
             </div>
             <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <p id="story-form-error" className="formError" role="alert">{storyStatus === "error" && !pendingStory ? storyError : ""}</p>
           </form>
         )}
-        <p className="letterFootnote">개인상담을 원하시면 <button type="button" onClick={openCounselingForm}>상담 신청하기 ↗</button>를 이용해 주세요. 사연 접수는 상담 신청과 별도로 운영됩니다.</p>
       </section>
 
       {pendingStory && <StoryConfirmation busy={storyStatus === "sending"} error={storyError} onClose={() => { if (storyStatus !== "sending") { setPendingStory(null); setStoryError(""); setStoryStatus("idle"); } }} onSend={confirmStory} />}
@@ -458,8 +455,7 @@ export default function Home() {
           <section className="testModal" role="dialog" aria-modal="true" aria-labelledby="test-modal-title">
             <button className="testModalClose" type="button" onClick={() => setTestModalOpen(false)} aria-label="검사 안내 닫기">×</button>
             <p className="testModalEyebrow">PSYCHOLOGICAL TESTS</p>
-            <h2 id="test-modal-title">나를 이해하는<br />여러 가지 방법</h2>
-            <p className="testModalLead">심리검사와 해석상담을 통해 현재의 나를 보다 구체적으로 이해할 수 있습니다.</p>
+            <h2 id="test-modal-title">심리검사 종류</h2>
             <div className="testTabs" role="tablist" aria-label="심리검사 영역">
               {testCategories.map((category, index) => (
                 <button key={category.name} type="button" role="tab" aria-selected={activeTestCategory === index} className={activeTestCategory === index ? "active" : ""} onClick={() => setActiveTestCategory(index)}>
@@ -510,7 +506,6 @@ export default function Home() {
                 <button className="applicationBack" type="button" onClick={() => { setApplicationType("choice"); setCounselingStatus("idle"); }}>← 신청 유형 다시 선택</button>
                 <p className="testModalEyebrow">{applicationType === "counseling" ? "PERSONAL COUNSELING" : "PSYCHOLOGICAL ASSESSMENT"}</p>
                 <h2 id="counseling-modal-title">{applicationType === "counseling" ? <>개인상담<br />신청하기</> : <>심리검사<br />신청하기</>}</h2>
-                <p className="testModalLead">{applicationType === "counseling" ? "신청 후 카카오톡으로 상담 시간을 정합니다." : <>검사 일정은 신청 후 카카오톡으로 정합니다.<span className="assessmentIncluded">모든 패키지에 전문가 해석상담과 요약 해석본이 포함됩니다.</span></>}</p>
 
                 {applicationType === "counseling" ? (
                   <>
@@ -657,7 +652,6 @@ export default function Home() {
             <button className="testModalClose" type="button" onClick={() => setCapacityModalOpen(false)} aria-label="상담 마감 안내 닫기">×</button>
             <p className="testModalEyebrow">COUNSELING NOTICE</p>
             <h2 id="capacity-modal-title">현재 상담 인원이<br />모두 찼습니다.</h2>
-            <p className="testModalLead">현재는 새로운 개인상담 신청을 받고 있지 않습니다. 상담 가능 인원이 생기면 신청을 다시 열겠습니다.</p>
             <div className="capacityModalActions">
               <button className="capacityTodayButton" type="button" onClick={hideCapacityNoticeToday}>오늘 하루 동안 이 창을 열지 않습니다</button>
               <button className="submitButton" type="button" onClick={() => setCapacityModalOpen(false)}>확인</button>
@@ -669,13 +663,14 @@ export default function Home() {
       <section id="support" className="audeSupport">
         <h2>자주 묻는 질문</h2>
         <details><summary>신청하면 바로 예약되나요?</summary><p>일정과 비용을 함께 확인한 뒤 예약이 확정됩니다.</p></details>
-        <details><summary>대학생 할인은 어떻게 받나요?</summary><p>상담 시작 전 유효한 재학증명서를 확인하면 개인상담 60분에 7만 원이 적용됩니다.</p></details>
-        <details><summary>사연을 보내면 개인상담도 신청되나요?</summary><p>사연은 익명 콘텐츠 접수용입니다. 개인상담을 원하시면 <a href="#counseling">상담 안내</a>에서 신청해 주세요.</p></details>
+        <details><summary>대학생·대학원생 할인은 어떻게 받나요?</summary><p>상담 시작 전 유효한 재학증명서를 확인하면 개인상담 60분에 7만 원이 적용됩니다.</p></details>
+        <details><summary>사연을 보내면 개인상담도 신청되나요?</summary><p>사연은 익명 콘텐츠 접수용입니다. 개인상담은 <a href="#counseling">상담 안내</a>에서 신청해 주세요.</p></details>
+        <details><summary>사연을 보내면 답장을 받을 수 있나요?</summary><p>이메일을 남겨 주시면 답장을 드릴 수 있습니다. 모든 사연에 답변드리기는 어렵습니다.</p></details>
         <a href={`mailto:${contactEmail}`}>이메일로 문의하기 ↗</a>
       </section>
       <footer>
         <div className="footerBrand"><strong>AUDE</strong><span>아우데 심리상담</span></div>
-        <div><p>온라인 심리상담</p><a href={`mailto:${contactEmail}`}>{contactEmail}</a><button className="footerPrivacy" type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button></div>
+        <div><a href="#support">고객지원</a><button className="footerPrivacy" type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button></div>
         <div aria-label="사업자 정보" style={{ gridColumn: "1 / -1", borderTop: "1px solid rgba(128,128,128,.25)", paddingTop: 20, fontSize: 12, lineHeight: 1.9, color: "#86877f", textAlign: "left", overflowWrap: "anywhere" }}>
           <p style={{ margin: 0 }}>아우데 심리상담센터 | 대표 노재인 | 사업자등록번호 296-94-02291</p>
           <p style={{ margin: 0 }}>사업장 소재지: 충청북도 청주시 흥덕구 오송읍 오송생명5로 202</p>

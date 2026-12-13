@@ -31,8 +31,8 @@ export default function StoryConfirmation({ busy, error, onClose, onSend }: {
     <button type="button" className="storyConfirmationClose" disabled={busy} onClick={onClose} aria-label="작성 화면으로 돌아가기">×</button>
     <p className="sectionNumber">보내기 전 마지막 확인</p>
     <h2 id="story-confirmation-title">사연 소개에<br />동의하시나요?</h2>
-    <p>보내주신 사연은 개인정보를 제외한 뒤, <strong>‘외삼춘 상담소’의 영상·콘텐츠에서 소개될 수 있습니다.</strong></p>
-    <label className="check"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} disabled={busy} /><span>위 내용을 확인했으며, 사연 소개에 동의합니다. (필수)</span></label>
+    <p>각색한 사연을 ‘외삼춘 상담소’ 유튜브와 인스타그램에 소개할 수 있습니다.</p>
+    <label className="check"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} disabled={busy} /><span>사연 각색 및 공개에 동의합니다. (필수)</span></label>
     {error && <p className="formError" role="alert">{error}</p>}
     {error && <p className="storyRetryHint">연결 오류가 있었다면 이미 접수되었을 수도 있습니다. 이 화면에서 같은 내용으로 다시 보내면 중복 저장하지 않습니다. 내용을 바꾸어 보내면 새 사연으로 접수됩니다.</p>}
     {busy && <p role="status">{delayed ? "접수 확인이 늦어지고 있어요. 잠시만 기다려 주세요. 응답이 없으면 다시 시도할 수 있도록 안내해 드립니다." : "사연을 안전하게 전달하고 있어요."}</p>}

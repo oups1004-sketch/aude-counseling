@@ -20,7 +20,7 @@ export async function currentMember() {
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
-  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&select=id,name,phone&session_hash=eq." +
+  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&select=id,name,phone,birth_date&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 }
