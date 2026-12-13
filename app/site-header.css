@@ -160,3 +160,15 @@ main > .header{display:none!important}
 .audeSupport p{line-height:1.8;margin:16px 0 0}
 .audeSupport a{text-decoration:underline;text-underline-offset:4px}
 .audeSupport>a{display:inline-block;margin-top:26px}
+
+.siteHeader .signupPreviewLink {
+  position:absolute;
+  right:5.5vw;
+  top:100%;
+  background:#34493f;
+  color:white;
+  padding:9px 15px;
+  border-radius:0 0 12px 12px;
+  font-size:14px;
+  white-space:nowrap;
+}

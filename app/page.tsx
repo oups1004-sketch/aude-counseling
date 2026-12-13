@@ -364,7 +364,7 @@ export default function Home() {
 
         <div className="counselingCta">
           <div className="counselingCtaInner">
-            <p><span>신청만으로 바로 결제되거나 상담이 확정되지는 않습니다.</span><strong>신청 → 일정·비용 안내 → 확인 후 상담 확정</strong></p>
+            <p><strong>신청 후 카카오톡으로 일정을 조율합니다.</strong><span>결제는 일정을 정한 뒤에 진행합니다.</span></p>
             <button className={`counselingApplyButton${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounselingForm}>{counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"} <ArrowIcon /></button>
           </div>
         </div>
@@ -466,20 +466,19 @@ export default function Home() {
             {applicationType === "choice" ? (
               <>
                 <p className="testModalEyebrow">START WITH AUDE</p>
-                <h2 id="counseling-modal-title">어떤 도움을<br />원하시나요?</h2>
-                <p className="testModalLead">원하는 방식을 선택하면 해당 신청서로 이어집니다. 신청만으로 결제되거나 일정이 확정되지는 않습니다.</p>
+                <h2 id="counseling-modal-title">상담·심리검사 신청</h2>
                 <div className="applicationChoices">
                   <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { setApplicationType("counseling"); setCounselingStatus("idle"); }}>
                     <span>01 · COUNSELING</span>
                     <strong>{counselingOpen ? "개인상담 신청하기" : "현재 상담 신청 마감"}</strong>
-                    <p>{counselingOpen ? "온라인 상담으로, 자신의 속도에 맞춰 이야기를 시작할 수 있습니다." : "현재 새로운 개인상담 신청을 잠시 받고 있지 않습니다."}</p>
+                    <p>{counselingOpen ? "Zoom 화상상담 · 60분" : "현재 새로운 개인상담 신청을 잠시 받고 있지 않습니다."}</p>
                     <small>{counselingOpen ? "3회기 이상 진행 시 심리검사비 무료" : "상담 가능 인원이 생기면 다시 열겠습니다."}</small>
                     <ArrowIcon />
                   </button>
                   <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { setApplicationType("assessment"); setSelectedAssessmentPackage(""); setAssessmentCatalogOpen(false); setCounselingStatus("idle"); }}>
                     <span>02 · ASSESSMENT</span>
                     <strong>{assessmentOpen ? "심리검사 신청하기" : "현재 심리검사 신청 마감"}</strong>
-                    <p>{assessmentOpen ? "검사와 해석상담을 통해 현재의 나를 구체적으로 이해합니다." : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
+                    <p>{assessmentOpen ? "단일 검사 · 패키지 · 맞춤형 검사" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
                     <small>{assessmentOpen ? "전문가 해석상담 · 요약 해석본 제공" : "신청 가능 시 다시 안내하겠습니다."}</small>
                     <ArrowIcon />
                   </button>
@@ -490,7 +489,7 @@ export default function Home() {
                 <button className="applicationBack" type="button" onClick={() => { setApplicationType("choice"); setCounselingStatus("idle"); }}>← 신청 유형 다시 선택</button>
                 <p className="testModalEyebrow">{applicationType === "counseling" ? "PERSONAL COUNSELING" : "PSYCHOLOGICAL ASSESSMENT"}</p>
                 <h2 id="counseling-modal-title">{applicationType === "counseling" ? <>개인상담<br />신청하기</> : <>심리검사<br />신청하기</>}</h2>
-                <p className="testModalLead">{applicationType === "counseling" ? "기본 정보를 남겨주시면 가능한 일정과 진행 방법을 개별적으로 안내드립니다." : <>원하는 검사를 선택하고 신청 이유를 남겨주시면 검사 진행 방법과 일정을 안내드립니다.<span className="assessmentIncluded">모든 패키지에 전문가 해석상담과 요약 해석본이 포함됩니다.</span></>}</p>
+                <p className="testModalLead">{applicationType === "counseling" ? "신청 후 카카오톡으로 상담 시간을 정합니다." : <>검사 일정은 신청 후 카카오톡으로 정합니다.<span className="assessmentIncluded">모든 패키지에 전문가 해석상담과 요약 해석본이 포함됩니다.</span></>}</p>
 
                 {applicationType === "counseling" ? (
                   <>

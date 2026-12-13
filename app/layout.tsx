@@ -1,3 +1,4 @@
+import { admin } from "./lib/tat";
 import type { Metadata } from "next";
 import SiteHeader from "./SiteHeader";
 import "./globals.css";
@@ -15,11 +16,11 @@ export const metadata: Metadata = {
   description: "관계, 진로와 감정의 어려움을 함께 살피는 온라인 개인상담. 당신이 지나온 이야기에서 새로운 가능성을 발견합니다.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
       <body>
-        <SiteHeader />
+        <SiteHeader showSignup={await admin()} />
         {children}
       </body>
     </html>

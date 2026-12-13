@@ -12,7 +12,7 @@ const sections = [
   ["support", "고객지원"],
 ] as const;
 
-export default function SiteHeader() {
+export default function SiteHeader({ showSignup }: { showSignup: boolean }) {
   const pathname = usePathname();
   const isAdmin = pathname === "/room" || pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/test-room";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,6 +67,7 @@ export default function SiteHeader() {
         <img src="/aude-header-logo.webp" alt="AUDE" />
       </a>
 
+      {showSignup && <a className="signupPreviewLink" href="/account?mode=signup">회원가입 미리보기</a>}
       <button
         className="siteMenuButton"
         type="button"
