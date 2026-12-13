@@ -149,3 +149,14 @@ main > .header{display:none!important}
   .siteHeader{padding-left:17px;padding-right:17px}
   .siteHeaderLogo{width:150px;min-width:150px;height:40px}
 }
+
+@media(min-width:901px){.siteHeader .siteNav{gap:clamp(12px,2vw,34px);white-space:nowrap}}
+@media(min-width:901px) and (max-width:1080px){.siteHeader .siteHeaderLogo{min-width:144px;width:144px}.siteHeader .siteNav{font-size:13px;gap:12px}}
+#assessment,.audeSupport {scroll-margin-top:110px}
+.audeSupport{max-width:850px;margin:auto;padding:80px 6vw;color:#39372e}
+.audeSupport h2{font-size:clamp(26px,3vw,36px);margin-bottom:24px}
+.audeSupport details{border-bottom:1px solid #d6d2c8;padding:20px 0}
+.audeSupport summary{cursor:pointer;font-weight:600}
+.audeSupport p{line-height:1.8;margin:16px 0 0}
+.audeSupport a{text-decoration:underline;text-underline-offset:4px}
+.audeSupport>a{display:inline-block;margin-top:26px}

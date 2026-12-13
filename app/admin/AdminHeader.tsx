@@ -5,6 +5,7 @@ import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./
 import Link from "next/link";
 import {
   House,
+  Contact,
   Inbox,
   Users,
   CalendarDays,
@@ -22,6 +23,7 @@ const sections = [
     label: "일정관리",
     icon: CalendarDays,
   },
+  { key: "members", href: "/admin/members", label: "회원", icon: Contact },
   { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
     key: "assessments",

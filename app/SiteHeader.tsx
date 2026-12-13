@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 
 const sections = [
   ["about", "아우데 소개"],
-  ["counseling", "상담 안내"],
+  ["counseling", "심리상담"],
+  ["assessment", "심리검사"],
   ["counselor", "상담자"],
   ["story", "사연 보내기"],
+  ["support", "고객지원"],
 ] as const;
 
 export default function SiteHeader() {
@@ -33,7 +35,7 @@ export default function SiteHeader() {
       let active = "";
       for (const [id] of sections) {
         const section = document.getElementById(id);
-        if (section && section.offsetTop <= marker) active = id;
+        if (section && section.getBoundingClientRect().top + window.scrollY <= marker) active = id;
       }
       setActiveSection(active);
     };
@@ -49,6 +51,7 @@ export default function SiteHeader() {
 
   const openCounseling = () => {
     setMenuOpen(false);
+    if (pathname !== "/") { window.location.assign("/#counseling"); return; }
     if (!counselingOpen && !assessmentOpen) {
       window.dispatchEvent(new Event("aude-counseling-closed"));
       return;
@@ -60,7 +63,7 @@ export default function SiteHeader() {
 
   return (
     <header className="siteHeader">
-      <a className="siteHeaderLogo" href="#top" aria-label="아우데 심리상담 홈">
+      <a className="siteHeaderLogo" href="/#top" aria-label="아우데 심리상담 홈">
         <img src="/aude-header-logo.webp" alt="AUDE" />
       </a>
 
@@ -79,7 +82,7 @@ export default function SiteHeader() {
         {sections.map(([id, label]) => (
           <a
             key={id}
-            href={`#${id}`}
+            href={`/#${id}`}
             className={activeSection === id ? "active" : ""}
             onClick={() => setMenuOpen(false)}
           >

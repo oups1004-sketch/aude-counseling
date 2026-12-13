@@ -359,7 +359,7 @@ export default function Home() {
         </div>
         <div className="serviceGrid">
           <article><span>01</span><h3>개인상담</h3><p>반복되는 관계와 감정의 패턴을 단순히 고쳐야 할 문제로 보지 않습니다. 지금까지 어떤 방식으로 삶을 견뎌왔는지, 무엇을 중요하게 여겨왔는지를 함께 살피며 앞으로 내가 원하는 선택과 방향을 찾아갑니다.</p><strong>온라인 · 60분</strong></article>
-          <article className="assessmentService"><span>02</span><h3>심리검사·해석상담</h3><p>상담을 시작하는 것이 아직 부담스럽다면, 심리검사와 해석상담을 통해 지금의 나를 먼저 이해해볼 수 있습니다.</p><strong className="servicePrice">전문가 해석상담 · 요약 해석본 제공</strong><button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button></article>
+          <article id="assessment" className="assessmentService"><span>02</span><h3>심리검사·해석상담</h3><p>상담을 시작하는 것이 아직 부담스럽다면, 심리검사와 해석상담을 통해 지금의 나를 먼저 이해해볼 수 있습니다.</p><strong className="servicePrice">전문가 해석상담 · 요약 해석본 제공</strong><button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button></article>
         </div>
 
         <div className="counselingCta">
@@ -646,6 +646,13 @@ export default function Home() {
         </div>
       )}
 
+      <section id="support" className="audeSupport">
+        <h2>자주 묻는 질문</h2>
+        <details><summary>신청하면 바로 예약되나요?</summary><p>신청 후 안내되는 카카오톡 오픈채팅에 이름을 남겨 주세요. 일정과 비용을 함께 확인한 뒤 예약이 확정됩니다.</p></details>
+        <details><summary>대학생 할인은 어떻게 받나요?</summary><p>상담 시작 전 유효한 재학증명서를 확인하면 개인상담 60분에 7만 원이 적용됩니다.</p></details>
+        <details><summary>사연을 보내면 개인상담도 신청되나요?</summary><p>사연은 익명 콘텐츠 접수용입니다. 개인상담을 원하시면 <a href="#counseling">상담 안내</a>에서 신청해 주세요.</p></details>
+        <a href={`mailto:${contactEmail}`}>이메일로 문의하기 ↗</a>
+      </section>
       <footer>
         <div className="footerBrand"><strong>AUDE</strong><span>아우데 심리상담</span></div>
         <div><p>온라인 심리상담</p><a href={`mailto:${contactEmail}`}>{contactEmail}</a><button className="footerPrivacy" type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button></div>
