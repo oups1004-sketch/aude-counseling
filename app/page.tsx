@@ -355,7 +355,7 @@ export default function Home() {
         <p className="sectionNumber light">02 / ONLINE COUNSELING</p>
         <div className="sectionHeadingRow">
           <h2>어디에서든,<br />당신의 속도로.</h2>
-          <p>ZOOM을 통해 익숙하고 편안한 공간에서 만납니다. 관계, 진로, 감정의 어려움을 혼자 정리하기 벅찰 때, 자신의 속도에 맞춰 이야기를 시작할 수 있습니다.</p>
+          <p>개인상담은 Google Meet으로 60분간 진행합니다.</p>
         </div>
         <div className="serviceGrid">
           <article><span>01</span><h3>개인상담</h3><p>반복되는 관계와 감정의 패턴을 단순히 고쳐야 할 문제로 보지 않습니다. 지금까지 어떤 방식으로 삶을 견뎌왔는지, 무엇을 중요하게 여겨왔는지를 함께 살피며 앞으로 내가 원하는 선택과 방향을 찾아갑니다.</p><strong>온라인 · 60분</strong></article>
@@ -471,7 +471,7 @@ export default function Home() {
                   <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { setApplicationType("counseling"); setCounselingStatus("idle"); }}>
                     <span>01 · COUNSELING</span>
                     <strong>{counselingOpen ? "개인상담 신청하기" : "현재 상담 신청 마감"}</strong>
-                    <p>{counselingOpen ? "Zoom 화상상담 · 60분" : "현재 새로운 개인상담 신청을 잠시 받고 있지 않습니다."}</p>
+                    <p>{counselingOpen ? "Google Meet 화상상담 · 60분" : "현재 새로운 개인상담 신청을 잠시 받고 있지 않습니다."}</p>
                     <small>{counselingOpen ? "3회기 이상 진행 시 심리검사비 무료" : "상담 가능 인원이 생기면 다시 열겠습니다."}</small>
                     <ArrowIcon />
                   </button>
