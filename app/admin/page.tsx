@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import OfficeHome from "./OfficeHome";
 import AdminHeader from "./AdminHeader";
 import Link from "next/link";
 import VisitorStats from "./VisitorStats";
@@ -51,6 +53,7 @@ function displayName(item: Submission) {
 }
 
 export default function AdminPage() {
+  const pathname = usePathname();
   const [items, setItems] = useState<Submission[]>([]);
   const [auth, setAuth] = useState<"checking" | "login" | "ready">("checking");
   const [activeTab, setActiveTab] = useState<"all" | Kind>("all");
@@ -112,6 +115,9 @@ export default function AdminPage() {
       throw new Error(result.detail || result.error || "목록을 불러오지 못했습니다.");
     }
     setItems(await response.json());
+    const params = new URLSearchParams(window.location.search);
+    setQuery(params.get("find") || "");
+    setOnlyNew(params.has("new"));
     const statusResponse = await fetch("/api/admin/counseling-status", { cache: "no-store" });
     if (statusResponse.ok) {
       const status = await statusResponse.json();
@@ -350,6 +356,16 @@ export default function AdminPage() {
         </section>
       </main>
     );
+  }
+
+  if (pathname === "/admin") {
+    return <main className="adminShell adminDesign">
+      <AdminHeader active="home" onLogout={logout} />
+      <OfficeHome entries={items.map(item => ({
+        id: item.id, code: item.reference_code, name: displayName(item),
+        date: item.created_at, kind: kindLabel[item.kind], fresh: isNew(item), status: item.status
+      }))} />
+    </main>;
   }
 
   return (

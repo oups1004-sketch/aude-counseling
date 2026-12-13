@@ -1,24 +1,69 @@
-import Link from 'next/link';
+import Link from "next/link";
+import {
+  House,
+  Inbox,
+  Users,
+  CalendarDays,
+  Wallet,
+  ChartNoAxesColumn,
+  ArrowUpRight,
+} from "lucide-react";
 
-type Section = 'intake' | 'clients' | 'calendar' | 'finance' | 'assessments';
-const sections: {key: Section; href: string; label: string}[] = [
-  {key:'intake',href:'/admin',label:'접수'},
-  {key:'clients',href:'/admin/clients',label:'내담자'},
-  {key:'assessments',href:'/admin/assessments',label:'심리검사'},
-  {key:'calendar',href:'/admin/calendar',label:'일정'},
-  {key:'finance',href:'/admin/finance',label:'수납·지출'},
-];
+const sections = [
+  { key: "home", href: "/admin", label: "홈", icon: House },
+  { key: "intake", href: "/admin/inbox", label: "접수관리", icon: Inbox },
+  {
+    key: "calendar",
+    href: "/admin/calendar",
+    label: "일정관리",
+    icon: CalendarDays,
+  },
+  { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
+  {
+    key: "assessments",
+    href: "/admin/assessments",
+    label: "심리검사",
+    icon: ChartNoAxesColumn,
+  },
+  { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
+] as const;
 
-export default function AdminHeader({active,onLogout}:{active:Section;onLogout?:()=>void}) {
-  return <header className="adminHeader workspaceHeader adminNavigation">
-    <div className="adminNavigationBrand">
-      <Link href="/admin" className="adminBrand" aria-label="AUDE 관리자 접수">AUDE</Link>
+type Section = (typeof sections)[number]["key"];
 
-    </div>
-    <nav aria-label="관리 메뉴">{sections.map(section=><Link key={section.key} href={section.href} className={active===section.key?'active':undefined} aria-current={active===section.key?'page':undefined}>{section.label}</Link>)}</nav>
-    <div className="adminNavigationUtilities">
-      <Link href="/" className="adminHomeLink" target="_blank" rel="noopener noreferrer">홈페이지 보기 ↗</Link>
-      {onLogout&&<button type="button" onClick={onLogout}>로그아웃</button>}
-    </div>
-  </header>;
+export default function AdminHeader({
+  active,
+  onLogout,
+}: {
+  active: Section;
+  onLogout?: () => void;
+}) {
+  return (
+    <header className="officeNav">
+      <Link href="/admin" className="officeLogo">
+        AUDE <span>Office</span>
+      </Link>
+      <nav aria-label="관리 메뉴">
+        {sections.map(({ key, href, label, icon: Icon }) => (
+          <Link
+            key={key}
+            href={href}
+            aria-current={active === key ? "page" : undefined}
+          >
+            <Icon size={19} strokeWidth={1.7} />
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="officeUtilities">
+        <Link href="/" target="_blank" rel="noopener noreferrer">
+          홈페이지 보기 <ArrowUpRight size={15} />
+        </Link>
+        {onLogout && (
+          <button type="button" onClick={onLogout}>
+            로그아웃
+          </button>
+        )}
+      </div>
+    </header>
+  );
 }

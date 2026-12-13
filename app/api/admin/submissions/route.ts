@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 type DbRow = {
   id: string;
   created_at: string;
+  office_reference?: string;
   status: string;
   data: Record<string, unknown> | null;
 };
@@ -24,7 +25,7 @@ function storyItem(row: DbRow) {
   const data = row.data || {};
   return {
     id: `story:${row.id}`,
-    reference_code: `STORY-${row.id.slice(0, 8).toUpperCase()}`,
+    reference_code: row.office_reference || `STORY-${row.id.slice(0, 8).toUpperCase()}`,
     kind: "story" as const,
     status: ["미답장", "답장 완료", "답장 안 함"].includes(stringValue(data.replyStatus)) ? stringValue(data.replyStatus) : row.status === "연락 완료" ? "답장 완료" : "미답장",
     important: data.important === true,
@@ -52,7 +53,7 @@ function counselingItem(row: DbRow) {
   const reason = stringValue(data.reason);
   return {
     id: `counseling:${row.id}`,
-    reference_code: `COUNSEL-${row.id.slice(0, 8).toUpperCase()}`,
+    reference_code: row.office_reference || `COUNSEL-${row.id.slice(0, 8).toUpperCase()}`,
     kind: service === "심리검사·해석상담" ? ("assessment" as const) : ("intake" as const),
     status: data.adminManagedClient ? "확정" : (data.admissionStatus === "신규" && data.reviewedAt ? "확인" : stringValue(data.admissionStatus)) || (["진행", "종결"].includes(row.status) ? "확정" : ["확인", "연락 완료"].includes(row.status) ? "확인" : row.status || "신규"),
     reviewed_at: stringValue(data.reviewedAt) || (data.adminManagedClient || data.admissionStatus && data.admissionStatus !== "신규" || ["확인", "연락 완료", "진행", "종결"].includes(row.status) ? row.created_at : null),
@@ -89,8 +90,8 @@ export async function GET() {
 
   try {
     const [storiesResponse, counselingResponse] = await Promise.all([
-      supabaseAdminRequest("/rest/v1/story_submissions?select=id,created_at,status,data&order=created_at.desc&limit=500"),
-      supabaseAdminRequest("/rest/v1/counseling_requests?select=id,created_at,status,data&order=created_at.desc&limit=500&or=(data->>type.is.null,data->>type.eq.counseling)"),
+      supabaseAdminRequest("/rest/v1/story_submissions?select=id,created_at,status,data,office_reference&order=created_at.desc&limit=500"),
+      supabaseAdminRequest("/rest/v1/counseling_requests?select=id,created_at,status,data,office_reference&order=created_at.desc&limit=500&or=(data->>type.is.null,data->>type.eq.counseling)"),
     ]);
 
     const stories = (await storiesResponse.json()) as DbRow[];

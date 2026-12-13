@@ -68,7 +68,7 @@ export default function ClientsPage() {
       <section className="adminDashboard workspacePage">
         <div className="workspaceHeading">
           <div><h1>내담자 관리</h1><p>접수에서 확정한 내담자의 기본정보, 다음 상담일과 회기 기록을 관리합니다.</p></div>
-          <Link className="clientConvert" href="/admin">접수에서 확정하기 ↗</Link>
+          <Link className="clientConvert" href="/admin/inbox">접수에서 확정하기 ↗</Link>
         </div>
 
         <div className="workspaceMetrics">

@@ -1,0 +1,415 @@
+.adminShell.adminDesign {
+  --admin-bg: #fff;
+  --admin-panel: white;
+  --admin-ink: #172235;
+  --admin-muted: #59687b;
+  --admin-line: #e5eaf1;
+  --admin-brand: #2465df;
+  --admin-soft: #eef5ff;
+  font-family: "Inter", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.adminShell:has(> .officeNav) {
+  padding-left: 220px;
+}
+.adminShell .officeNav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  padding: 32px 16px 22px;
+  border-right: 1px solid var(--admin-line);
+  background: #fafbfd;
+  overflow: auto;
+  z-index: 5;
+}
+.officeNav a,
+.officeHome a {
+  text-decoration: none;
+  color: inherit;
+}
+.officeLogo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  padding: 0 11px;
+}
+.officeLogo span {
+  font-weight: 500;
+}
+.officeLogo:before {
+  content: "";
+  width: 22px;
+  height: 21px;
+  background: linear-gradient(125deg, #86ccff, #1456e4 65%);
+  clip-path: polygon(
+    0 100%,
+    42% 0,
+    60% 0,
+    100% 100%,
+    70% 100%,
+    50% 48%,
+    30% 100%
+  );
+  margin-right: 4px;
+}
+.officeNav nav {
+  display: grid;
+  gap: 5px;
+  margin: 42px 0 24px;
+}
+.officeNav nav a,
+.officeNav .officeUtilities > * {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  color: #465567;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.officeNav nav a:hover,
+.officeHome a.officeRow:hover,
+.officeMetrics a:hover,
+.officeMonth button:hover {
+  background: #f3f7fc;
+}
+.officeNav nav [aria-current="page"] {
+  background: #e7f0ff;
+  color: #1758cf;
+  font-weight: 650;
+}
+.officeUtilities {
+  margin-top: auto;
+  border-top: 1px solid var(--admin-line);
+  padding-top: 12px;
+}
+.adminShell .officeNav .officeUtilities > * {
+  font-size: 13px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.officeHome {
+  max-width: 1220px;
+  width: 91%;
+  margin: auto;
+  padding: 48px 0 72px;
+}
+.officeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.officeHome h1,
+.officeHome h2 {
+  font-family: inherit;
+  letter-spacing: -0.045em;
+  line-height: 1.4;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+.officeHome h1 {
+  font-size: 32px;
+  margin-bottom: 4px;
+}
+.officeTop time,
+.officeHome p,
+.officeTop a,
+.officeMore {
+  color: var(--admin-muted);
+  font-size: 14px;
+}
+.officeTop .officePrimary {
+  background: var(--admin-brand);
+  display: flex;
+  align-items: center;
+  color: white;
+  gap: 6px;
+  padding: 11px 17px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.officeMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 32px 0;
+  border-bottom: 1px solid var(--admin-line);
+}
+.officeMetrics a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 3px 12%;
+  color: var(--admin-muted);
+  font-size: 14px;
+}
+.officeMetrics a + a,
+.officeMonth {
+  border-left: 1px solid var(--admin-line);
+}
+.officeMetrics strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.4;
+  color: var(--admin-ink);
+}
+.officeMetrics svg {
+  box-sizing: content-box;
+  background: #eaf3ff;
+  color: #2066dd;
+  padding: 12px;
+  border-radius: 14px;
+}
+.officeMetrics a:nth-child(2) svg {
+  background: #e3f9f2;
+  color: #087d67;
+}
+.officeMetrics a:last-child svg {
+  background: #fff4de;
+  color: #ae6505;
+}
+.officeSplit {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 4%;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--admin-line);
+  margin-bottom: 30px;
+}
+.officeSplit section > .officeTop {
+  margin-bottom: 14px;
+}
+.officeRow {
+  display: grid;
+  grid-template-columns: 16% 30% 1fr auto;
+  align-items: center;
+  padding: 16px 8px;
+  gap: 6px;
+  border-bottom: 1px solid #eef1f6;
+}
+.officeRow b,
+.officeRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.officeRow span {
+  color: #536074;
+  font-size: 14px;
+}
+.officeRow small {
+  background: #f0f3f6;
+  color: #526071;
+  border-radius: 7px;
+  font-weight: 550;
+  padding: 3px 10px;
+  text-align: center;
+  justify-self: end;
+}
+.officeRow small[data-active="true"] {
+  background: #eaf3ff;
+  color: #1559c9;
+}
+.officeMonth {
+  padding-left: 10%;
+}
+.officeMonth button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.officeMonth .officeTop button {
+  font-size: 17px;
+  font-weight: 650;
+  padding: 4px;
+}
+.officeGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  align-items: center;
+  row-gap: 3px;
+  font-size: 14px;
+}
+.officeGrid span {
+  font-size: 12px;
+  color: var(--admin-muted);
+  margin-bottom: 5px;
+}
+.officeGrid button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  position: relative;
+}
+.officeGrid [aria-pressed="true"] {
+  background: var(--admin-brand);
+  color: white;
+}
+.officeGrid [data-booked="true"]:after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.officeTop label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #dbe2ed;
+  border-radius: 9px;
+  padding: 7px 10px;
+  color: #697990;
+}
+.officeTop input {
+  border: none;
+  width: 150px;
+  font: inherit;
+  font-size: 14px;
+  background: white;
+  color: var(--admin-ink);
+}
+.officeEntry {
+  grid-template-columns: 18% 24% 24% 15% 1fr;
+  padding-block: 13px;
+}
+div.officeEntry span {
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+.officeEntry span:last-child {
+  text-align: right;
+}
+.officeHome .officeMore {
+  display: block;
+  text-align: right;
+  margin-top: 18px;
+  color: var(--admin-brand);
+}
+@media (max-width: 1100px) {
+  .adminShell:has(> .officeNav) {
+    padding-left: 0;
+  }
+  .adminShell .officeNav {
+    position: static;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 16px 3% 10px;
+    gap: 12px;
+    border: 0;
+    border-bottom: 1px solid var(--admin-line);
+  }
+  .officeNav nav {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: flex;
+    overflow: auto;
+    margin: 0;
+  }
+  .officeUtilities {
+    border: 0;
+    display: flex;
+    padding: 0;
+  }
+  .adminShell .officeNav .officeUtilities > * {
+    padding: 5px;
+  }
+  .officeNav nav a {
+    padding: 8px 11px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .officeLogo {
+    padding: 0;
+    font-size: 18px;
+  }
+  .officeHome {
+    padding-top: 28px;
+  }
+}
+@media (max-width: 760px) {
+  .officeSplit {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 22px 0;
+  }
+  .officeMonth {
+    padding: 0;
+    border: 0;
+  }
+  .officeHome h1 {
+    font-size: 25px;
+  }
+  .officeHome h2 {
+    font-size: 18px;
+  }
+  .officeMetrics {
+    padding: 20px 0;
+  }
+  .officeMetrics a {
+    flex-direction: column;
+    padding: 0;
+    gap: 6px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .officeMetrics svg {
+    padding: 7px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+  }
+  .officeMetrics strong {
+    font-size: 19px;
+  }
+  .officeTop input {
+    width: 113px;
+  }
+  .officeRow,
+  .officeRow span {
+    font-size: 13px;
+    padding-inline: 0;
+  }
+  .officeRow small {
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  .officeEntry {
+    grid-template-columns: 21% 24% 30% 1fr;
+  }
+  .officeEntry > :nth-child(4) {
+    display: none;
+  }
+  .officeTop .officePrimary {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .officeLogo:before {
+    display: none;
+  }
+  .officeNav nav a {
+    flex-direction: column;
+    flex: 1;
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+}
