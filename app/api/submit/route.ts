@@ -81,6 +81,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid submission type." }, { status: 400 });
     }
 
+    if (input.privacyVersion!=="aude-2026-12-v1") return NextResponse.json({error:"안내가 변경되었습니다. 작성 내용을 복사한 뒤 새로고침해 주세요."},{status:400});
+    if (input.privacyConsent !== true) return NextResponse.json({error:"개인정보 수집·이용에 동의해 주세요."},{status:400});
     if (type === "story") {
       const email = String(input.email ?? "").trim();
       if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
@@ -92,16 +94,13 @@ export async function POST(request: Request) {
       if (clean.contentConsent !== "동의") {
         return NextResponse.json({ error: "콘텐츠 활용 동의를 확인해 주세요." }, { status: 400 });
       }
-      if (input.privacyConsent !== true) {
-        return NextResponse.json({ error: "개인정보 처리 안내를 확인해 주세요." }, { status: 400 });
-      }
       if (input.requestId !== undefined && (typeof input.requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestId))) {
         return NextResponse.json({ error: "접수 확인 정보를 다시 만들어 주세요. 작성 화면에서 다시 진행해 주세요." }, { status: 400 });
       }
 
       // Stable for retries, different for edited content. Hashing also prevents
       // callers from choosing an existing record's raw ID to fake a receipt.
-      const fingerprint = JSON.stringify(["aude-story-v1", input.requestId, clean.nickname || "익명", email, clean.ageGroup, clean.gender, clean.story, "2026-10-27-oesamchun", "2026-10"]);
+      const fingerprint = JSON.stringify(["aude-story-v1", input.requestId, clean.nickname || "익명", email, clean.ageGroup, clean.gender, clean.story, input.sensitiveConsent===true, "aude-2026-12-v1", "aude-2026-12-v1"]);
       const hex = createHash("sha256").update(fingerprint).digest("hex");
       const id = input.requestId ? `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}` : undefined;
 
@@ -116,10 +115,10 @@ export async function POST(request: Request) {
         story: clean.story,
         contentConsent: true,
         contentConsentAt: new Date().toISOString(),
-        contentConsentVersion: "2026-10-27-oesamchun",
-        privacyConsent: true,
+        contentConsentVersion: "aude-2026-12-v1",
+        privacyConsent: true, sensitiveConsent:input.sensitiveConsent===true,
         privacyConsentAt: new Date().toISOString(),
-        privacyVersion: "2026-10",
+        privacyVersion: "aude-2026-12-v1",
       }, id);
     } else {
       if (!["개인상담", "심리검사·해석상담"].includes(clean.service)) {
@@ -146,8 +145,8 @@ export async function POST(request: Request) {
         requestedTests: clean.requestedTests,
         preferredTime: clean.preferredTime,
         reason: clean.reason,
-        privacyConsent: true,
-        privacyVersion: "2026-10",
+        privacyConsent: true, sensitiveConsent:input.sensitiveConsent===true,
+        privacyVersion: "aude-2026-12-v1",
       });
     }
 

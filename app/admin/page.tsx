@@ -10,6 +10,9 @@ import Link from "next/link";
 import VisitorStats from "./VisitorStats";
 import "./story-management.css";
 
+function retentionDate(value:string){
+  return new Date(value).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"});
+}
 type Kind = "intake" | "assessment" | "story";
 type Submission = {
   id: string;
@@ -17,6 +20,8 @@ type Submission = {
   kind: Kind;
   status: string;
   created_at: string;
+  purge_at?:string|null;
+  sensitiveConsent?:boolean;
   name: string | null;
   nickname: string | null;
   age_group: string | null;
@@ -435,7 +440,7 @@ export default function AdminPage() {
                     <strong>{displayName(item)}{item.kind === "story" && item.adaptation_requested && <span className="adaptationBadge">기존 각색 요청</span>}</strong>
                     <small>{storyMeta ? `${storyMeta} · ${item.message || "사연 내용 없음"}` : item.message || "신청 내용 없음"}</small>
                   </span>
-                  <span className="submissionDate">{new Date(item.created_at).toLocaleDateString("ko-KR")}<small>{item.reference_code}</small></span>
+                  <span className="submissionDate">{new Date(item.created_at).toLocaleDateString("ko-KR")}<small>{item.reference_code}</small>{item.purge_at && <small className={Date.parse(item.purge_at)-Date.now()<=30*86400000?"purgeSoon":""}>파기 {retentionDate(item.purge_at)}</small>}</span>
                   <span className={`submissionStatus status-${item.status.replace(" ", "-")}`}>{item.status}</span>
                 </button>
               </div>
@@ -500,6 +505,8 @@ function SubmissionModal({ item, busy, onClose, onSave, onDelete, onDirty, onNot
         <div className="submissionDetails">
           <Detail label="구분" value={kindLabel[item.kind]} />
           <Detail label="접수일시" value={new Date(item.created_at).toLocaleString("ko-KR")} />
+          <Detail label="보관" value={item.purge_at?"파기 예정 "+retentionDate(item.purge_at):item.client_status?"확정 내담자":"기존 접수 · 보관 여부 검토"}/>
+          <Detail label="건강정보 이용" value={item.sensitiveConsent?"동의":"동의 기록 없음"}/>
           <Detail label="연령대" value={item.age_group} />
           {item.kind === "story" && <Detail label="성별" value={item.gender} />}
           <Detail label={item.kind === "story" ? "답장받을 이메일" : "연락처"} value={item.contact || (item.kind === "story" ? "입력된 이메일이 없습니다." : null)} />
@@ -517,7 +524,7 @@ function SubmissionModal({ item, busy, onClose, onSave, onDelete, onDirty, onNot
         <label className="adminField">관리자 메모<textarea disabled={busy} value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} /></label>
         <p className="editHint" role="status">{changed ? "저장하지 않은 변경사항이 있어요" : "모든 변경사항이 저장되어 있어요"}</p>
         <div className="adminModalActions">
-          <button className="danger" disabled={busy} onClick={() => onDelete(item)}>삭제</button>
+          <button className="danger" disabled={busy} onClick={() => onDelete(item)}>{item.kind==="story"?"원문 즉시 파기":"삭제"}</button>
           <div className="modalRightActions">
             {item.client_status && <Link className="clientConvert" href={`/admin/clients?client=${encodeURIComponent(item.id.slice("counseling:".length))}`}>내담자 기록 열기 ↗</Link>}
             <button className="save" disabled={busy || !changed} onClick={() => onSave(item, status, note)}>{busy ? "저장 중…" : "변경사항 저장"}</button>

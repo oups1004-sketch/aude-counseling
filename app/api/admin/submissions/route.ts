@@ -6,6 +6,7 @@ export const runtime = "nodejs";
 
 type DbRow = {
   id: string;
+  purge_at?: string | null;
   created_at: string;
   office_reference?: string;
   status: string;
@@ -31,6 +32,8 @@ function storyItem(row: DbRow) {
     important: data.important === true,
     reviewed_at: stringValue(data.reviewedAt) || (data.replyStatus && data.replyStatus !== "미답장" || row.status === "연락 완료" ? row.created_at : null),
     created_at: row.created_at,
+    purge_at:row.purge_at||null,
+    sensitiveConsent:data.sensitiveConsent===true,
     name: null,
     nickname: stringValue(data.nickname) || "익명",
     age_group: stringValue(data.ageGroup) || null,
@@ -59,6 +62,8 @@ function counselingItem(row: DbRow) {
     reviewed_at: stringValue(data.reviewedAt) || (data.adminManagedClient || data.admissionStatus && data.admissionStatus !== "신규" || ["확인", "연락 완료", "진행", "종결"].includes(row.status) ? row.created_at : null),
     client_status: data.adminManagedClient ? stringValue(data.clientStatus || "진행") : null,
     created_at: row.created_at,
+    purge_at:row.purge_at||null,
+    sensitiveConsent:data.sensitiveConsent===true,
     name: stringValue(data.name) || null,
     nickname: null,
     age_group: stringValue(data.ageGroup) || null,
@@ -90,8 +95,8 @@ export async function GET() {
 
   try {
     const [storiesResponse, counselingResponse] = await Promise.all([
-      supabaseAdminRequest("/rest/v1/story_submissions?select=id,created_at,status,data,office_reference&order=created_at.desc&limit=500"),
-      supabaseAdminRequest("/rest/v1/counseling_requests?select=id,created_at,status,data,office_reference&order=created_at.desc&limit=500&or=(data->>type.is.null,data->>type.eq.counseling)"),
+      supabaseAdminRequest("/rest/v1/story_submissions?select=id,created_at,purge_at,status,data,office_reference&order=created_at.desc&limit=500"),
+      supabaseAdminRequest("/rest/v1/counseling_requests?select=id,created_at,purge_at,status,data,office_reference&order=created_at.desc&limit=500&or=(data->>type.is.null,data->>type.eq.counseling)"),
     ]);
 
     const stories = (await storiesResponse.json()) as DbRow[];

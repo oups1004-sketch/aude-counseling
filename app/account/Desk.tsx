@@ -1,3 +1,4 @@
+import {Privacy,Sensitive} from "../Privacy";
 import { randomUUID } from "node:crypto";
 import { supabaseAdminRequest } from "../lib/supabase";
 import { items,save,markReviewed } from "./desk-data";
@@ -5,7 +6,7 @@ import ServicePicker from "./ServicePicker";
 import Room from "../room/Room";
 import "./account.css";
 
-type Entry={seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
+type Entry={purge_at?:string;seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
 export default async function Desk({intent,member,office=false,error,saved}:{
   intent?:string;member:{id:string;name:string;phone:string;birth_date?:string};office?:boolean;error?:string;saved?:string
@@ -15,7 +16,7 @@ export default async function Desk({intent,member,office=false,error,saved}:{
   const birth=member.birth_date;
   const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0;
   const ageGroup=age>=50?"50대 이상":Math.floor(age/10)+"0대";
-  const result=await supabaseAdminRequest(items+"?select=seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
+  const result=await supabaseAdminRequest(items+"?select=purge_at,seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
   const rows:Entry[]=await result.json();
   const requests=rows.filter(r=>r.kind==="request");
   const bookings=rows.filter(r=>r.kind==="booking" && Date.parse(r.details.start)+3600000>Date.now())
@@ -43,27 +44,37 @@ export default async function Desk({intent,member,office=false,error,saved}:{
         {birth?<input type="hidden" name="age" value={ageGroup}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{["10대","20대","30대","40대","50대 이상"].map(a=><option key={a}>{a}</option>)}</select></label>}
         <label>희망 요일과 시간<input name="time" required maxLength={100}/></label>
         <label>신청 이유 또는 희망 검사 (선택)<textarea name="reason" maxLength={500}/></label>
+        <details className="accountPolicy"><summary>상담·심리검사 개인정보 처리 안내</summary><Privacy scope="application"/></details>
+        <Sensitive/>
         <label><input type="checkbox" name="consent" required/> 신청 접수와 일정 조율을 위한 입력 정보 이용에 동의합니다.</label>
         <button>신청하기</button>
       </form></details>}
     <section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역이 없습니다.</p>}
-      {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}</summary>
+      {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}{office && r.purge_at && Date.parse(r.purge_at)-Date.now()<=30*86400000 && " · 파기 임박"}</summary>
+      {office && r.purge_at && <p>미확정 시 파기 예정 · {date(r.purge_at)}</p>}
       <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p></details>)}</section>
-    {requests.length>0 && <>
+    {(requests.length>0 || rows.some(r=>r.kind==="file"||r.kind==="booking")) && <>
       <div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>
-      {office && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
+      {office && requests.length>0 && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
         <input type="hidden" name="kind" value="booking"/>
+        <label>예약할 신청서<select name="requestId" required defaultValue={requests.length===1?requests[0].id:""}><option value="" disabled>신청서 선택</option>{requests.map(r=><option key={r.id} value={r.id}>{r.body} · {date(r.sent_at)}</option>)}</select></label>
         <select name="service" aria-label="예약 종류"><option>개인상담</option><option>심리검사</option><option>해석상담</option></select>
         <label>일시 (한국 시간)<input type="datetime-local" required name="start"/></label>
         <label>비용 (원)<input type="number" min="0" name="amount"/></label>
         <label>Google Meet 링크<input type="url" required name="link" placeholder="https://meet.google.com/abc-defg-hij"/></label>
         <button>예약 등록</button></form></details>}
       <section id="documents"><h2>서류함</h2>
-        {rows.filter(r=>r.kind==="file").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
+        {rows.filter(r=>r.kind==="file" && r.details.category!=="학생 인증 완료").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
+        {office && rows.filter(r=>r.kind==="file" && r.details.category==="재학증명서").map(r=><form key={r.id} action={action()}>
+          <input type="hidden" name="kind" value="verifyStudent"/><input type="hidden" name="fileId" value={r.id}/>
+          <label><input type="checkbox" required name="verified"/> {r.body} 확인 완료 · 원본 영구 파기</label>
+          <button>학생 인증 및 원본 파기</button></form>)}
+        {rows.some(r=>r.kind==="file" && r.details.category==="학생 인증 완료") && <p>재학증명서 확인 완료 · 원본 파기</p>}
         <form action={action()}>
           <input type="hidden" name="kind" value="file"/>
+          {!office && <label>자료 유형<select required name="category" defaultValue=""><option value="" disabled>선택</option><option>재학증명서</option><option>기타 제출 서류</option></select></label>}
           {office && <select aria-label="자료 유형" name="category"><option>안내 서류</option><option>검사 결과</option></select>}
-          <label>가상 자료만 사용 · PDF, JPG, PNG (700KB 이하)<input type="file" required name="file" accept=".pdf,.jpg,.jpeg,.png"/></label>
+          <label>PDF, JPG, PNG (700KB 이하)<input type="file" required name="file" accept=".pdf,.jpg,.jpeg,.png"/></label>
           <button>파일 보내기</button>
         </form>
       </section>

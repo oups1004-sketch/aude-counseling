@@ -1,0 +1,16 @@
+const ts=require('typescript'),fs=require('node:fs'),assert=require('node:assert/strict');
+const exported={};
+new Function('exports',ts.transpileModule(fs.readFileSync('app/account/phone-format.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(exported);
+const {formatPhone,phoneDigits,formatPhoneInput}=exported;
+for(const s of ['01012345678','010-1234-5678','010 1234 5678'])assert.equal(formatPhone(s),'010-1234-5678');
+let value='';
+for(const d of '01012345678')value=formatPhone(value+d);
+assert.equal(value,'010-1234-5678');
+assert.equal(phoneDigits(value),'01012345678');
+const input={value:'010-1934-5678',selectionStart:6,setSelectionRange(i){this.caret=i}};
+formatPhoneInput(input);
+assert.equal(input.caret,6);
+assert.equal(formatPhone('010-234-5678'),'010-2345-678');
+assert.equal(formatPhone('010-'),'010');
+assert.equal(formatPhone(''),'');
+console.log('PASS: typing, paste, corrections and normalized phone number');

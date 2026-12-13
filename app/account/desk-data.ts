@@ -21,16 +21,24 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
   const entry = {client_id:id, id:key, kind, sender:office?"office":"client"};
   let payload;
   if (kind==="request" && !office && get("time") && get("age") && data.has("consent")) {
-    payload = {body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{time:get("time"),age:get("age"),student:data.has("student"),reason:get("reason")}};
+    payload = {body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{privacyVersion:"aude-2026-12-v1",sensitiveConsent:data.has("sensitiveConsent"),time:get("time"),age:get("age"),student:data.has("student"),reason:get("reason")}};
   } else if (kind==="booking" && office) {
+    if(!validId(get("requestId"))) redirect(back+"&error=booking");
+    const match=await supabaseAdminRequest(items+"?select=id&client_id=eq."+id+"&kind=eq.request&id=eq."+get("requestId"));
+    if(!(await match.json()).length) redirect(back+"&error=booking");
     const start = Date.parse(get("start")+":00+09:00");
     const link = get("link");
     if (!(start>Date.now()) || !/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)) redirect(back+"&error=booking");
-    payload = {body:get("service"),details:{start:new Date(start).toISOString(),link,amount:get("amount")}};
+    payload = {body:get("service"),details:{requestId:get("requestId"),start:new Date(start).toISOString(),link,amount:get("amount")}};
+  } else if(kind==="verifyStudent" && office && data.has("verified") && validId(get("fileId"))){
+    const response=await supabaseAdminRequest(items+"?client_id=eq."+id+"&id=eq."+get("fileId")+"&kind=eq.file&sender=eq.client&details->>category=eq."+encodeURIComponent("재학증명서"),{
+      method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({body:"재학 확인",attachment:null,seen:true,details:{category:"학생 인증 완료",verifiedAt:new Date().toISOString()}})});
+    if(!(await response.json()).length) redirect(back+"&error=file");
+    redirect(back+"&saved=verified");
   } else if (kind==="file") {
     const file = data.get("file");
     if (!(file instanceof File) || !file.size || file.size>700000 || !/\.(pdf|jpe?g|png)$/i.test(file.name)) redirect(back+"&error=file");
-    payload = {body:file.name,details:{category:office?get("category"):"제출 서류"},attachment:Buffer.from(await file.arrayBuffer()).toString("base64")};
+    payload = {body:file.name,details:{category:office?get("category"):get("category")==="재학증명서"?"재학증명서":"제출 서류"},attachment:Buffer.from(await file.arrayBuffer()).toString("base64")};
   } else redirect(back+"&error=input");
   try {
     await supabaseAdminRequest(items+"?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates"},body:JSON.stringify({...entry,...payload})});

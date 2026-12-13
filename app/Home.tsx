@@ -1,5 +1,6 @@
 "use client";
 
+import {Privacy,Sensitive, type Scope} from "./Privacy";
 import { preload } from "react-dom";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import "./story-letter.css";
@@ -74,7 +75,8 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   const [capacityModalOpen, setCapacityModalOpen] = useState(false);
   const [counselingOpen, setCounselingOpen] = useState(true);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
-  const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
+  const [privacy,setPrivacy]=useState<Scope|"all"|null>(null);
+  const privacyModalOpen=!!privacy;
 
   useEffect(() => {
     if (home.current) return revealHomeSections(home.current);
@@ -114,7 +116,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       setTestModalOpen(false);
       setCounselingModalOpen(false);
       setCapacityModalOpen(false);
-      setPrivacyModalOpen(false);
+      setPrivacy(null);
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => {
@@ -160,7 +162,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({...payload,privacyVersion:"aude-2026-12-v1"}),
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -217,7 +219,8 @@ export default function Home({journal}:{journal:React.ReactNode}) {
     setPendingStory({
       type: "story", email, nickname, ageGroup, gender, story,
       requestId: storyRequestId.current,
-      privacyConsent: data.get("privacyConsent") === "on",
+
+      privacyConsent:data.has("privacyConsent"), sensitiveConsent:data.has("sensitiveConsent"),
       website: String(data.get("website") || ""),
     });
   }
@@ -255,6 +258,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       service: "개인상담",
       preferredTime: String(data.get("preferredTime") || ""),
       reason: String(data.get("reason") || ""),
+      privacyConsent:data.has("privacyConsent"), sensitiveConsent:data.has("sensitiveConsent"),
       website: String(data.get("website") || ""),
     };
     try {
@@ -288,7 +292,8 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         requestedTests: requestedTests.join(", "),
         preferredTime: String(data.get("preferredTime") || ""),
         reason: String(data.get("reason") || ""),
-        website: String(data.get("website") || ""),
+        privacyConsent:data.has("privacyConsent"), sensitiveConsent:data.has("sensitiveConsent"),
+      website: String(data.get("website") || ""),
       });
       form.reset();
       setCounselingStatus("sent");
@@ -426,13 +431,16 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       <section className="storyLetter section" id="story" aria-labelledby="story-title">
         <div className="letterHeading">
           <div><p className="sectionNumber">05 / SEND YOUR STORY</p><h2 id="story-title">마음에 걸린 이야기를<br />보내주세요.</h2></div>
-          <p id="story-publication-note" className="letterInvitation">이름·지역·직장 등 개인을 알아볼 수 있는 정보는 빼고 사연을 각색합니다.</p>
+          <nav className="storyChannels" aria-label="외삼춘 상담소 채널">
+            <a href="https://www.youtube.com/@옆동네외삼춘" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>YouTube ↗</a>
+            <a href="https://www.instagram.com/next.door.uncle/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".65" fill="currentColor"/></svg>Instagram ↗</a>
+          </nav>
         </div>
         {storyStatus === "sent" ? <div className="letterSuccess" role="status"><h3 ref={storySuccess} tabIndex={-1}>사연을 잘 받았습니다.</h3></div> : (
           <form className="letterForm" onSubmit={submitStory}>
-            <div className="letterWritingHeading"><label htmlFor="story-message"><small>YOUTUBE · INSTAGRAM</small>외삼춘 상담소에 보내는 사연</label></div>
+            <div className="letterWritingHeading"><label htmlFor="story-message">외삼춘 상담소에 보내는 사연</label></div>
             <div className="letterWriting">
-              <textarea id="story-message" name="story" required maxLength={5000} rows={9} placeholder="사연을 적어 주세요." aria-describedby="story-publication-note story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
+              <textarea id="story-message" name="story" required maxLength={5000} rows={9} placeholder={"사연을 자유롭게 적어 주세요.\n이름·지역·직장 등 개인을 알아볼 수 있는 정보는 빼고 사연을 각색합니다."} aria-describedby="story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
               <p id="story-length" className="letterPublication">{storyLength.toLocaleString()} / 5,000자{storyLength >= 5000 ? " · 최대 글자 수에 도달했습니다." : ""}</p>
             </div>
             <div className="letterDetails">
@@ -444,7 +452,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
               <label className="letterEmail">이메일 <span>선택</span><input name="email" type="email" maxLength={254} autoComplete="email" placeholder="답장을 원하시면 입력해 주세요" /></label>
             </div>
             <div className="letterSubmitRow">
-              <div><label className="letterCheck"><input type="checkbox" name="privacyConsent" required /><span><button type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button>를 확인했습니다. (필수)</span></label></div>
+              <div><label className="letterCheck"><input type="checkbox" name="privacyConsent" required /><span><button type="button" onClick={() => setPrivacy("story")}>개인정보 처리 안내</button>를 확인하고 수집·이용에 동의합니다. (필수)</span></label><Sensitive story/></div>
               <button className="letterSend" type="submit" disabled={storyStatus === "sending"}>{storyStatus === "sending" ? "보내는 중…" : "사연 보내기"}<ArrowIcon /></button>
             </div>
             <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
@@ -568,7 +576,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
                     </div>
                     <label><span>희망 요일·시간</span><input name="preferredTime" required maxLength={100} placeholder="예: 평일 저녁 7시 이후" /></label>
                     <label><span>간단한 신청 이유 <small>선택 · 200자 이내</small></span><textarea name="reason" rows={3} maxLength={200} placeholder="자세한 이야기는 상담에서 안전하게 나눌 수 있어요." /></label>
-                    <label className="check"><input type="checkbox" required /><span><button className="textButton" type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button>를 확인하고 접수에 동의합니다. (필수)</span></label>
+                    <Sensitive/><label className="check"><input type="checkbox" name="privacyConsent" required /><span><button className="textButton" type="button" onClick={() => setPrivacy("application")}>개인정보 처리 안내</button>를 확인하고 접수에 동의합니다. (필수)</span></label>
                     <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
                     <button className="submitButton requestMailButton" type="submit" disabled={counselingStatus === "sending"}>{counselingStatus === "sending" ? "접수하는 중…" : "개인상담 신청서 보내기"} {counselingStatus !== "sending" && <ArrowIcon />}</button>
                     {counselingStatus === "error" && <p className="formError" role="alert">잠시 접수하지 못했습니다. 내용을 보관한 뒤 잠시 후 다시 시도해 주세요.</p>}
@@ -619,13 +627,13 @@ export default function Home({journal}:{journal:React.ReactNode}) {
                       </div>
                     )}
                     <label><span>심리검사를 신청하는 이유 <small>필수 · 500자 이내</small></span><textarea name="reason" required rows={4} maxLength={500} placeholder="현재 궁금한 점이나 검사를 통해 이해하고 싶은 부분을 적어주세요." /></label>
-                    <label className="check"><input type="checkbox" required /><span><button className="textButton" type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button>를 확인하고 접수에 동의합니다. (필수)</span></label>
+                    <Sensitive/><label className="check"><input type="checkbox" name="privacyConsent" required /><span><button className="textButton" type="button" onClick={() => setPrivacy("application")}>개인정보 처리 안내</button>를 확인하고 접수에 동의합니다. (필수)</span></label>
                     <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
                     <button className="submitButton requestMailButton" type="submit" disabled={counselingStatus === "sending"}>{counselingStatus === "sending" ? "접수하는 중…" : "심리검사 신청서 보내기"} {counselingStatus !== "sending" && <ArrowIcon />}</button>
                     {counselingStatus === "error" && <p className="formError" role="alert">검사 패키지와 필요한 검사 선택을 확인한 뒤 다시 시도해 주세요.</p>}
                   </form>
                 )}
-                <button className="textButton privacyOpenButton" type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내 보기</button>
+                <button className="textButton privacyOpenButton" type="button" onClick={() => setPrivacy("application")}>개인정보 처리 안내 보기</button>
               </>
             )}
           </section>
@@ -633,20 +641,18 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       )}
 
       {privacyModalOpen && (
-        <div className="testModalBackdrop privacyBackdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setPrivacyModalOpen(false); }}>
+        <div className="testModalBackdrop privacyBackdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setPrivacy(null); }}>
           <section className="testModal privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title">
-            <button className="testModalClose" type="button" onClick={() => setPrivacyModalOpen(false)} aria-label="개인정보 처리 안내 닫기">×</button>
+            <button className="testModalClose" type="button" onClick={() => setPrivacy(null)} aria-label="개인정보 처리 안내 닫기">×</button>
             <p className="testModalEyebrow">PRIVACY</p>
             <h2 id="privacy-modal-title">개인정보 처리 안내</h2>
-            <div className="privacyCopy">
-              <p><strong>수집 항목</strong><span>상담·심리검사 신청 시 이름·연령대·연락처·희망 일정·신청 내용, 사연 보내기 시 닉네임·연령대·성별·이메일(선택)·사연 내용</span></p>
-              <p><strong>이용 목적</strong><span>상담 및 사연 접수 확인, 일정 안내와 답변. 선택한 이메일 주소는 사연 답장을 위해 이용합니다.</span></p>
-              <p><strong>보유 기간</strong><span>이용 목적 달성 후 지체 없이 파기합니다. 관계 법령에 따라 보관이 필요한 경우에는 해당 기간 동안 보관합니다.</span></p>
-              <p><strong>보관 방식</strong><span>접수 내용은 접근이 제한된 관리 시스템에 보관하며, 상담 진행과 답변을 위한 목적으로만 확인합니다.</span></p>
-              <p><strong>동의 거부</strong><span>개인정보 제공에 동의하지 않을 수 있으나, 접수와 답변이 제한될 수 있습니다.</span></p>
-            </div>
-            <p className="privacyFootnote">방문 규모를 확인하기 위해 익명 쿠키를 사용하며, 같은 브라우저의 재방문을 중복 집계하지 않습니다. IP 주소와 방문 경로는 저장하지 않습니다. 1년이 지난 익명 방문 기록은 다음 방문 집계 시 삭제합니다. 사연 보내기는 ‘외삼춘 상담소’ 유튜브·인스타그램 등 콘텐츠에서 소개될 수 있다는 점에 동의한 경우에만 접수됩니다. 소개 시에는 이름, 지역, 직장 등 개인을 알아볼 수 있는 정보는 삭제하거나 변경합니다.</p>
-            <button className="submitButton" type="button" onClick={() => setPrivacyModalOpen(false)}>확인했습니다</button>
+            {privacy==="all"?<>
+              <h3>사연 보내기</h3><Privacy scope="story"/>
+              <h3>회원가입</h3><Privacy scope="account"/>
+              <h3>상담·심리검사 신청</h3><Privacy scope="application"/>
+              <p className="privacyFootnote">방문 규모를 확인하기 위해 익명 쿠키를 사용합니다. IP 주소와 방문 경로는 저장하지 않습니다. 1년이 지난 익명 방문 기록은 다음 방문 집계 시 삭제합니다.</p>
+            </>:privacy && <Privacy scope={privacy}/>}
+            <button className="submitButton" type="button" onClick={() => setPrivacy(null)}>확인했습니다</button>
           </section>
         </div>
       )}
@@ -675,7 +681,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       </section>
       <footer>
         <div className="footerBrand"><strong>AUDE</strong><span>아우데 심리상담</span></div>
-        <div><a href="#support">고객지원</a><button className="footerPrivacy" type="button" onClick={() => setPrivacyModalOpen(true)}>개인정보 처리 안내</button></div>
+        <div><a href="#support">고객지원</a><button className="footerPrivacy" type="button" onClick={() => setPrivacy("all")}>개인정보 처리 안내</button></div>
         <div aria-label="사업자 정보" style={{ gridColumn: "1 / -1", borderTop: "1px solid rgba(128,128,128,.25)", paddingTop: 20, fontSize: 12, lineHeight: 1.9, color: "#86877f", textAlign: "left", overflowWrap: "anywhere" }}>
           <p style={{ margin: 0 }}>아우데 심리상담센터 | 대표 노재인 | 사업자등록번호 296-94-02291</p>
           <p style={{ margin: 0 }}>사업장 소재지: 충청북도 청주시 흥덕구 오송읍 오송생명5로 202</p>

@@ -1,0 +1,31 @@
+const notices={
+ story:[
+  ["수집 항목","사연 본문과 선택한 닉네임·연령대·성별·이메일"],
+  ["이용 목적","사연 검토와 답변, 각색 및 외삼춘 상담소의 유튜브·인스타그램 콘텐츠 제작. 이메일은 답장에만 사용합니다."],
+  ["보유 기간","원문과 연락처는 접수일부터 최대 1년간 보관하며 검토·답변·제작이 끝나면 지체 없이 파기합니다. 공개 동의 기록은 접수번호·동의 시각·안내문 버전만 별도로 최대 1년 보관합니다."],
+  ["공개 범위","개인을 알아볼 수 있는 정보는 빼고 각색합니다. 게시된 콘텐츠는 원문 파기 후에도 남을 수 있습니다."],
+  ["동의 거부","필수 동의를 거부하면 사연을 제출할 수 없습니다. 선택 항목은 비워도 됩니다."]
+ ],
+ account:[
+  ["수집 항목","이름, 생년월일, 성별, 휴대전화 번호, 비밀번호 해시, 인증·동의·로그인 기록"],
+  ["이용 목적","회원 관리와 로그인, 휴대전화 인증, 비밀번호 재설정, 내 상담실 이용"],
+  ["보유 기간","계정 정보는 회원 탈퇴 시까지 보관합니다. 탈퇴 요청은 아래 이메일로 보내 주세요."],
+  ["동의 거부","동의하지 않으면 회원가입이 어렵습니다."]
+ ],
+ application:[
+  ["수집 항목","이름, 연락처, 연령대, 신청 항목, 희망 일정 및 직접 작성한 신청 내용과 할인 신청 여부"],
+  ["이용 목적","상담·심리검사 접수, 일정 조율, 신청 내용 확인 및 연락"],
+  ["보유 기간","미확정 신청서는 접수일부터 최대 3개월 보관하며 목적이 끝나면 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 기준으로 관리합니다. 재학증명서 원본은 자격 확인 후 파기합니다."],
+  ["동의 거부","동의하지 않으면 신청이 어렵습니다. 신청 사유는 선택 사항입니다."]
+ ]
+};
+export type Scope=keyof typeof notices;
+export function Privacy({scope}:{scope:Scope}){
+ return <div className="privacyCopy">
+  {notices[scope].map(([label,body])=><p key={label}><strong>{label}</strong><span>{body}</span></p>)}
+  <p><strong>문의·철회</strong><span><a href="mailto:oups1004@gmail.com">oups1004@gmail.com</a></span></p>
+ </div>
+}
+export function Sensitive({story=false}:{story?:boolean}){
+ return <label className="sensitiveChoice"><input type="checkbox" name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (선택)<small>{story?"사연 검토·각색을 위해 최대 1년":"신청 검토를 위해 미확정 시 최대 3개월"} · 동의하지 않으면 건강정보를 제외하고 작성해 주세요.</small></span></label>
+}

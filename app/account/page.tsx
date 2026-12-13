@@ -1,3 +1,4 @@
+import {Privacy} from "../Privacy";
 import Desk from "./Desk";
 import PhoneField from "./PhoneField";
 import {smsReady} from "./phone";
@@ -46,10 +47,12 @@ export default async function Account({searchParams}:{searchParams:Promise<{chan
             {["여성","남성","기타"].map(g=><label key={g}><input type="radio" name="gender" value={g} required/><span>{g}</span></label>)}
           </div></fieldset>
         </>}
-        {reset || signup ? <PhoneField reset={reset} enabled={smsReady && (!preview||reset)}/> : <label>휴대전화 번호<input name="phone" type="tel" autoComplete="username" required pattern="010[ \-]?[0-9]{4}[ \-]?[0-9]{4}" placeholder="010-0000-0000"/></label>}
+        <PhoneField login={!reset&&!signup} reset={reset} enabled={smsReady && (!preview||reset)}/>
         <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="12자 이상"/></label>
         {(signup||reset) && <>
           <label>비밀번호 확인<input name="confirm" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label>
+          {signup && <details className="accountPolicy"><summary>회원가입 개인정보 처리 안내</summary><Privacy scope="account"/></details>}
+          {signup && <label className="ageCheck"><input name="privacy" type="checkbox" required/> 개인정보 수집·이용에 동의합니다. (필수)</label>}
           {signup && <label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}
         </>}
         {error && <p role="alert">{errors[error]}</p>}

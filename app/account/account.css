@@ -89,3 +89,6 @@ main.memberPreview.authCard{
 .authCard .signupNotice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;background:transparent;border-top:1px solid #e1dcd2;border-radius:0;margin:16px 0 0;padding:16px 0 0}
 .authCard .signupNotice a{margin:0;font-size:14px;color:#815334}
 .authCard .accountHeading+p{margin-top:18px}
+.memberPreview .accountPolicy summary{cursor:pointer;color:#734729;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.memberPreview .accountPolicy .privacyCopy p{display:grid;gap:5px;grid-template-columns:1fr;word-break:keep-all}
+.memberPreview .sensitiveChoice{display:flex;margin:0}

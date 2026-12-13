@@ -10,3 +10,5 @@
 .storyStar:disabled{opacity:.5;cursor:wait}
 .detailQuickActions a{font-size:13px;color:var(--admin-ink, #172235);border:1px solid var(--admin-line, #e5eaf1);border-radius:5px;padding:8px 10px;text-decoration:none}
 @media(max-width:700px){.adminList .submissionRow.storySubmissionRow{grid-template-columns:28px 28px minmax(0,1fr)}.storyManagementFilters{gap:8px}.storyManagementFilters button{padding:9px 10px}}
+.submissionDate small.purgeSoon{color:#a33c23!important;font-weight:700}
+.submissionDate small.purgeSoon::before{content:"⚠ "}
