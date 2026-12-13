@@ -1,0 +1,117 @@
+.directory {
+  width: 91%;
+  max-width: 1220px;
+  margin: auto;
+  padding: 48px 0 72px;
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.directory a {color: inherit; text-decoration: none}
+.directory svg {flex: none}
+.directory :is(a,button):focus-visible {outline: 3px solid #74a6fa;outline-offset: -3px}
+main h1.title {
+  margin: 0;
+  font-family: inherit;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -.045em;
+  color: var(--admin-ink);
+}
+.top,.toolbar,.directory nav,.directory nav a,.directory form,.directory label,.toolbar h2,.row strong,.row span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top,.toolbar {justify-content: space-between;gap: 18px;flex-wrap: wrap}
+.top {margin-bottom: 26px}
+.directory nav a,.directory form a,.directory button {
+  padding: 9px 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.directory nav a,.directory form a {background: #f4f6fa;color: #455470}
+.directory nav a:hover,.directory form a:hover {background: var(--admin-soft);color: var(--admin-brand)}
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 6px 24px #17223506;
+}
+.toolbar {padding: 22px 26px}
+.toolbar h2 {margin: 0;font: 700 18px/1.5 system-ui,sans-serif;font-family: inherit;letter-spacing: -.03em}
+.toolbar h2 span,.row b {background: var(--admin-soft);color: #195acb;font-size: 12px;border-radius: 30px;padding: 3px 9px}
+.directory label {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #dce3ee;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: var(--admin-muted);
+}
+.directory label:focus-within {border-color: var(--admin-brand);box-shadow: 0 0 0 3px var(--admin-soft)}
+.directory input {
+  width: 222px;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--admin-ink);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.directory input::placeholder {color: #69768a}
+.directory button {background: var(--admin-brand);color: white;border: none;height: 42px;padding-inline: 20px}
+.directory button:hover {background: #194eb3}
+.labels,.row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.2fr 1fr 110px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 26px;
+  border-top: 1px solid var(--admin-line);
+}
+.labels {background: #f7f9fc;color: var(--admin-muted);font-size: 13px;font-weight: 600;padding-block: 12px;border-bottom: 1px solid var(--admin-line)}
+.labels span:last-child {text-align: right}
+.labels + .row {border: none}
+.row:hover {background: #f7faff}
+.row strong {overflow-wrap: anywhere;font-size: 15px}
+.row i,.empty div {display: grid;place-items: center;background: var(--admin-soft);color: var(--admin-brand);border-radius: 50%;font-style: normal}
+.row i {width: 34px;height: 34px;flex: none}
+.row time,.row span:nth-child(3),.note,.empty p {color: var(--admin-muted)}
+.row span:last-child {justify-content: flex-end;color: var(--admin-brand);font-weight: 600;font-size: 13px}
+.empty {text-align: center;padding: 76px 12px 86px}
+.empty div {width: 64px;height: 64px;margin: 0 auto 18px;border-radius: 21px}
+.empty strong {font-size: 17px;letter-spacing: -.035em}
+.empty p,.note {font: inherit;margin: 6px 0 0}
+.empty a {display: block;width: fit-content;margin: 12px auto 0;color: var(--admin-brand)}
+.note {margin: 14px 4px;font-size: 13px}
+@media(max-width: 1020px) {
+  .labels,.row i {display: none}
+  .row {grid-template-columns: 1fr auto;gap: 5px 12px;font-size: 13px}
+  .row span:last-child {grid-column: 2;grid-row: 1}
+  .row time {text-align: right}
+  .row span:nth-child(2) {grid-column: 1/-1}
+  .empty {border-top: 1px solid var(--admin-line)}
+}
+@media(max-width: 700px) {
+  .directory {padding: 26px 0 46px}
+  main h1.title {font-size: 25px}
+  .top {margin-bottom: 18px;gap: 12px}
+  .toolbar,.row {padding: 18px 15px}
+  .directory form {width: 100%;gap: 6px}
+  .directory input {width: 100%;font-size: 16px}
+  .directory input::placeholder {font-size: 12px}
+  .directory label {padding: 0 8px;gap: 5px}
+  .directory button,.directory nav a,.directory form a {padding-inline: 10px}
+  .empty {padding-block: 58px}
+}
