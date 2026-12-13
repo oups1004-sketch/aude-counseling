@@ -17,10 +17,16 @@ export function revealHomeSections(root: HTMLElement) {
   function render() {
     frame = 0;
     const travel = scene.offsetHeight - opening.offsetHeight;
-    if (!travel) return;
+    if (travel <= 0) return;
 
     const headerHeight = siteHeader?.offsetHeight ?? 0;
-    const progress = Math.min(1, Math.max(0, (headerHeight - scene.getBoundingClientRect().top) / travel));
+    // Scroll the entire opening into view before pinning it for the zoom.
+    const viewport = window.visualViewport?.height ?? window.innerHeight;
+    const overflow = Math.max(0, opening.offsetHeight + headerHeight - viewport);
+    const pause = Math.min(72, viewport * 0.1);
+    const pinned = headerHeight - overflow - scene.getBoundingClientRect().top;
+    const progress = Math.min(1, Math.max(0, (pinned - pause) / (travel - pause)));
+    scene.style.setProperty("--opening-overflow", `${overflow}px`);
     const zoomIn = smoothstep(progress, 0, 0.52);
     const zoomOut = smoothstep(progress, 0.52, 1);
     const cut = smoothstep(progress, 0.05, 0.41);
@@ -41,7 +47,11 @@ export function revealHomeSections(root: HTMLElement) {
     if (!frame) frame = requestAnimationFrame(render);
   }
 
+  const observer = new ResizeObserver(schedule);
+
   function disable() {
+    observer.disconnect();
+    window.visualViewport?.removeEventListener("resize", schedule);
     cancelAnimationFrame(frame);
     frame = 0;
     window.removeEventListener("scroll", schedule);
@@ -56,6 +66,8 @@ export function revealHomeSections(root: HTMLElement) {
       return;
     }
     scene.setAttribute("data-scene-active", "");
+    observer.observe(opening);
+    window.visualViewport?.addEventListener("resize", schedule);
     render();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
