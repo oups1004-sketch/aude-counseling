@@ -1,3 +1,4 @@
+import {admin} from "./lib/tat";
 import Home from "./Home";
 import {supabaseAdminRequest} from "./lib/supabase";
 import {table,Post} from "./journal/data";
@@ -5,7 +6,7 @@ import {table,Post} from "./journal/data";
 export default async function Page(){
   const posts:Post[]=await supabaseAdminRequest(table+"?select=id,title,topic,cover,video&published=is.true&order=issue_date.desc,id.desc&limit=3")
     .then(r=>r.json()).catch(()=>[]);
-  return <Home graduated={process.env.AUDE_MASTERS_AWARDED==="true"} journal={
+  return <Home graduated={process.env.AUDE_MASTERS_AWARDED==="true" || await admin()} journal={
     <section className="section homeJournal" id="journal">
       <p className="sectionNumber">04 / AUDE JOURNAL</p>
       <div className="journalHeading"><h2>저널</h2><a href="/journal">전체 보기 ↗</a></div>

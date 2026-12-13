@@ -374,7 +374,7 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
             <strong>60분 · 80,000원</strong>
             <p>대학생·대학원생 재학증명서 제출 시 70,000원</p>
             <p>3회기 이상 진행 시 심리검사비 무료</p>
-            <p>대면상담은 <a href={`mailto:${contactEmail}?subject=대면상담%20문의`}>개별 문의 ↗</a></p>
+            <p>대면상담은 신청 후 개별 문의</p>
             <button className="testModalTrigger" type="button" onClick={()=>guide.current?.showModal()}>상담 진행 방식 살펴보기 <ArrowIcon /></button>
           </article>
           <article id="assessment" className="assessmentService">
@@ -392,11 +392,11 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
           <button className="testModalClose" type="button" onClick={()=>guide.current?.close()} aria-label="닫기">×</button>
           <h3 id="guideTitle">개인상담 진행 방식</h3>
           <ol className="consultSteps">
-            <li><b>회원가입 · 로그인</b><span>휴대전화 번호로 로그인</span></li>
-            <li><b>개인상담 신청</b><span>상담 주제와 희망 시간 작성</span></li>
-            <li><b>일정 조율</b><span>내 상담실에서 상담자와 1:1 대화</span></li>
-            <li><b>예약 확정</b><span>상담 일시와 비용 확인</span></li>
-            <li><b>화상상담 60분</b><span>내 상담실에서 Google Meet 입장</span></li>
+            <li><b>회원가입 · 로그인</b></li>
+            <li><b>개인상담 신청</b></li>
+            <li><b>일정 조율</b></li>
+            <li><b>예약 확정</b></li>
+            <li><b>화상상담 60분</b></li>
           </ol>
           {access==="guest" && <details><summary>지금 비회원으로 신청한다면?</summary><p>신청 후 화면에 표시되는 오픈채팅에서 일정을 정하고, 안내받은 Google Meet 링크로 입장해 주세요.</p></details>}
           <button type="button" className="guideApply" onClick={()=>{guide.current?.close();openCounselingForm()}}>상담 신청하기 <ArrowIcon /></button>
@@ -417,7 +417,7 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
         <dl className="bioFacts">
             <div><dt>학력</dt><dd>한국교원대학교 교육학사<br />한국교원대학교 일반대학원 상담심리전공 <span>{graduated?"석사 졸업":"석사 졸업 예정"}</span></dd></div>
             <div><dt>경력</dt><dd><b>現</b> 대학상담센터 상담자<br /><b>前</b> 고등학교 진로·진학상담부장</dd></div>
-            <div><dt>자격</dt><dd>전문상담교사 1급<br />상담심리사 2급 (한국상담심리학회)<br />청소년상담사 2급 (여성가족부)<br />독서심리상담사 1급 (한국산업인력진흥원)</dd></div>
+            <div><dt>자격</dt><dd>전문상담교사 1급 (교육부)<br />상담심리사 2급 (한국상담심리학회)<br />청소년상담사 2급 (여성가족부)<br />독서심리상담사 1급 (한국산업인력진흥원)</dd></div>
             <div><dt>상담 관점</dt><dd>아들러 심리학 · 내러티브 상담</dd></div>
         </dl>
       </section>
@@ -443,7 +443,7 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
         {storyStatus === "sent" ? <div className="letterSuccess" role="status"><h3 ref={storySuccess} tabIndex={-1}>사연을 잘 받았습니다.</h3></div> : (
           <form className="letterForm" onSubmit={submitStory}>
             <div className="letterWriting">
-              <div className="letterWritingHeading"><label htmlFor="story-message">외삼춘 상담소에 보내는 사연</label></div>
+              <div className="letterWritingHeading"><label htmlFor="story-message"><small>YOUTUBE · INSTAGRAM</small>외삼춘 상담소에 보내는 사연</label></div>
               <textarea id="story-message" name="story" required maxLength={5000} rows={9} placeholder="사연을 적어 주세요." aria-describedby="story-publication-note story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
               <p id="story-length" className="letterPublication">{storyLength.toLocaleString()} / 5,000자{storyLength >= 5000 ? " · 최대 글자 수에 도달했습니다." : ""}</p>
             </div>
