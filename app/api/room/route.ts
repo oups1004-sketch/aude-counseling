@@ -1,4 +1,5 @@
-import { randomBytes } from "node:crypto";
+import { encodePassword, passwordMatches } from "../../lib/room-login";
+import { randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { admin, digest, newCode, validId } from "../../lib/tat";
@@ -59,14 +60,14 @@ async function appointments(id: string) {
     .map(({ startAt, duration, kind }) => ({ startAt, duration, kind }));
 }
 
-function sessionReply(value: string) {
+function sessionReply(value: string, lifetime = 7 * day) {
   const response = reply({ ok: true });
   response.cookies.set(cookieName, value, {
     path: "/api/room",
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
-    maxAge: value ? 7 * day : 0,
+    maxAge: value ? lifetime : 0,
   });
   return response;
 }
@@ -81,6 +82,78 @@ export async function POST(request: Request) {
     const input = await request.json();
     const { action } = input;
     const current = "&expires_at=gt." + encodeURIComponent(expires(0));
+    const lifetime = input.remember === true ? 30 * day : 7 * day;
+    if (action === "login" || action === "setup") {
+      const name =
+        typeof input.name === "string" ? input.name.trim().toLowerCase() : "";
+      const password = input.password;
+      if (
+        !/^[a-z0-9._-]{4,32}$/.test(name) ||
+        typeof password !== "string" ||
+        password.length < 12 ||
+        password.length > 128
+      )
+        return reply(
+          {
+            error:
+              "아이디는 영문·숫자 및 . _ - 4~32자, 비밀번호는 12~128자로 입력해 주세요.",
+          },
+          400,
+        );
+      const identifier = digest("office-login:" + name);
+      const secret = randomBytes(32).toString("hex");
+      const credentials = {
+        session_hash: digest(secret),
+        expires_at: expires(lifetime),
+        login_version: randomUUID(),
+        attempts: 0,
+        attempt_start: null,
+      };
+      if (action === "login") {
+        const [record] = await rows("rpc/office_login_attempt", "POST", {
+          identifier,
+        });
+        if (!(await passwordMatches(password, record?.password_digest)))
+          return reply(
+            {
+              error:
+                "로그인 정보를 확인해 주세요. 여러 번 실패했다면 15분 후 다시 시도해 주세요.",
+            },
+            400,
+          );
+        if (!(await confirmed(record.client_id))) return denied();
+        const [saved] = await rows(
+          "office_rooms?login_version=eq." +
+            record.login_version +
+            "&client_id=eq." +
+            record.client_id,
+          "PATCH",
+          credentials,
+        );
+        return saved ? sessionReply(secret, lifetime) : denied();
+      }
+      const token = (await cookies()).get(cookieName)?.value;
+      if (!token) return denied();
+      const target =
+        "office_rooms?session_hash=eq." +
+        digest(token) +
+        "&login_id=is.null" +
+        current;
+      const [existing] = await rows(target + "&select=client_id");
+      if (!existing || !(await confirmed(existing.client_id))) return denied();
+      try {
+        const [saved] = await rows(target, "PATCH", {
+          ...credentials,
+          login_id: identifier,
+          password_digest: await encodePassword(password),
+        });
+        return saved ? sessionReply(secret, lifetime) : denied();
+      } catch (e) {
+        if (e instanceof Error && e.message.includes("23505"))
+          return reply({ error: "다른 아이디를 선택해 주세요." }, 409);
+        throw e;
+      }
+    }
     if (action === "enter") {
       const code = String(input.code).replace(/[\s-]/g, "").toUpperCase();
       if (!/^[A-F0-9]{20}$/.test(code)) return denied();
@@ -128,16 +201,24 @@ export async function POST(request: Request) {
       return denied();
     const filter = staff ? "client_id=eq." + input.clientId : session + current;
     const [room] = await rows(
-      "office_rooms?select=client_id,expires_at,invitation&" + filter,
+      "office_rooms?select=client_id,expires_at,invitation,login_id&" + filter,
     );
     const id = staff ? input.clientId : room?.client_id;
     if (!id || !(await confirmed(id))) return denied();
+    const reset = {
+      login_id: null,
+      password_digest: null,
+      login_version: randomUUID(),
+      attempts: 0,
+      attempt_start: null,
+    };
     if (staff && action === "invite") {
       const code = newCode();
       await rows(
         "office_rooms?on_conflict=client_id",
         "POST",
         {
+          ...reset,
           client_id: id,
           invitation: digest(code),
           session_hash: null,
@@ -149,6 +230,7 @@ export async function POST(request: Request) {
     }
     if (staff && action === "revoke") {
       await rows("office_rooms?" + filter, "PATCH", {
+        ...reset,
         invitation: null,
         session_hash: null,
         expires_at: expires(0),
@@ -156,19 +238,44 @@ export async function POST(request: Request) {
       return reply({ ok: true });
     }
     const thread = "client_id=eq." + id;
-    const active = room && Date.parse(room.expires_at) > Date.now();
+    const active =
+      room && (room.login_id || Date.parse(room.expires_at) > Date.now());
     const key = digest("room:" + id);
     if (action === "read") {
+      let cursor = "";
+      if (input.before) {
+        const { sent_at, id: messageId } = input.before;
+        if (
+          typeof sent_at !== "string" ||
+          !/^[0-9T:.+Z-]{10,40}$/.test(sent_at) ||
+          !Number.isFinite(Date.parse(sent_at)) ||
+          typeof messageId !== "string" ||
+          !validId(messageId)
+        )
+          return invalid();
+        const time = encodeURIComponent(sent_at);
+        cursor =
+          "&or=(sent_at.lt." +
+          time +
+          ",and(sent_at.eq." +
+          time +
+          ",id.lt." +
+          messageId +
+          "))";
+      }
       const [messages, schedule] = await Promise.all([
         rows(
           "office_messages?" +
             thread +
-            "&select=id,sent_at,sender,body,seen&order=sent_at.desc,id.desc&limit=100",
+            "&select=id,sent_at,sender,body,seen&order=sent_at.desc,id.desc&limit=101" +
+            cursor,
         ),
-        staff ? [] : appointments(id),
+        staff || cursor ? [] : appointments(id),
       ]);
       return reply({
-        messages: messages.reverse(),
+        messages: messages.slice(0, 100).reverse(),
+        hasMore: messages.length > 100,
+        configured: !!room?.login_id,
         schedule,
         key,
         state: !active ? "closed" : room.invitation ? "pending" : "open",

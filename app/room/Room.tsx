@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, Copy, MessagesSquare, Send } from "lucide-react";
+import RoomLogin from "./RoomLogin";
 import "./room.css";
 
 type Message = {
@@ -14,6 +15,8 @@ type RoomData = {
   state: "closed" | "pending" | "open";
   key: string;
   expires?: string;
+  configured: boolean;
+  hasMore: boolean;
   messages: Message[];
   schedule: { startAt: string; kind: string; duration: number }[];
 };
@@ -69,7 +72,39 @@ export default function Room({
   const feed = useRef<HTMLDivElement>(null);
   const staff = !!clientId;
   const mine = staff ? "office" : "client";
+  const anchor = useRef<number | null>(null);
+  const paging = useRef(false);
+  async function older() {
+    if (!data?.hasMore || !data.messages.length || paging.current || busy)
+      return;
+    paging.current = true;
+    const version = ++sequence.current;
+    const { id, sent_at } = data.messages[0];
+    try {
+      const page: RoomData = await roomRequest("read", clientId, {
+        before: { id, sent_at },
+      });
+      if (sequence.current !== version || page.key !== data.key) return;
+      anchor.current = feed.current
+        ? feed.current.scrollHeight - feed.current.scrollTop
+        : null;
+      setData({
+        ...data,
+        hasMore: page.hasMore,
+        messages: [...page.messages, ...data.messages],
+      });
+    } catch (e) {
+      if (e instanceof AccessError) {
+        setData(undefined);
+        setLogin(!clientId);
+      }
+      setError("이전 대화를 불러오지 못했습니다.");
+    } finally {
+      paging.current = false;
+    }
+  }
   const read = useCallback(async () => {
+    if (paging.current) return;
     const version = ++sequence.current;
     try {
       const value: RoomData = await roomRequest("read", clientId);
@@ -79,7 +114,19 @@ export default function Room({
         last.current = { id: "", body: "" };
       }
       thread.current = value.key;
-      setData(value);
+      setData((previous) => {
+        if (!previous || previous.key !== value.key || !value.messages.length)
+          return value;
+        const split = previous.messages.findIndex(
+          (m) => m.id === value.messages[0].id,
+        );
+        if (split <= 0) return value;
+        return {
+          ...value,
+          hasMore: previous.hasMore,
+          messages: [...previous.messages.slice(0, split), ...value.messages],
+        };
+      });
       setLogin(false);
       setError("");
     } catch (e) {
@@ -120,7 +167,20 @@ export default function Room({
   useEffect(() => {
     const node = feed.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [data?.messages.at(-1)?.id]);
+  }, [data?.key]);
+  useEffect(() => {
+    const node = feed.current;
+    if (!node) return;
+    if (anchor.current !== null) {
+      node.scrollTop = node.scrollHeight - anchor.current;
+      anchor.current = null;
+    } else if (
+      node.scrollHeight - node.scrollTop - node.clientHeight < 160 ||
+      data?.messages.at(-1)?.sender === mine
+    ) {
+      node.scrollTop = node.scrollHeight;
+    }
+  }, [data?.messages.at(-1)?.id, data?.messages[0]?.id]);
   async function perform(action: string, fields: object = {}) {
     if (busy) return;
     setBusy(true);
@@ -133,6 +193,8 @@ export default function Room({
         window.location.replace("/room");
         return;
       }
+      if (action === "setup")
+        setNotice("저장했습니다. 다음에는 아이디와 비밀번호로 로그인하세요.");
       if (action === "invite") setInvite(result.code.match(/.{4}/g).join("-"));
       if (action === "revoke") {
         setInvite("");
@@ -173,43 +235,25 @@ export default function Room({
           </button>
         )}
       </div>
-      {login ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void perform("enter", {
-              code: new FormData(e.currentTarget).get("code"),
-            });
-          }}
-        >
-          <p>
-            아우데에서 받은 일회용 입장 코드를 입력해 주세요. 개인 기기에서 7일
-            동안 이용할 수 있습니다.
-          </p>
-          <input
-            name="code"
-            aria-label="입장 코드"
-            placeholder="입장 코드"
-            autoComplete="off"
-            required
-            maxLength={32}
-          />
-          <button className="roomPrimary" disabled={busy}>
-            상담실 입장
-          </button>
-        </form>
+      {login && !staff ? (
+        <RoomLogin setup={false} busy={busy} perform={perform} />
       ) : !data && !error ? (
         <p>상담실 확인 중…</p>
       ) : null}
+      {data && !staff && !data.configured && (
+        <RoomLogin setup busy={busy} perform={perform} />
+      )}
       {data && staff && (
         <>
           <p>
-            {data.state === "closed"
-              ? "이용 중인 초대 또는 접속이 없습니다."
-              : (data.state === "pending" ? "입장 대기" : "이용 가능") +
-                " · " +
-                display(data.expires!) +
-                "까지"}
+            {data.configured
+              ? "로그인 설정 완료 · 재초대 없이 이용 가능"
+              : data.state === "closed"
+                ? "이용 중인 초대 또는 접속이 없습니다."
+                : (data.state === "pending" ? "입장 대기" : "이용 가능") +
+                  " · " +
+                  display(data.expires!) +
+                  "까지"}
           </p>
           <div className="roomActions">
             <button
@@ -217,7 +261,9 @@ export default function Room({
               onClick={() => {
                 if (
                   data.state === "closed" ||
-                  confirm("기존 코드와 로그인 세션을 종료하고 다시 발급할까요?")
+                  confirm(
+                    "본인 확인을 마쳤나요? 기존 아이디와 비밀번호, 접속을 초기화하고 코드를 재발급합니다. 대화는 유지됩니다.",
+                  )
                 )
                   void perform("invite");
               }}
@@ -230,7 +276,7 @@ export default function Room({
                 onClick={() => {
                   if (
                     confirm(
-                      "내담자의 상담실 접속을 종료할까요? 대화 기록은 유지됩니다.",
+                      "로그인 정보를 초기화하고 재초대 전까지 접속을 차단할까요? 대화 기록은 유지됩니다.",
                     )
                   )
                     void perform("revoke");
@@ -256,9 +302,11 @@ export default function Room({
           {unread.length > 0 && (
             <button
               disabled={busy}
-              onClick={() => perform("seen", { ids: unread.map((m) => m.id) })}
+              onClick={() =>
+                perform("seen", { ids: unread.slice(-100).map((m) => m.id) })
+              }
             >
-              메시지 {unread.length}건 읽음 처리
+              메시지 {Math.min(100, unread.length)}건 읽음 처리
             </button>
           )}
         </>
@@ -286,16 +334,21 @@ export default function Room({
       {data && (
         <>
           <h3>메시지</h3>
-          <p>
-            센터 관리자가 확인합니다. 일정 문의와 안내에 이용해 주세요. 최근
-            100건이 표시됩니다.
-          </p>
+          <p>센터 관리자가 확인합니다. 일정 문의와 안내에 이용해 주세요.</p>
           <div
             className="roomFeed"
             ref={feed}
             role="log"
             aria-label="대화 내역"
+            onScroll={(e) => {
+              if (e.currentTarget.scrollTop < 8 && data.hasMore) void older();
+            }}
           >
+            {data.hasMore && (
+              <button type="button" disabled={busy} onClick={older}>
+                이전 대화 보기
+              </button>
+            )}
             {!data.messages.length && <p>아직 메시지가 없습니다.</p>}
             {data.messages.map((m) => (
               <div key={m.id} data-mine={mine === m.sender}>

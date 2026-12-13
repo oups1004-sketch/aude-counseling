@@ -149,3 +149,53 @@
   color: #165acc;
   font-weight: 650;
 }
+
+.audeRoom .roomLogin {
+  margin: 20px 0;
+}
+.audeRoom .roomModes {
+  display: flex;
+  gap: 4px;
+  background: #f0f5fc;
+  padding: 4px;
+  border-radius: 12px;
+}
+.audeRoom .roomModes button {
+  flex: 1;
+  background: transparent;
+  color: #51627b;
+  border: 0;
+}
+.audeRoom .roomModes [aria-pressed="true"] {
+  background: white;
+  color: #1558cc;
+  box-shadow: 0 1px 5px #1b447515;
+}
+.audeRoom .roomLogin form {
+  display: grid;
+  gap: 14px;
+  margin-block: 18px;
+}
+.audeRoom .roomLogin label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+.audeRoom .roomLogin input {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.audeRoom .roomLogin .roomRemember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.audeRoom .roomRemember input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2061d8;
+}
+.audeRoom .roomFeed {
+  overflow-anchor: none;
+}
