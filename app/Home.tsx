@@ -357,7 +357,6 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
           <p>아우데는 심리학을 바탕으로 사람과 마음, 그리고 삶을 탐구하는 공간입니다.</p>
           <p>전문적인 심리상담과 심리검사부터 마음과 삶에 관한 다양한 콘텐츠까지, 심리학이 우리의 일상 속에서 의미 있게 쓰일 수 있는 방법을 고민합니다.</p>
           <p>우리는 자신을 이해하는 일이 새로운 선택의 시작이 될 수 있다고 믿습니다. 그리고 그 선택에 아우데가 작은 용기를 더할 수 있기를 바랍니다.</p>
-          <div className="aboutLinks"><a href="#counseling">상담과 심리검사 ↗</a><a href="#journal">저널 읽기 ↗</a></div>
         </div>
       </section>
 
