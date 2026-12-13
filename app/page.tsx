@@ -133,10 +133,18 @@ export default function Home() {
     };
   }, [testModalOpen, counselingModalOpen, capacityModalOpen, privacyModalOpen]);
 
-  const [preview,setPreview] = useState(false);
-  useEffect(() => { setPreview(!!document.querySelector(".signupPreviewLink")); }, []);
   function openCounselingForm() {
-    if (preview) return window.location.assign("/account");
+    if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
+    window.location.assign("/account?mode=signup");
+  }
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("guest")==="1") {
+      window.history.replaceState(null,"","/#counseling");
+      openGuestForm();
+    }
+  }, []);
+  function openGuestForm() {
     if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
     setApplicationType("choice");
     setCounselingStatus("idle");
@@ -327,7 +335,7 @@ export default function Home() {
               <a className="primaryButton heroChoice" href="#story">
                 <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
               </a>
-              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({ behavior: "smooth" }) : setCapacityModalOpen(true)}>
+              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={() => counselingOpen || assessmentOpen ? openCounselingForm() : setCapacityModalOpen(true)}>
                 <span className="heroChoiceCopy"><small>COUNSELING</small><strong>{counselingOpen ? "온라인 상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}</strong></span><ArrowIcon />
               </button>
             </div>
@@ -361,13 +369,13 @@ export default function Home() {
           <p>개인상담은 Google Meet으로 60분간 진행합니다.</p>
         </div>
         <div className="serviceGrid">
-          <article><span>01</span><h3>개인상담</h3><p>반복되는 관계와 감정의 패턴을 단순히 고쳐야 할 문제로 보지 않습니다. 지금까지 어떤 방식으로 삶을 견뎌왔는지, 무엇을 중요하게 여겨왔는지를 함께 살피며 앞으로 내가 원하는 선택과 방향을 찾아갑니다.</p><strong>온라인 · 60분</strong></article>
+          <article><span>01</span><h3>개인상담</h3><p>반복되는 관계와 감정의 패턴을 단순히 고쳐야 할 문제로 보지 않습니다. 지금까지 어떤 방식으로 삶을 견뎌왔는지, 무엇을 중요하게 여겨왔는지를 함께 살피며 앞으로 내가 원하는 선택과 방향을 찾아갑니다.</p><strong>60분 · 80,000원</strong><p>대학생·대학원생 재학증명서 제출 시 70,000원</p><p>3회기 이상 진행 시 심리검사비가 무료입니다.</p></article>
           <article id="assessment" className="assessmentService"><span>02</span><h3>심리검사·해석상담</h3><p>상담을 시작하는 것이 아직 부담스럽다면, 심리검사와 해석상담을 통해 지금의 나를 먼저 이해해볼 수 있습니다.</p><strong className="servicePrice">전문가 해석상담 · 요약 해석본 제공</strong><button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button></article>
         </div>
 
         <div className="counselingCta">
           <div className="counselingCtaInner">
-            {preview ? <p><strong>회원가입 → 신청 → 일정 조율 → 상담</strong></p> : <p><strong>신청 후 일정을 조율합니다.</strong><span>결제는 일정을 정한 뒤에 진행합니다.</span></p>}
+            <p><strong>회원가입 → 신청 → 일정 조율 → 상담</strong><button type="button" className="textButton" onClick={openGuestForm}>비회원 신청</button></p>
             <button className={`counselingApplyButton${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounselingForm}>{counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"} <ArrowIcon /></button>
           </div>
         </div>
@@ -497,10 +505,10 @@ export default function Home() {
                 {applicationType === "counseling" ? (
                   <>
                     <div className="requestPrices" aria-label="개인상담 비용">
-                      <article><span>개인상담</span><strong>90,000원</strong><small>온라인 · 60분</small></article>
+                      <article><span>개인상담</span><strong>80,000원</strong><small>온라인 · 60분</small></article>
                       <article><span>대학생·대학원생 개인상담</span><strong>70,000원</strong><small>재학증명서 인증 시 · 온라인 60분</small></article>
                     </div>
-                    <p className="requestPriceNote">3회기 이상 진행 시 심리검사비가 무료입니다. 대학생·대학원생 할인은 상담 시작 전 유효한 재학증명서를 확인한 경우 적용됩니다.</p>
+                    <p className="requestPriceNote">3회기 이상 진행 시 심리검사비가 무료입니다.<br />대학생·대학원생 할인은 상담 시작 전 유효한 재학증명서를 확인한 경우 적용됩니다.</p>
                   </>
                 ) : null}
 

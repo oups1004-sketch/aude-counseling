@@ -5,9 +5,10 @@ import { redirect } from "next/navigation";
 
 export const items = "/rest/v1/member_preview_items";
 export async function access(id:string, office:boolean) {
-  if (!validId(id) || !(await admin())) return false;
+  if (!validId(id)) return false;
   if (!office) return (await currentMember())?.id === id;
-  const result = await supabaseAdminRequest("/rest/v1/aude_members?select=id&preview=is.true&id=eq."+id);
+  if (!(await admin())) return false;
+  const result = await supabaseAdminRequest("/rest/v1/aude_members?select=id&id=eq."+id);
   return !!(await result.json()).length;
 }
 

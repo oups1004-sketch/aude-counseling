@@ -185,7 +185,7 @@ export async function POST(request: Request) {
       );
     }
     if (input.preview) {
-      if (!(await admin()) || !["read","send","seen"].includes(action)) return denied();
+      if (!["read","send","seen"].includes(action)) return denied();
       const member = await currentMember();
       const id = staff ? input.clientId : member?.id;
       if (!validId(id || "") || (!staff && input.memberId !== id)) return denied();

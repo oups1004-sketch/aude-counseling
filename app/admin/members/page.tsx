@@ -20,7 +20,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{memb
   } catch {
     // Keep the preview link accessible before the migration is installed.
   }
-  const selected = members?.find(m=>m.preview && m.id===query.member);
+  const selected = members?.find(m=>m.id===query.member);
   if (selected) return <main className="adminDashboard memberPreview hasDesk">
     <a href="/admin/members">← 회원 목록</a><h1>상담실 미리보기</h1>
     <Desk member={selected} office error={query.error} saved={query.saved}/>
@@ -35,7 +35,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{memb
           <small>010-****-{member.phone.slice(-4)} · {new Date(member.created_at).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})} 가입</small>
         </div>
         {unread.has(member.id) && <b>새 소식 {unread.get(member.id)}</b>}
-        {member.preview && <a href={"/admin/members?member="+member.id}>상담실 열기 →</a>}
+        {<a href={"/admin/members?member="+member.id}>상담실 열기 →</a>}
       </article>)}
     </>}
   </main>;

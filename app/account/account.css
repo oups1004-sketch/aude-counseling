@@ -48,3 +48,6 @@ main.memberPreview.hasDesk {max-width:780px;margin:24px auto;padding:24px 18px}
   .memberDirectory article div {width:100%}
   .memberDesk #conversation button {padding:12px}
 }
+.signupNotice {padding:16px;border-radius:14px;background:#e6eee8;margin:16px 0}
+.signupNotice a {font-weight:700;margin-top:12px}
+.memberPreview input[type=date]{min-width:0;box-sizing:border-box}
