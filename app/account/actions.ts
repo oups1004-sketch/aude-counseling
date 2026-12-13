@@ -44,7 +44,9 @@ export async function submitAccount(form: FormData) {
   const name = String(form.get("name") ?? "").trim();
   const birth=String(form.get("birth")??"");
   const signup = action === "signup";
-  const back = signup ? "/account?mode=signup&error=" : "/account?mode=login&error=";
+  const apply=form.get("apply");
+  const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
+  const back = "/account?mode="+(signup?"signup":"login")+"&"+(intent?intent+"&":"")+"error=";
   if (signup && !validBirth(birth)) redirect(back+"birth");
   if (!/^010\d{8}$/.test(phone) || password.length < 12 || password.length > 128 ||
       (signup && (!name || name.length > 40 || !form.has("age") || password !== form.get("confirm"))))
@@ -73,5 +75,5 @@ export async function submitAccount(form: FormData) {
   }
   if (failure) redirect(back + failure);
   jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
-  redirect("/account");
+  redirect(intent?"/account?"+intent:"/account");
 }

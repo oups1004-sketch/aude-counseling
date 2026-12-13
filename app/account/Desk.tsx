@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { supabaseAdminRequest } from "../lib/supabase";
 import { items,save,markReviewed } from "./desk-data";
+import ServicePicker from "./ServicePicker";
 import Room from "../room/Room";
 import "./account.css";
 
 type Entry={seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
-export default async function Desk({member,office=false,error,saved}:{
-  member:{id:string;name:string;phone:string};office?:boolean;error?:string;saved?:string
+export default async function Desk({intent,member,office=false,error,saved}:{
+  intent?:string;member:{id:string;name:string;phone:string};office?:boolean;error?:string;saved?:string
 }) {
   const id=member.id;
   const result=await supabaseAdminRequest(items+"?select=seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
@@ -31,12 +32,11 @@ export default async function Desk({member,office=false,error,saved}:{
     {bookings.map(b=><section className="deskBooking" key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
       <a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a></section>)}
-    {!office && <details open={!requests.length}><summary>상담 · 심리검사 신청</summary>
+    {!office && <details open={!!intent||!requests.length}><summary>상담 · 심리검사 신청</summary>
       <form action={action()}>
         <input type="hidden" name="kind" value="request"/>
-        <label>신청 항목<select name="service"><option>개인상담 · 60분</option><option>단일 심리검사</option><option>심리검사 패키지</option><option>맞춤형 검사</option></select></label>
+        <ServicePicker intent={intent}/>
         <label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{["10대","20대","30대","40대","50대 이상"].map(a=><option key={a}>{a}</option>)}</select></label>
-        <label><input name="student" type="checkbox"/> 대학생·대학원생 상담 할인 신청</label>
         <label>희망 요일과 시간<input name="time" required maxLength={100}/></label>
         <label>신청 이유 또는 희망 검사 (선택)<textarea name="reason" maxLength={500}/></label>
         <label><input type="checkbox" name="consent" required/> 신청 접수와 일정 조율을 위한 입력 정보 이용에 동의합니다.</label>

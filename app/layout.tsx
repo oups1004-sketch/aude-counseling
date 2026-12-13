@@ -1,3 +1,4 @@
+import {smsReady} from "./account/phone";
 import { currentMember } from "./account/actions";
 import { admin } from "./lib/tat";
 import type { Metadata } from "next";
@@ -18,10 +19,12 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const preview=await admin();
+  const signedIn=Boolean(await currentMember().catch(() => null));
   return (
     <html lang="ko">
-      <body>
-        <SiteHeader showSignup={await admin()} signedIn={Boolean(await currentMember().catch(() => null))} />
+      <body data-access={signedIn?"member":preview||smsReady?"signup":"guest"}>
+        <SiteHeader showSignup={preview} signedIn={signedIn} />
         {children}
       </body>
     </html>

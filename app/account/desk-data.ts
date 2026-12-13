@@ -21,7 +21,7 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
   const entry = {client_id:id, id:key, kind, sender:office?"office":"client"};
   let payload;
   if (kind==="request" && !office && get("time") && get("age") && data.has("consent")) {
-    payload = {body:get("service"),details:{time:get("time"),age:get("age"),student:data.has("student"),reason:get("reason")}};
+    payload = {body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{time:get("time"),age:get("age"),student:data.has("student"),reason:get("reason")}};
   } else if (kind==="booking" && office) {
     const start = Date.parse(get("start")+":00+09:00");
     const link = get("link");

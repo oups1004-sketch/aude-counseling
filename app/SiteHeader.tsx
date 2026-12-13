@@ -57,7 +57,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
       window.dispatchEvent(new Event("aude-counseling-closed"));
       return;
     }
-    window.location.assign(signedIn ? "/account" : "/account?mode=signup");
+    window.location.assign("/#counseling");
   };
 
   if (isAdmin) return null;

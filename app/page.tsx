@@ -48,22 +48,12 @@ const testCategories = [
   },
 ] as const;
 
-const singleAssessmentTests = [
-  ["TCI", "60,000원"],
-  ["MBTI", "60,000원"],
-  ["NEO-PI", "60,000원"],
-  ["MMPI-2", "60,000원"],
-  ["SCT", "60,000원"],
-  ["Strong", "60,000원"],
-  ["U&I", "60,000원"],
-  ["HTP", "60,000원"],
-  ["KFD", "60,000원"],
-  ["TAT", "90,000원"],
-  ["Rorschach", "90,000원"],
-] as const;
+import { singleAssessmentTests } from "./prices";
 
 export default function Home() {
   preload("/api/hero-image", {as: "image", type: "image/webp"});
+  const guide = useRef<HTMLDialogElement>(null);
+  const [access,setAccess]=useState("");
   const home = useRef<HTMLElement>(null);
   const storyForm = useRef<HTMLFormElement | null>(null);
   const storySuccess = useRef<HTMLHeadingElement | null>(null);
@@ -135,10 +125,11 @@ export default function Home() {
 
   function openCounselingForm() {
     if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
-    window.location.assign("/account?mode=signup");
+    openGuestForm();
   }
 
   useEffect(() => {
+    setAccess(document.body.dataset.access || "");
     if (new URLSearchParams(window.location.search).get("guest")==="1") {
       window.history.replaceState(null,"","/#counseling");
       openGuestForm();
@@ -335,7 +326,7 @@ export default function Home() {
               <a className="primaryButton heroChoice" href="#story">
                 <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
               </a>
-              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={() => counselingOpen || assessmentOpen ? openCounselingForm() : setCapacityModalOpen(true)}>
+              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({behavior:"smooth"}) : setCapacityModalOpen(true)}>
                 <span className="heroChoiceCopy"><small>COUNSELING</small><strong>{counselingOpen ? "온라인 상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}</strong></span><ArrowIcon />
               </button>
             </div>
@@ -369,13 +360,33 @@ export default function Home() {
           <p>개인상담은 Google Meet으로 60분간 진행합니다.</p>
         </div>
         <div className="serviceGrid">
-          <article><span>01</span><h3>개인상담</h3><p>반복되는 관계와 감정의 패턴을 단순히 고쳐야 할 문제로 보지 않습니다. 지금까지 어떤 방식으로 삶을 견뎌왔는지, 무엇을 중요하게 여겨왔는지를 함께 살피며 앞으로 내가 원하는 선택과 방향을 찾아갑니다.</p><strong>60분 · 80,000원</strong><p>대학생·대학원생 재학증명서 제출 시 70,000원</p><p>3회기 이상 진행 시 심리검사비가 무료입니다.</p></article>
-          <article id="assessment" className="assessmentService"><span>02</span><h3>심리검사·해석상담</h3><p>상담을 시작하는 것이 아직 부담스럽다면, 심리검사와 해석상담을 통해 지금의 나를 먼저 이해해볼 수 있습니다.</p><strong className="servicePrice">전문가 해석상담 · 요약 해석본 제공</strong><button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button></article>
+          <article>
+            <span>01</span>
+            <h3>개인상담</h3>
+            <p>관계에서 되풀이되는 어려움과 그때마다 드는 감정을 함께 살펴봅니다. 비슷한 순간이 다시 찾아오면 어떻게 하고 싶은지도 이야기합니다.</p>
+            <strong>60분 · 80,000원</strong>
+            <p>대학생·대학원생은 재학증명서 제출 시 70,000원</p>
+            <p>3회기 이상 진행 시 심리검사비 무료</p>
+            <button className="testModalTrigger" type="button" onClick={()=>guide.current?.showModal()}>상담 진행 방식 살펴보기 <ArrowIcon /></button>
+          </article>
+          <article id="assessment" className="assessmentService">
+            <span>02</span>
+            <h3>심리검사·해석상담</h3>
+            <p>성격이나 진로 등 궁금한 주제에 맞춰 검사를 선택합니다. 해석상담에서는 검사 결과를 일상에서 겪은 경험과 연결해 봅니다.</p>
+            <strong>단일 검사 · {singleAssessmentTests[0][1]}~</strong>
+            <p>전문가 해석상담 · 요약 해석본 제공</p>
+            <p>단일 검사 · 패키지 · 맞춤형 검사</p>
+            <button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button>
+          </article>
         </div>
-
+        <dialog ref={guide} className="audeGuide" aria-labelledby="guideTitle">
+          <button className="testModalClose" type="button" onClick={()=>guide.current?.close()} aria-label="닫기">×</button>
+          <h3 id="guideTitle">개인상담 진행 방식</h3>
+          <p>신청서에 상담을 원하는 요일과 시간을 적어 주세요. 신청서를 확인한 뒤 함께 일정을 정합니다.</p>
+          <p>예약한 시간에 Google Meet 링크로 접속해 주세요. 상담은 일대일로 60분간 진행합니다.</p>
+        </dialog>
         <div className="counselingCta">
           <div className="counselingCtaInner">
-            <p><strong>회원가입 → 신청 → 일정 조율 → 상담</strong><button type="button" className="textButton" onClick={openGuestForm}>비회원 신청</button></p>
             <button className={`counselingApplyButton${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounselingForm}>{counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"} <ArrowIcon /></button>
           </div>
         </div>
@@ -479,21 +490,20 @@ export default function Home() {
                 <p className="testModalEyebrow">START WITH AUDE</p>
                 <h2 id="counseling-modal-title">상담·심리검사 신청</h2>
                 <div className="applicationChoices">
-                  <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { setApplicationType("counseling"); setCounselingStatus("idle"); }}>
-                    <span>01 · COUNSELING</span>
+                  <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { if(access!=="guest") return window.location.assign("/account?mode=signup&apply=counseling"); setApplicationType("counseling"); setCounselingStatus("idle"); }}>
                     <strong>{counselingOpen ? "개인상담 신청하기" : "현재 상담 신청 마감"}</strong>
                     <p>{counselingOpen ? "Google Meet 화상상담 · 60분" : "현재 새로운 개인상담 신청을 잠시 받고 있지 않습니다."}</p>
-                    <small>{counselingOpen ? "3회기 이상 진행 시 심리검사비 무료" : "상담 가능 인원이 생기면 다시 열겠습니다."}</small>
+                    <small>{counselingOpen ? "80,000원" : "상담 가능 인원이 생기면 다시 열겠습니다."}</small>
                     <ArrowIcon />
                   </button>
-                  <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { setApplicationType("assessment"); setSelectedAssessmentPackage(""); setAssessmentCatalogOpen(false); setCounselingStatus("idle"); }}>
-                    <span>02 · ASSESSMENT</span>
+                  <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { if(access!=="guest") return window.location.assign("/account?mode=signup&apply=assessment"); setApplicationType("assessment"); setSelectedAssessmentPackage(""); setAssessmentCatalogOpen(false); setCounselingStatus("idle"); }}>
                     <strong>{assessmentOpen ? "심리검사 신청하기" : "현재 심리검사 신청 마감"}</strong>
                     <p>{assessmentOpen ? "단일 검사 · 패키지 · 맞춤형 검사" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
-                    <small>{assessmentOpen ? "전문가 해석상담 · 요약 해석본 제공" : "신청 가능 시 다시 안내하겠습니다."}</small>
+                    <small>{assessmentOpen ? "단일 검사 · 60,000원~" : "신청 가능 시 다시 안내하겠습니다."}</small>
                     <ArrowIcon />
                   </button>
                 </div>
+                {access!=="member" && <p className="applyHint">{access==="guest"?"문자 인증 준비 중으로 비회원 신청을 받고 있습니다.":"상담과 심리검사는 회원가입 후 신청할 수 있습니다."}</p>}
               </>
             ) : (
               <>

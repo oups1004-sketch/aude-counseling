@@ -517,3 +517,26 @@ footer { background:#111210; color:rgba(244,240,231,.65); padding:65px 4vw; disp
 .counselorArt img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 76%; mix-blend-mode:multiply; mask-image:linear-gradient(to bottom,transparent 0%,#000 10%,#000 88%,transparent 100%); }
 @media(max-width:900px) { .counselorArt { max-width:520px; justify-self:center; margin-inline:auto; } }
 @media(max-width:560px) { .counselorArt { order:2; max-width:380px; aspect-ratio:1 / 1; } }
+
+/* Shared rows keep fees and actions aligned even when the descriptions wrap. */
+#counseling,#assessment{scroll-margin-top:96px}
+#counseling .serviceGrid article{min-width:0;word-break:keep-all}
+#counseling .serviceGrid article>p{max-width:34em;text-wrap:pretty}
+#counseling .serviceGrid article>strong{margin:26px 0 8px;padding:20px 0 0;border-top:1px solid #f4f0e727;font:600 clamp(19px,1.55vw,23px)/1.5 'DM Sans','Noto Sans KR',sans-serif;color:#f6dcc4}
+#counseling .serviceGrid strong~p{font-size:clamp(14px,1.1vw,16px);line-height:1.7}
+#counseling .serviceGrid .testModalTrigger{margin-top:24px;background:transparent;border-color:#d6aa8466}
+#counseling .serviceGrid .testModalTrigger:hover{background:#d6aa84;color:var(--ink)}
+#counseling .counselingCta{margin-top:0;padding-top:0;border:0}
+@media(min-width:901px){
+ #counseling .serviceGrid{margin:60px 0 42px}
+ #counseling .serviceGrid article{display:grid;grid-row:span 7;grid-template-rows:subgrid;padding:38px clamp(26px,3vw,56px)}
+ #counseling .serviceGrid h3{margin:24px 0 16px}
+}
+.audeGuide{position:fixed;margin:auto;width:min(90vw,500px);padding:48px 30px 32px;border:none;border-radius:20px;color:var(--ink);background:var(--paper);word-break:keep-all}
+.audeGuide::backdrop{background:#16141099}
+.audeGuide h3{font:500 26px 'Noto Serif KR',serif}
+.audeGuide p{margin:18px 0 0;line-height:1.8}
+.applicationChoices>button{min-height:200px}
+.applicationChoices>button>strong{margin-top:0}
+.applyHint{text-align:center;font-size:14px;margin:22px 0 0;color:#655c51;word-break:keep-all}
+@media(max-width:560px){.applicationChoices>button{min-height:145px;padding:20px}.applicationChoices>button>strong{font-size:21px}}
