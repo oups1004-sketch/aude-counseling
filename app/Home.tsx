@@ -383,17 +383,24 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
             <h3>심리검사·해석상담</h3>
             <p>성격이나 진로 등 궁금한 주제에 맞춰 검사를 선택합니다. 해석상담에서는 검사 결과를 일상에서 겪은 경험과 연결해 봅니다.</p>
             <strong>단일 검사 · {singleAssessmentTests[0][1]}~</strong>
-            <p>전문가 해석상담 · 요약 해석본 제공</p>
+            <p className="testDuration">검사 1종당 해석상담 <b>40분</b></p>
+            <p>요약 해석본 제공</p>
             <p>단일 검사 · 패키지 · 맞춤형 검사</p>
-            <div aria-hidden="true"/>
             <button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button>
           </article>
         </div>
         <dialog ref={guide} className="audeGuide" aria-labelledby="guideTitle">
           <button className="testModalClose" type="button" onClick={()=>guide.current?.close()} aria-label="닫기">×</button>
           <h3 id="guideTitle">개인상담 진행 방식</h3>
-          <p>신청서에 상담을 원하는 요일과 시간을 적어 주세요. 신청서를 확인한 뒤 함께 일정을 정합니다.</p>
-          <p>예약한 시간에 Google Meet 링크로 접속해 주세요. 상담은 일대일로 60분간 진행합니다.</p>
+          <ol className="consultSteps">
+            <li><b>회원가입 · 로그인</b><span>휴대전화 번호로 로그인</span></li>
+            <li><b>개인상담 신청</b><span>상담 주제와 희망 시간 작성</span></li>
+            <li><b>일정 조율</b><span>내 상담실에서 상담자와 1:1 대화</span></li>
+            <li><b>예약 확정</b><span>상담 일시와 비용 확인</span></li>
+            <li><b>화상상담 60분</b><span>내 상담실에서 Google Meet 입장</span></li>
+          </ol>
+          {access==="guest" && <details><summary>지금 비회원으로 신청한다면?</summary><p>신청 후 화면에 표시되는 오픈채팅에서 일정을 정하고, 안내받은 Google Meet 링크로 입장해 주세요.</p></details>}
+          <button type="button" className="guideApply" onClick={()=>{guide.current?.close();openCounselingForm()}}>상담 신청하기 <ArrowIcon /></button>
         </dialog>
         <div className="counselingCta">
           <div className="counselingCtaInner">
@@ -505,7 +512,7 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
                   </button>
                   <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { if(access!=="fallback") return window.location.assign("/account?mode=login&apply=assessment"); setApplicationType("assessment"); setSelectedAssessmentPackage(""); setAssessmentCatalogOpen(false); setCounselingStatus("idle"); }}>
                     <strong>{assessmentOpen ? "심리검사 신청하기" : "현재 심리검사 신청 마감"}</strong>
-                    <p>{assessmentOpen ? "단일 검사 · 패키지 · 맞춤형 검사" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
+                    <p>{assessmentOpen ? "단일 검사 1종당 해석상담 40분" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
                     <small>{assessmentOpen ? "단일 검사 · 60,000원~" : "신청 가능 시 다시 안내하겠습니다."}</small>
                     <ArrowIcon />
                   </button>

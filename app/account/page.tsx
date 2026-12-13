@@ -24,33 +24,33 @@ export default async function Account({searchParams}:{searchParams:Promise<{chan
   const suffix=intent?"&apply="+intent:"";
   const member = await currentMember();
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>
-    <small>AUDE {preview && "· 관리자 미리보기"}</small>
-    <h1>{member ? "내 상담실" : signup ? "회원가입" : reset?"비밀번호 찾기":"로그인"}</h1>
+    <div className="accountHeading"><small>AUDE {preview && "· 관리자 미리보기"}</small>
+    <h1>{member ? "내 상담실" : signup ? "회원가입" : reset?"비밀번호 찾기":"로그인"}</h1></div>
     {member ? <>
       <Desk intent={intent} member={member} error={error} saved={saved}/>
       <form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
     </> : <>
       {changed==="1" && !signup && !reset && <p role="status">비밀번호가 변경됐습니다. 새 비밀번호로 로그인해 주세요.</p>}
       {reset && <p>가입한 휴대전화 번호로 인증한 뒤 새 비밀번호를 입력해 주세요.</p>}
-      {(!preview||reset) && !smsReady && <section className="signupNotice"><p>문자 인증 준비 중입니다. 지금은 비회원으로 신청하실 수 있습니다.</p><a href={"/?guest=1"+suffix+"#counseling"}>비회원 신청하기 →</a></section>}
+
       <form action={submitAccount}>
         <input type="hidden" name="apply" value={intent}/>
-        {signup && <label>이름<input name="name" required maxLength={40}/></label>}
+        {signup && <label>이름<input name="name" autoComplete="name" placeholder="이름" required maxLength={40}/></label>}
         {signup && <>
           <fieldset><legend>생년월일</legend><div className="birthFields">
-            <input aria-label="출생 연도" required name="year" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" autoComplete="bday-year" placeholder="연도 4자리"/>
+            <input aria-label="출생 연도" required name="year" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" autoComplete="bday-year" placeholder="출생 연도"/>
             <input aria-label="월" required name="month" inputMode="numeric" maxLength={2} pattern="0?[1-9]|1[0-2]" autoComplete="bday-month" placeholder="월"/>
             <input aria-label="일" required name="day" inputMode="numeric" maxLength={2} pattern="0?[1-9]|[12][0-9]|3[01]" autoComplete="bday-day" placeholder="일"/>
           </div></fieldset>
-          <fieldset><legend>성별 <small>필수</small></legend><div className="genderFields">
+          <fieldset><legend>성별</legend><div className="genderFields">
             {["여성","남성","기타"].map(g=><label key={g}><input type="radio" name="gender" value={g} required/><span>{g}</span></label>)}
           </div></fieldset>
         </>}
-        {reset || (signup && !preview) ? <PhoneField reset={reset} enabled={smsReady}/> : <label>휴대전화 번호<input name="phone" type="tel" autoComplete="username" required pattern="010[ \-]?[0-9]{4}[ \-]?[0-9]{4}" placeholder="010-0000-0000"/></label>}
+        {reset || signup ? <PhoneField reset={reset} enabled={smsReady && (!preview||reset)}/> : <label>휴대전화 번호<input name="phone" type="tel" autoComplete="username" required pattern="010[ \-]?[0-9]{4}[ \-]?[0-9]{4}" placeholder="010-0000-0000"/></label>}
         <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="12자 이상"/></label>
         {(signup||reset) && <>
           <label>비밀번호 확인<input name="confirm" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label>
-          {signup && <label><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}
+          {signup && <label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}
         </>}
         {error && <p role="alert">{errors[error]}</p>}
         <button disabled={(!preview||reset) && !smsReady} name="action" value={signup?"signup":reset?"reset":"login"}>{signup?"가입하기":reset?"비밀번호 변경":"로그인"}</button>
@@ -58,6 +58,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{chan
       <nav className="authLinks">
         {(!signup && !reset)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
       </nav>
+      {(!preview||reset) && !smsReady && <section className="signupNotice">{!signup && !reset && <p>문자 인증 준비 중입니다.</p>}<a href={"/?guest=1"+suffix+"#counseling"}>비회원 신청하기 →</a></section>}
     </>}
     {preview && <a href="/admin/members">관리자 · 회원 명단 ↗</a>}
   </main>;

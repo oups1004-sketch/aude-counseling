@@ -51,23 +51,41 @@ main.memberPreview.hasDesk {max-width:780px;margin:24px auto;padding:24px 18px}
 .signupNotice {padding:16px;border-radius:14px;background:#e6eee8;margin:16px 0}
 .signupNotice a {font-weight:700;margin-top:12px}
 .memberPreview input[type=date]{min-width:0;box-sizing:border-box}
-main.memberPreview.authCard{width:min(92%,490px);max-width:none;margin:clamp(110px,12vh,160px) auto 64px;padding:clamp(22px,4vw,42px);background:#fffcf6;border:1px solid #e6ddce;border-radius:22px;box-shadow:0 20px 60px #58452a0b}
-.authCard>small{color:#995932;letter-spacing:.2em}
-.authCard h1{font:500 36px 'Noto Serif KR',serif;letter-spacing:-.05em}
+main.memberPreview.authCard{
+ --inset:clamp(20px,5vw,40px);width:min(94%,530px);max-width:none;margin:clamp(108px,13vh,165px) auto 64px;
+ padding:0 var(--inset) 28px;background:#fffdf9;border:1px solid #e7dfd4;border-radius:22px;box-shadow:0 20px 60px #61452a0c;
+}
+.authCard .accountHeading{padding:30px var(--inset);margin-inline:calc(-1 * var(--inset));background:url('/auth-light.webp') center 60%/cover;border-radius:21px 21px 0 0}
+.authCard .accountHeading small{color:#885734;font:600 12px 'DM Sans',sans-serif;letter-spacing:.2em}
+.authCard h1{font:500 clamp(28px,6vw,36px) 'Noto Serif KR',serif;letter-spacing:-.06em;margin:8px 0 0}
+.authCard form{grid-template-columns:minmax(0,1fr);margin:28px 0 18px;gap:21px}
+.authCard label,.authCard legend{font-size:14px;font-weight:600;color:#403c34}
 .authCard fieldset{border:0;margin:0;padding:0;min-width:0}
 .authCard legend{padding:0}
-.authCard .birthFields,.authCard .genderFields,.authCard .authLinks{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
-.authCard .birthFields input{min-width:0;text-align:center}
-.authCard .genderFields{grid-template-columns:repeat(3,1fr);margin-top:8px}
-.authCard .genderFields label{position:relative}
-.authCard .genderFields input[type=radio]{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
-.authCard .genderFields span,.authCard .authLinks a{display:block;border:1px solid #ded6ca;border-radius:10px;text-align:center;padding:12px 0;font-size:14px;margin:0;text-decoration:none}
-.authCard .genderFields input:checked+span,.authCard .authLinks a:hover{background:#f3e8db;color:#784826;border-color:#bb8b63}
-.authCard .genderFields input:focus-visible+span{outline:2px solid #805734}
-.authCard .authLinks{grid-template-columns:repeat(2,1fr)}
-.authCard .authLinks a:only-child{grid-column:1/-1}
-.authCard button{background:#302e28}
-.authCard button:disabled{opacity:.55;cursor:default}
-.authCard .signupNotice{background:#f3ebe0}
-.authCard input:not([type=checkbox]){font-size:16px}
-.authCard form{min-width:0;grid-template-columns:minmax(0,1fr)}
+.authCard input:not([type=checkbox]):not([type=radio]){
+ display:block;width:100%;height:50px;min-width:0;padding:0 14px;font-size:16px;font-weight:400;line-height:1.5;
+ border-radius:10px;border:1px solid #dcd6cd;color:#282721;background:white;margin-top:8px
+}
+.authCard input::placeholder{color:#918d85;font-size:14px}
+.authCard .birthFields,.authCard .phoneRow,.authCard .genderFields{display:grid;gap:8px;grid-template-columns:1.5fr 1fr 1fr}
+.authCard .birthFields input{text-align:center}
+.authCard .genderFields{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px;border-radius:12px;background:#f0ede7;margin-top:8px}
+.authCard .genderFields label{position:relative;cursor:pointer}
+.authCard .genderFields input[type=radio]{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.authCard .genderFields span{display:grid;place-items:center;height:42px;border-radius:9px;font-size:15px;font-weight:500;color:#645f55}
+.authCard .genderFields input:checked+span{color:white;background:#37392f;box-shadow:0 2px 4px #3932211a}
+.authCard .genderFields input:focus-visible+span{outline:2px solid #956037;outline-offset:2px}
+.authCard .phoneRow{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.authCard .phoneRow button{font-size:14px;padding:0 14px;height:50px;border-radius:10px;white-space:nowrap;background:#80502e;color:white}
+.authCard .phoneRow button:disabled{background:#eee2d4;color:#794d2b;opacity:1}
+.authCard .phoneBlock small,.authCard .phoneBlock p{display:block;margin-top:6px;font-size:13px;color:#795432}
+.authCard .ageCheck{display:flex;gap:9px;align-items:center;font-weight:400}
+.authCard .ageCheck input{width:18px;height:18px;accent-color:#37392f}
+.authCard button{background:#34362e;border-radius:10px}
+.authCard button:disabled{opacity:.58;cursor:default}
+.authCard .authLinks{display:flex;justify-content:center;gap:24px}
+.authCard .authLinks a{margin:0;padding:8px 0;font-size:14px;text-decoration:none}
+.authCard .authLinks a:hover{text-decoration:underline}
+.authCard .signupNotice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;background:transparent;border-top:1px solid #e1dcd2;border-radius:0;margin:16px 0 0;padding:16px 0 0}
+.authCard .signupNotice a{margin:0;font-size:14px;color:#815334}
+.authCard .accountHeading+p{margin-top:18px}
