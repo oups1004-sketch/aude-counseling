@@ -1,0 +1,151 @@
+.roomPage {
+  min-height: 100dvh;
+  background: #f5f8ff;
+  padding: 6vh 16px;
+  color: #1a3355;
+  font-family: "Noto Sans KR", sans-serif;
+}
+.roomPage > div,
+.roomPage .audeRoom {
+  max-width: 640px;
+  margin: auto;
+}
+.roomPage > div {
+  padding: 0 0 20px;
+}
+.roomPage > div strong {
+  color: #2465df;
+  font-size: 21px;
+  margin-right: 6px;
+}
+.roomPage .audeRoom {
+  box-shadow: 0 8px 40px #17385a09;
+}
+.audeRoom {
+  background: white;
+  color: #1a3355;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #dce6f5;
+  border-radius: 18px;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  line-height: 1.6;
+  margin: 20px 0;
+}
+.audeRoom :is(.roomHeading, .roomActions, form, h2, h3, .roomDate) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.audeRoom .roomHeading,
+.audeRoom .roomDate {
+  justify-content: space-between;
+}
+.audeRoom .roomHeading h2,
+.audeRoom h3 {
+  font-weight: 650;
+  line-height: 1.4;
+  font-family: inherit;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.audeRoom h3 {
+  margin-top: 24px;
+  font-size: 16px;
+}
+.audeRoom p {
+  margin: 10px 0;
+  color: #556782;
+  font-size: 14px;
+}
+.audeRoom button,
+.audeRoom input,
+.audeRoom textarea {
+  border: 1px solid #dbe4f2;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: white;
+}
+.audeRoom input,
+.audeRoom textarea {
+  flex: 1;
+  min-width: 140px;
+  resize: vertical;
+}
+.audeRoom button {
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+.audeRoom button.roomPrimary {
+  background: #2061d8;
+  color: white;
+  border-color: #2061d8;
+}
+.audeRoom button:disabled {
+  opacity: 0.55;
+}
+.audeRoom .roomInvite,
+.audeRoom .roomDate {
+  background: #eff6ff;
+  padding: 14px;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.audeRoom code {
+  display: block;
+  margin: 10px 0;
+  word-break: break-all;
+  font-size: 16px;
+}
+.audeRoom .roomFeed {
+  max-height: 340px;
+  overflow: auto;
+  padding: 12px;
+  background: #f6f9fe;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.audeRoom .roomFeed > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 12px 0;
+  gap: 3px;
+}
+.audeRoom .roomFeed small {
+  color: #566982;
+}
+.audeRoom .roomFeed > div > div {
+  max-width: 88%;
+  background: white;
+  border-radius: 12px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.audeRoom .roomFeed [data-mine="true"] {
+  align-items: flex-end;
+}
+.audeRoom .roomFeed [data-mine="true"] > div {
+  background: #205ec8;
+  color: white;
+}
+.audeRoom .roomFeed a {
+  color: inherit;
+  text-decoration: underline;
+}
+.audeRoom p[role="alert"] {
+  color: #a12540;
+}
+.adminShell .clientIdentity .roomUnread {
+  color: #165acc;
+  font-weight: 650;
+}

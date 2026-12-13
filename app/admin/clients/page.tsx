@@ -1,5 +1,6 @@
 "use client";
 
+import Room, {roomRequest} from "../../room/Room";
 import OfficeLoading from "../loading";
 import { officeFetch } from "../officeData";
 import StudentVerification from "../StudentVerification";
@@ -31,6 +32,7 @@ type Client = {
 const statuses = ["진행", "휴식", "종결"];
 
 export default function ClientsPage() {
+  const [unread, setUnread] = useState<string[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [auth, setAuth] = useState<"checking" | "ready" | "login">("checking");
   const [query, setQuery] = useState("");
@@ -49,6 +51,18 @@ export default function ClientsPage() {
   }, []);
 
   useEffect(() => { load().catch(() => setAuth("login")); }, [load]);
+
+  useEffect(() => {
+    if (auth !== "ready" || selected) return;
+    let active = true;
+    const refresh = () => {
+      if (!document.hidden) roomRequest("unread", "office")
+        .then(ids => { if (active) setUnread(ids); }).catch(() => {});
+    };
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => { active = false; clearInterval(timer); };
+  }, [auth, selected]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -94,7 +108,7 @@ export default function ClientsPage() {
           {filtered.length === 0 && <div className="adminEmpty">등록된 내담자가 없습니다.</div>}
           {filtered.map((client) => (
             <button className="clientRow" key={client.id} onClick={() => setSelected(client)}>
-              <span className="clientIdentity"><b>{client.name}</b><small>{client.clientCode}{client.service ? ` · ${client.service}` : ""}</small></span>
+              <span className="clientIdentity"><b>{client.name}</b>{unread.includes(client.id) && <small className="roomUnread">새 메시지</small>}<small>{client.clientCode}{client.service ? ` · ${client.service}` : ""}</small></span>
               <span><em className={`clientStatus status-${client.status}`}>{client.status === "진행" ? "상담 중" : client.status}</em></span>
               <span>{client.sessionCount ? `${client.sessionCount}회기` : "기록 없음"}</span>
               <span className="clientStudentCell"><span>{client.nextSessionAt ? formatDateTime(client.nextSessionAt) : "미정"}</span>{client.studentVerification && <em className="studentBadge">{client.studentVerification.kind}</em>}</span>
@@ -119,9 +133,10 @@ function ClientModal({ client, busy, setBusy, onClose, onSaved, onAssessmentsCha
   const [status, setStatus] = useState(client.status);
   const [nextSessionAt, setNextSessionAt] = useState(toLocalInput(client.nextSessionAt));
   const [memo, setMemo] = useState(client.memo || "");
+  const [roomDirty, setRoomDirty] = useState(false);
   const [assessmentDirty, setAssessmentDirty] = useState(false);
   const [studentDirty, setStudentDirty] = useState(false);
-  function close() { if (!busy && (!(assessmentDirty || studentDirty) || confirm("저장하지 않은 내용을 버릴까요?"))) onClose(); }
+  function close() { if (!busy && (!(roomDirty || assessmentDirty || studentDirty) || confirm("저장하지 않은 내용을 버릴까요?"))) onClose(); }
   const [sessionOpen, setSessionOpen] = useState(false);
 
   async function patch(payload: Record<string, unknown>) {
@@ -142,12 +157,13 @@ function ClientModal({ client, busy, setBusy, onClose, onSaved, onAssessmentsCha
   }
 
   return <div className="adminModalBackdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}><section className="adminModal clientModal"><button className="adminModalClose" onClick={close}>×</button><p className="sectionNumber">{client.clientCode}</p><h2>{client.name}</h2><div style={{display:"flex",gap:16,margin:"16px 0"}}><Link href={`/admin/calendar?client=${client.id}`}>상담 일정 ↗</Link><Link href={`/admin/finance?client=${client.id}`}>수납 내역 ↗</Link></div><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}>{statuses.map((v) => <option key={v} value={v}>{v === "진행" ? "상담 중" : v}</option>)}</select></label><label>다음 상담 · 일정에서 관리<input readOnly type="datetime-local" value={nextSessionAt} onChange={(e) => setNextSessionAt(e.target.value)} /></label><label className="wide">내담자 메모<textarea rows={4} value={memo} onChange={(e) => setMemo(e.target.value)} /></label></div>
+    <Room clientId={client.id} onDirty={setRoomDirty} />
     {client.sourceReason && <div className="sourceReason"><small>최초 신청 내용</small><p>{client.sourceReason}</p></div>}
     <div className="sessionSection"><div className="sessionHeading"><h3>회기 기록 <span>{client.sessionCount}</span></h3><button onClick={() => setSessionOpen((v) => !v)}>+ 회기 기록</button></div>{sessionOpen && <form className="sessionForm" onSubmit={addSession}><label>회기<input name="sessionNo" type="number" min="1" defaultValue={client.sessionCount + 1} /></label><label>상담일<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} /></label><label className="wide">회기 요약<textarea name="summary" rows={5} required placeholder="주요 호소, 상담 내용, 관찰 등을 기록" /></label><label className="wide">다음 회기 계획<textarea name="nextPlan" rows={3} /></label><button className="workspacePrimary wide" disabled={busy}>{busy ? "저장 중…" : "회기 저장"}</button></form>}
       <div className="sessionList">{[...client.sessions].reverse().map((session) => <article key={session.id}><div><b>{session.sessionNo}회기</b><span>{session.date}</span></div><p>{session.summary || "요약 없음"}</p>{session.nextPlan && <small>다음 계획 · {session.nextPlan}</small>}</article>)}{client.sessions.length === 0 && <p className="sessionEmpty">아직 회기 기록이 없습니다.</p>}</div></div>
     <AssessmentRecords onRecordsChange={onAssessmentsChange} clientName={client.name} clientId={client.id} initial={client.assessments || []} onDirty={setAssessmentDirty} />
     <StudentVerification clientId={client.id} value={client.studentVerification} onSaved={onVerificationChange} onDirty={setStudentDirty} onBusy={setBusy} />
-    <div className="adminModalActions"><button className="danger" onClick={close}>닫기</button><button className="save" onClick={save} disabled={busy}>{busy ? "저장 중…" : "변경사항 저장"}</button></div></section></div>;
+    <div className="adminModalActions"><button className="danger" onClick={close}>닫기</button><button className="save" onClick={save} disabled={busy || roomDirty}>{busy ? "저장 중…" : "변경사항 저장"}</button></div></section></div>;
 }
 
 function toLocalInput(value: string | null) { return value ? value.slice(0, 16) : ""; }

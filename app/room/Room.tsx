@@ -1,0 +1,355 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CalendarDays, Copy, MessagesSquare, Send } from "lucide-react";
+import "./room.css";
+
+type Message = {
+  id: string;
+  body: string;
+  sender: "office" | "client";
+  sent_at: string;
+  seen: boolean;
+};
+type RoomData = {
+  state: "closed" | "pending" | "open";
+  key: string;
+  expires?: string;
+  messages: Message[];
+  schedule: { startAt: string; kind: string; duration: number }[];
+};
+const display = (date: string) =>
+  new Date(date).toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+class AccessError extends Error {}
+export async function roomRequest(
+  action: string,
+  clientId?: string,
+  fields: object = {},
+) {
+  const response = await fetch("/api/room", {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action,
+      scope: clientId ? "office" : "client",
+      clientId,
+      ...fields,
+    }),
+  });
+  const result = await response.json();
+  if (response.status === 401) throw new AccessError(result.error);
+  if (!response.ok) throw Error(result.error);
+  return result;
+}
+
+export default function Room({
+  clientId,
+  onDirty,
+}: {
+  clientId?: string;
+  onDirty?: (dirty: boolean) => void;
+}) {
+  const [data, setData] = useState<RoomData>();
+  const [login, setLogin] = useState(false);
+  const [invite, setInvite] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const last = useRef({ id: "", body: "" });
+  const thread = useRef("");
+  const sequence = useRef(0);
+  const feed = useRef<HTMLDivElement>(null);
+  const staff = !!clientId;
+  const mine = staff ? "office" : "client";
+  const read = useCallback(async () => {
+    const version = ++sequence.current;
+    try {
+      const value: RoomData = await roomRequest("read", clientId);
+      if (version !== sequence.current) return;
+      if (thread.current && thread.current !== value.key) {
+        setDraft("");
+        last.current = { id: "", body: "" };
+      }
+      thread.current = value.key;
+      setData(value);
+      setLogin(false);
+      setError("");
+    } catch (e) {
+      if (version !== sequence.current) return;
+      if (e instanceof AccessError) {
+        setData(undefined);
+        setInvite("");
+        setDraft("");
+        if (!clientId) {
+          setLogin(true);
+          return;
+        }
+      }
+      setError("상담실을 불러오지 못했습니다. 다시 접속해 주세요.");
+    }
+  }, [clientId]);
+  useEffect(() => {
+    void read();
+    return () => {
+      sequence.current++;
+    };
+  }, [read]);
+  useEffect(() => {
+    if (!data || login || busy) return;
+    const refresh = () => {
+      if (!document.hidden) void read();
+    };
+    const timer = setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [read, login, busy, !!data]);
+  useEffect(() => {
+    onDirty?.(!!draft || busy);
+  }, [draft, busy, onDirty]);
+  useEffect(() => {
+    const node = feed.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [data?.messages.at(-1)?.id]);
+  async function perform(action: string, fields: object = {}) {
+    if (busy) return;
+    setBusy(true);
+    setNotice("");
+    setError("");
+    sequence.current++;
+    try {
+      const result = await roomRequest(action, clientId, fields);
+      if (action === "exit") {
+        window.location.replace("/room");
+        return;
+      }
+      if (action === "invite") setInvite(result.code.match(/.{4}/g).join("-"));
+      if (action === "revoke") {
+        setInvite("");
+        setDraft("");
+      }
+      if (action === "send") {
+        setDraft("");
+        last.current = { id: "", body: "" };
+      }
+      await read();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "처리하지 못했습니다.");
+      if (e instanceof AccessError && action !== "enter") await read();
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice("복사했습니다.");
+    } catch {
+      setNotice("복사할 내용을 직접 선택해 주세요.");
+    }
+  }
+  const unread =
+    data?.messages.filter((m) => m.sender === "client" && !m.seen) || [];
+  return (
+    <section className="audeRoom">
+      <div className="roomHeading">
+        <h2>
+          <MessagesSquare size={21} />
+          {staff ? "내담자 상담실" : "나의 상담실"}
+        </h2>
+        {!staff && data && (
+          <button disabled={busy} onClick={() => perform("exit")}>
+            로그아웃
+          </button>
+        )}
+      </div>
+      {login ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void perform("enter", {
+              code: new FormData(e.currentTarget).get("code"),
+            });
+          }}
+        >
+          <p>
+            아우데에서 받은 일회용 입장 코드를 입력해 주세요. 개인 기기에서 7일
+            동안 이용할 수 있습니다.
+          </p>
+          <input
+            name="code"
+            aria-label="입장 코드"
+            placeholder="입장 코드"
+            autoComplete="off"
+            required
+            maxLength={32}
+          />
+          <button className="roomPrimary" disabled={busy}>
+            상담실 입장
+          </button>
+        </form>
+      ) : !data && !error ? (
+        <p>상담실 확인 중…</p>
+      ) : null}
+      {data && staff && (
+        <>
+          <p>
+            {data.state === "closed"
+              ? "이용 중인 초대 또는 접속이 없습니다."
+              : (data.state === "pending" ? "입장 대기" : "이용 가능") +
+                " · " +
+                display(data.expires!) +
+                "까지"}
+          </p>
+          <div className="roomActions">
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (
+                  data.state === "closed" ||
+                  confirm("기존 코드와 로그인 세션을 종료하고 다시 발급할까요?")
+                )
+                  void perform("invite");
+              }}
+            >
+              입장 코드 {data.state === "closed" ? "발급" : "재발급"}
+            </button>
+            {data.state !== "closed" && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    confirm(
+                      "내담자의 상담실 접속을 종료할까요? 대화 기록은 유지됩니다.",
+                    )
+                  )
+                    void perform("revoke");
+                }}
+              >
+                접속 해제
+              </button>
+            )}
+          </div>
+          {invite && data.state === "pending" && (
+            <div className="roomInvite">
+              <p>
+                본인 확인 후 전달하세요. 코드는 발급 후 24시간 이내 한 번만
+                사용할 수 있으며 창을 닫으면 다시 볼 수 없습니다.
+              </p>
+              <code>{invite}</code>
+              <button onClick={() => copy(window.location.origin + "/room")}>
+                <Copy size={14} /> 주소 복사
+              </button>
+              <button onClick={() => copy(invite)}>코드 복사</button>
+            </div>
+          )}
+          {unread.length > 0 && (
+            <button
+              disabled={busy}
+              onClick={() => perform("seen", { ids: unread.map((m) => m.id) })}
+            >
+              메시지 {unread.length}건 읽음 처리
+            </button>
+          )}
+        </>
+      )}
+      {data && !staff && (
+        <>
+          <h3>
+            <CalendarDays size={18} />
+            예약 일정 · 한국 시간
+          </h3>
+          {data.schedule.length ? (
+            data.schedule.map((s, i) => (
+              <div className="roomDate" key={i}>
+                <strong>{display(s.startAt)}</strong>
+                <span>
+                  {s.kind} · {s.duration || 60}분
+                </span>
+              </div>
+            ))
+          ) : (
+            <p>예정된 상담이 없습니다.</p>
+          )}
+        </>
+      )}
+      {data && (
+        <>
+          <h3>메시지</h3>
+          <p>
+            센터 관리자가 확인합니다. 일정 문의와 안내에 이용해 주세요. 최근
+            100건이 표시됩니다.
+          </p>
+          <div
+            className="roomFeed"
+            ref={feed}
+            role="log"
+            aria-label="대화 내역"
+          >
+            {!data.messages.length && <p>아직 메시지가 없습니다.</p>}
+            {data.messages.map((m) => (
+              <div key={m.id} data-mine={mine === m.sender}>
+                <small>
+                  {m.sender === "office" ? "아우데" : "내담자"} ·{" "}
+                  {display(m.sent_at)}
+                </small>
+                <div>
+                  {m.body
+                    .split(
+                      /(https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}\b)/g,
+                    )
+                    .map((part, i) =>
+                      i % 2 ? (
+                        <a key={i} href={part} target="_blank" rel="noreferrer">
+                          Google Meet 입장 ↗
+                        </a>
+                      ) : (
+                        part
+                      ),
+                    )}
+                </div>
+              </div>
+            ))}
+          </div>
+          {data.state !== "closed" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!draft.trim()) return;
+                if (last.current.body !== draft)
+                  last.current = { id: crypto.randomUUID(), body: draft };
+                void perform("send", { ...last.current, key: data.key });
+              }}
+            >
+              <textarea
+                aria-label="메시지"
+                placeholder="메시지 입력"
+                rows={2}
+                maxLength={1500}
+                value={draft}
+                disabled={busy}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <button className="roomPrimary" disabled={busy || !draft.trim()}>
+                <Send size={15} />
+                보내기
+              </button>
+            </form>
+          )}
+        </>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
