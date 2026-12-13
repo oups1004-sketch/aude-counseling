@@ -426,24 +426,12 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       <section className="storyLetter section" id="story" aria-labelledby="story-title">
         <div className="letterHeading">
           <div><p className="sectionNumber">05 / SEND YOUR STORY</p><h2 id="story-title">마음에 걸린 이야기를<br />보내주세요.</h2></div>
-          <div className="letterWelcome">
-            <svg className="letterSketch" viewBox="0 0 132 94" fill="none" aria-hidden="true" focusable="false">
-              <ellipse cx="66" cy="83" rx="48" ry="4" fill="currentColor" opacity=".07" />
-              <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 36 63 10 113 34 111 77 20 79Z" fill="#f4ede1" strokeWidth="1.3" />
-                <path d="m32 43-2-24 65-3 3 29" fill="#fffdf7" strokeWidth="1.3" />
-                <path d="m42 28 40-2m-39 10 31-1" opacity=".42" />
-                <path d="m18 37 47 28 47-30M21 77l31-25m58 24L80 53" strokeWidth="1.4" />
-                <path d="m23 80 85-2M16 39l2 36" opacity=".25" />
-              </g>
-            </svg>
-            <p id="story-publication-note" className="letterInvitation">이름·지역·직장 등 개인을 알아볼 수 있는 정보는 빼고 사연을 각색합니다.</p>
-          </div>
+          <p id="story-publication-note" className="letterInvitation">이름·지역·직장 등 개인을 알아볼 수 있는 정보는 빼고 사연을 각색합니다.</p>
         </div>
         {storyStatus === "sent" ? <div className="letterSuccess" role="status"><h3 ref={storySuccess} tabIndex={-1}>사연을 잘 받았습니다.</h3></div> : (
           <form className="letterForm" onSubmit={submitStory}>
+            <div className="letterWritingHeading"><label htmlFor="story-message"><small>YOUTUBE · INSTAGRAM</small>외삼춘 상담소에 보내는 사연</label></div>
             <div className="letterWriting">
-              <div className="letterWritingHeading"><label htmlFor="story-message"><small>YOUTUBE · INSTAGRAM</small>외삼춘 상담소에 보내는 사연</label></div>
               <textarea id="story-message" name="story" required maxLength={5000} rows={9} placeholder="사연을 적어 주세요." aria-describedby="story-publication-note story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
               <p id="story-length" className="letterPublication">{storyLength.toLocaleString()} / 5,000자{storyLength >= 5000 ? " · 최대 글자 수에 도달했습니다." : ""}</p>
             </div>
