@@ -14,3 +14,37 @@ main.memberPreview.hasDesk {max-width:780px;margin:24px auto;padding:24px 18px}
 .memberDesk select,.memberDesk textarea {display:block;width:100%;max-width:100%;font:inherit;border:1px solid #dad6cb;border-radius:10px;background:white;padding:12px;margin-top:7px}
 .memberDesk form,.memberDesk label,.memberDesk input {min-width:0;max-width:100%;box-sizing:border-box}
 .memberDesk [role=status]{background:#e1eee7;padding:12px;border-radius:12px}
+
+.memberDirectory {padding:clamp(18px,4vw,48px);max-width:980px;margin:auto}
+.memberDirectory nav,.memberDesk nav,.deskIdentity,.memberDirectory article {
+  display:flex;align-items:center;flex-wrap:wrap;gap:12px;
+}
+.memberDirectory nav {margin:20px 0 32px}
+.memberDirectory nav a,.memberDirectory article a,.memberDesk nav a {
+  margin:0;padding:11px 16px;border-radius:12px;background:#e8eee9;color:#294839;
+  text-decoration:none;font-size:14px;font-weight:600;
+}
+.memberDirectory h2 {font-size:15px;color:#536358}
+.memberDirectory article {padding:20px 0;border-bottom:1px solid #d8dfda}
+.memberDirectory article div {margin-right:auto}
+.memberDirectory article small {display:block;margin-top:6px;color:#59675e}
+.memberDirectory article b {color:#8b431a;font-size:13px}
+.memberDesk nav {gap:6px}
+.memberDesk [id] {scroll-margin-top:126px}
+.deskIdentity {color:#59655e;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #d5dcd6}
+.deskIdentity strong {color:#283a30;font-size:19px}
+.memberDesk .deskBooking {background:#29463b;color:#fff;border:none}
+.memberDesk .deskBooking :is(h2,p,a) {color:#fff}
+.memberDesk .deskBooking a {margin-top:16px}
+.memberDesk #conversation {min-width:0}
+.memberDesk #conversation form {display:flex;align-items:center;gap:10px;margin:12px 0}
+.memberDesk #conversation textarea {flex:1;margin:0;resize:vertical}
+.memberDesk #conversation button {white-space:nowrap}
+.memberPreview button:disabled {opacity:.55;cursor:default}
+.memberPreview :is(input,textarea,select):focus-visible {outline:2px solid #547565;outline-offset:2px}
+@media(max-width:520px){
+  .memberDesk nav a {padding:10px;font-size:13px}
+  .memberDesk > section,.memberDesk > details {padding:16px}
+  .memberDirectory article div {width:100%}
+  .memberDesk #conversation button {padding:12px}
+}

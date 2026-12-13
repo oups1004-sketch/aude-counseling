@@ -23,7 +23,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{mode
       <Desk member={member} error={error} saved={saved}/>
       <form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
     </> : <>
-      <p>문자 발송 없이 저장됩니다. 가상 번호와 테스트용 비밀번호를 사용하세요.</p>
+      <p>가상 번호와 테스트용 비밀번호를 사용하세요.</p>
       <form action={submitAccount}>
         {signup && <label>이름<input name="name" required maxLength={40}/></label>}
         <label>휴대전화 번호<input name="phone" type="tel" autoComplete="username" required pattern="010[ \-]?[0-9]{4}[ \-]?[0-9]{4}" placeholder="010-0000-0000"/></label>
@@ -37,6 +37,6 @@ export default async function Account({searchParams}:{searchParams:Promise<{mode
       </form>
       <a href={signup?"/account":"/account?mode=signup"}>{signup?"로그인":"회원가입"}</a>
     </>}
-    <a href="/admin/members">회원 명단</a>
+    <a href="/admin/members">관리자 · 회원 명단 ↗</a>
   </main>;
 }

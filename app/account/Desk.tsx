@@ -1,26 +1,34 @@
 import { randomUUID } from "node:crypto";
 import { supabaseAdminRequest } from "../lib/supabase";
-import { items,save } from "./desk-data";
+import { items,save,markReviewed } from "./desk-data";
 import Room from "../room/Room";
 import "./account.css";
 
-type Entry={id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
+type Entry={seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
 export default async function Desk({member,office=false,error,saved}:{
   member:{id:string;name:string;phone:string};office?:boolean;error?:string;saved?:string
 }) {
   const id=member.id;
-  const result=await supabaseAdminRequest(items+"?select=id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
+  const result=await supabaseAdminRequest(items+"?select=seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
   const rows:Entry[]=await result.json();
   const requests=rows.filter(r=>r.kind==="request");
   const bookings=rows.filter(r=>r.kind==="booking" && Date.parse(r.details.start)+3600000>Date.now())
     .sort((a,b)=>a.details.start.localeCompare(b.details.start));
+  const pending = rows.filter(row=>row.sender==="client" && !row.seen).map(row=>row.id);
   const action=()=>save.bind(null,id,office,randomUUID());
   return <div className="memberDesk">
-    <p>{member.name} · {member.phone}</p>
+    <div className="deskIdentity"><strong>{member.name} 님</strong><span>010-****-{member.phone.slice(-4)}</span></div>
+    {requests.length>0 && <nav aria-label="상담실 바로가기">
+      <a href="#conversation">1:1 대화</a><a href="#requests">신청 내역</a>
+      <a href="#documents">서류함</a>{office && <a href="#booking">예약 등록</a>}
+    </nav>}
+    {office && pending.length>0 && <form action={markReviewed.bind(null,id,pending)}>
+      <button>신청·서류 {pending.length}건 확인 완료</button>
+    </form>}
     {error && <p role="alert">{error==="booking"?"예정된 날짜와 Google Meet 주소를 확인해 주세요.":error==="file"?"700KB 이하의 PDF, JPG, PNG를 선택해 주세요.":"저장하지 못했어요. 입력 내용을 확인해 주세요."}</p>}
     {saved && <p role="status">{saved==="request"?"신청이 접수되었습니다. 아래 대화창에서 일정을 조율하세요.":"저장했습니다."}</p>}
-    {bookings.map(b=><section key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
+    {bookings.map(b=><section className="deskBooking" key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
       <a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a></section>)}
     {!office && <details open={!requests.length}><summary>상담 · 심리검사 신청</summary>
@@ -34,20 +42,20 @@ export default async function Desk({member,office=false,error,saved}:{
         <label><input type="checkbox" name="consent" required/> 신청 접수와 일정 조율을 위한 입력 정보 이용에 동의합니다.</label>
         <button>신청하기</button>
       </form></details>}
-    <section><h2>신청 내역</h2>{!requests.length && <p>신청 내역이 없습니다.</p>}
-      {requests.map(r=><details key={r.id}><summary>{r.body} · {date(r.sent_at)}</summary>
+    <section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역이 없습니다.</p>}
+      {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}</summary>
       <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p></details>)}</section>
     {requests.length>0 && <>
-      <Room key={id} memberId={id} clientId={office?id:undefined}/>
-      {office && <details><summary>예약 및 Google Meet 등록</summary><form action={action()}>
+      <div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>
+      {office && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
         <input type="hidden" name="kind" value="booking"/>
         <select name="service" aria-label="예약 종류"><option>개인상담</option><option>심리검사</option><option>해석상담</option></select>
         <label>일시 (한국 시간)<input type="datetime-local" required name="start"/></label>
         <label>비용 (원)<input type="number" min="0" name="amount"/></label>
         <label>Google Meet 링크<input type="url" required name="link" placeholder="https://meet.google.com/abc-defg-hij"/></label>
         <button>예약 등록</button></form></details>}
-      <section><h2>서류함</h2>
-        {rows.filter(r=>r.kind==="file").map(r=><p key={r.id}>{r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
+      <section id="documents"><h2>서류함</h2>
+        {rows.filter(r=>r.kind==="file").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
         <form action={action()}>
           <input type="hidden" name="kind" value="file"/>
           {office && <select aria-label="자료 유형" name="category"><option>안내 서류</option><option>검사 결과</option></select>}

@@ -337,8 +337,11 @@ export default function Room({
       )}
       {data && (
         <>
-          <h3>메시지</h3>
-          <p>센터 관리자가 확인합니다. 일정 문의와 안내에 이용해 주세요.</p>
+          {!memberId && <><h3>메시지</h3><p>센터 관리자가 확인합니다. 일정 문의와 안내에 이용해 주세요.</p></>}
+          {memberId && staff && unread.length > 0 &&
+            <button disabled={busy} onClick={() => perform("seen", {ids:unread.slice(-100).map(m=>m.id)})}>
+              메시지 {unread.length}건 읽음 처리
+            </button>}
           <div
             className="roomFeed"
             ref={feed}
