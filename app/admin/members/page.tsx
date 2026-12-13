@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { admin } from "../../lib/tat";
 import { supabaseAdminRequest } from "../../lib/supabase";
 
-type Member = {case_no:string; id:string; name:string; phone:string; created_at:string; preview:boolean};
+type Member = {gender?:string;case_no:string; id:string; name:string; phone:string; created_at:string; preview:boolean};
 export default async function Members({searchParams}:{searchParams:Promise<{q?:string;member?:string;error?:string;saved?:string}>}) {
   const query=await searchParams;
   if (!(await admin())) redirect("/admin");
@@ -11,7 +11,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
   let members:Member[] | null = null;
   try {
     const filter=query.member && /^[a-f0-9-]{36}$/.test(query.member)?"&id=eq."+query.member:query.q?"&case_no=eq."+encodeURIComponent(query.q.trim().toUpperCase()):"";
-    const response = await supabaseAdminRequest("/rest/v1/aude_members?select=id,name,phone,created_at,preview,case_no&order=created_at.desc&limit=100"+filter);
+    const response = await supabaseAdminRequest("/rest/v1/aude_members?select=id,name,phone,created_at,preview,case_no,gender&order=created_at.desc&limit=100"+filter);
     const alerts = await supabaseAdminRequest("/rest/v1/member_preview_items?select=client_id&sender=eq.client&seen=is.false&order=sent_at.desc");
     for (const row of await alerts.json()) {
       unread.set(row.client_id, (unread.get(row.client_id) ?? 0) + 1);
@@ -23,7 +23,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
   }
   const selected = members?.find(m=>m.id===query.member);
   if (selected) return <main className="adminDashboard memberPreview hasDesk">
-    <a href="/admin/members">← 회원 목록</a><h1>{selected.case_no} · 상담실</h1>
+    <a href="/admin/members">← 회원 목록</a><h1>{selected.case_no} · 상담실</h1>{selected.gender && <p>성별 · {selected.gender}</p>}
     <Desk member={selected} office error={query.error} saved={query.saved}/>
   </main>;
   return <main className="adminDashboard memberDirectory">

@@ -19,11 +19,11 @@ async function rpc(name:string,body:object) {
   return (await response.json())===true;
 }
 
-export async function sendCode(phone:string) {
+export async function sendCode(phone:string,reset=false) {
   if (!smsReady || !key || !secret || !/^010\d{8}$/.test(phone)) return "";
   const ticket=randomUUID();
   const code=String(randomInt(100000,1000000));
-  const signature=sign([ticket,phone,code].join(":"));
+  const signature=sign([reset?"reset":"signup",ticket,phone,code].join(":"));
   if (!await rpc("reserve_signup_code",{ticket,recipient:sign("sms:"+phone),signature})) return "";
   const date=new Date().toISOString();
   const salt=randomUUID();
@@ -31,12 +31,12 @@ export async function sendCode(phone:string) {
   const response=await fetch("https://api.solapi.com/messages/v4/send",{
     method:"POST",signal:AbortSignal.timeout(10000),
     headers:{"Content-Type":"application/json",Authorization:`HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${mac}`},
-    body:JSON.stringify({message:{from:sender,to:phone,type:"SMS",text:"[아우데] 회원가입 인증번호 "+code+" (3분 이내 입력)"}})
+    body:JSON.stringify({message:{from:sender,to:phone,type:"SMS",text:"[아우데] "+(reset?"비밀번호 변경":"회원가입")+" 인증번호 "+code+" (3분 이내 입력)"}})
   });
   return response.ok ? ticket : "";
 }
 
-export async function verifyCode(ticket:string,phone:string,code:string) {
+export async function verifyCode(ticket:string,phone:string,code:string,reset=false) {
   return smsReady && /^[0-9a-f-]{36}$/.test(ticket) && /^\d{6}$/.test(code) &&
-    rpc("check_signup_code",{ticket,signature:sign([ticket,phone,code].join(":"))});
+    rpc("check_signup_code",{ticket,signature:sign([reset?"reset":"signup",ticket,phone,code].join(":"))});
 }

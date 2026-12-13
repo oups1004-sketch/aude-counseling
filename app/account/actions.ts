@@ -9,8 +9,8 @@ import { encodePassword, passwordMatches } from "../lib/room-login";
 import { supabaseAdminRequest } from "../lib/supabase";
 
 const base = "/rest/v1/aude_members";
-export async function requestCode(phone:string) {
-  return sendCode(phone);
+export async function requestCode(phone:string,reset=false) {
+  return sendCode(phone,reset===true);
 }
 
 
@@ -42,25 +42,37 @@ export async function submitAccount(form: FormData) {
   const phone = String(form.get("phone") ?? "").replace(/[- ]/g,"");
   const password = String(form.get("password") ?? "");
   const name = String(form.get("name") ?? "").trim();
-  const birth=String(form.get("birth")??"");
+  const birth=["year","month","day"].map(key=>String(form.get(key)??"").padStart(2,"0")).join("-");
+  const gender=String(form.get("gender")||"");
+  const reset=action==="reset";
   const signup = action === "signup";
   const apply=form.get("apply");
   const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
-  const back = "/account?mode="+(signup?"signup":"login")+"&"+(intent?intent+"&":"")+"error=";
+  const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&"+(intent?intent+"&":"")+"error=";
   if (signup && !validBirth(birth)) redirect(back+"birth");
   if (!/^010\d{8}$/.test(phone) || password.length < 12 || password.length > 128 ||
-      (signup && (!name || name.length > 40 || !form.has("age") || password !== form.get("confirm"))))
+      (reset && (!smsReady || password!==form.get("confirm"))) ||
+      (signup && (!["남성","여성","기타",""].includes(gender) || !name || name.length > 40 || !form.has("age") || password !== form.get("confirm"))))
     redirect(back + "input");
 
-  if (signup && !preview && !await verifyCode(String(form.get("ticket")),phone,String(form.get("code"))).catch(()=>false))
+  if ((reset || (signup && !preview)) && !await verifyCode(String(form.get("ticket")),phone,String(form.get("code")),reset).catch(()=>false))
     redirect(back+"code");
+  if(reset){
+    const body={password_digest:await encodePassword(password),session_hash:null,session_until:null};
+    const result=await supabaseAdminRequest(base+"?preview=is."+preview+"&phone=eq."+phone+"&select=id",{
+      method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(body)
+    }).catch(()=>null);
+    if(!result) redirect(back+"storage");
+    if(!(await result.json()).length) redirect(back+"missing");
+    redirect("/account?mode=login&changed=1&"+intent);
+  }
   const token = randomBytes(32).toString("hex");
   const session = {session_hash:digest(token), session_until:new Date(Date.now()+3600000).toISOString()};
   let failure = "";
   try {
     if (signup) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
-        name, phone, preview, birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
+        name, phone, preview, gender:gender||null, birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
     } else {

@@ -85,8 +85,8 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
         {sections.map(([id, label]) => (
           <a
             key={id}
-            href={id==="journal"?"/journal":`/#${id}`}
-            className={(id==="journal"?pathname==="/journal":activeSection === id) ? "active" : ""}
+            href={`/#${id}`}
+            className={(activeSection === id || (id==="journal" && pathname==="/journal")) ? "active" : ""}
             onClick={() => setMenuOpen(false)}
           >
             {label}

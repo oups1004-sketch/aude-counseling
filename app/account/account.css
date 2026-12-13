@@ -51,3 +51,23 @@ main.memberPreview.hasDesk {max-width:780px;margin:24px auto;padding:24px 18px}
 .signupNotice {padding:16px;border-radius:14px;background:#e6eee8;margin:16px 0}
 .signupNotice a {font-weight:700;margin-top:12px}
 .memberPreview input[type=date]{min-width:0;box-sizing:border-box}
+main.memberPreview.authCard{width:min(92%,490px);max-width:none;margin:clamp(110px,12vh,160px) auto 64px;padding:clamp(22px,4vw,42px);background:#fffcf6;border:1px solid #e6ddce;border-radius:22px;box-shadow:0 20px 60px #58452a0b}
+.authCard>small{color:#995932;letter-spacing:.2em}
+.authCard h1{font:500 36px 'Noto Serif KR',serif;letter-spacing:-.05em}
+.authCard fieldset{border:0;margin:0;padding:0;min-width:0}
+.authCard legend{padding:0}
+.authCard .birthFields,.authCard .genderFields,.authCard .authLinks{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
+.authCard .birthFields input{min-width:0;text-align:center}
+.authCard .genderFields{grid-template-columns:repeat(4,1fr);margin-top:8px}
+.authCard .genderFields label{position:relative}
+.authCard .genderFields input[type=radio]{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+.authCard .genderFields span,.authCard .authLinks a{display:block;border:1px solid #ded6ca;border-radius:10px;text-align:center;padding:12px 0;font-size:14px;margin:0;text-decoration:none}
+.authCard .genderFields input:checked+span,.authCard .authLinks a:hover{background:#f3e8db;color:#784826;border-color:#bb8b63}
+.authCard .genderFields input:focus-visible+span{outline:2px solid #805734}
+.authCard .authLinks{grid-template-columns:repeat(2,1fr)}
+.authCard .authLinks a:only-child{grid-column:1/-1}
+.authCard button{background:#302e28}
+.authCard button:disabled{opacity:.55;cursor:default}
+.authCard .signupNotice{background:#f3ebe0}
+.authCard input:not([type=checkbox]){font-size:16px}
+.authCard form{min-width:0;grid-template-columns:minmax(0,1fr)}

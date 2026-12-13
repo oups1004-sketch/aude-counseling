@@ -2,14 +2,14 @@
 import {useState} from "react";
 import {requestCode} from "./actions";
 
-export default function PhoneField({enabled}:{enabled:boolean}) {
+export default function PhoneField({enabled,reset=false}:{enabled:boolean;reset?:boolean}) {
   const [phone,setPhone]=useState("");
   const [ticket,setTicket]=useState("");
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState("");
   async function send(){
     setBusy(true);
-    const id=await requestCode(phone).catch(()=>"");
+    const id=await requestCode(phone,reset).catch(()=>"");
     setBusy(false);
     if(id) setTicket(id);
     setNote(id?"3분 안에 인증번호를 입력해 주세요.":"발송하지 못했습니다. 번호를 확인하고 1분 뒤 다시 시도해 주세요.");
