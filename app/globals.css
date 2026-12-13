@@ -593,13 +593,45 @@ dialog.audeGuide{width:min(92vw,480px);max-height:90dvh;padding:clamp(24px,5vw,3
 #counseling .serviceGrid article .testDuration{color:#f3ddbf;font-weight:500}
 #counseling .testDuration b{font-size:1.12em}
 #story .letterWritingHeading label small{display:block;margin-bottom:7px;color:#91552e;font:600 12px/1.4 "DM Sans",sans-serif;letter-spacing:.13em}
-.storyChannels{display:flex;gap:clamp(14px,2vw,32px);justify-self:end;flex-wrap:wrap}
-.storyChannels a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:#884e2d;font:600 17px 'DM Sans',sans-serif}
-.storyChannels a:hover{text-decoration:underline;text-underline-offset:5px}
+.storyChannels {
+  display:flex;
+  gap:12px;
+  justify-self:end;
+  align-items:center;
+  min-height:clamp(42.24px,5.016vw,73.92px);
+  flex-wrap:wrap;
+}
+.storyChannels a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:50px;
+  padding:0 clamp(16px,1.6vw,24px);
+  border:1px solid #ac805f;
+  border-radius:999px;
+  color:#784222;
+  font:600 17px/1.2 'DM Sans',sans-serif;
+  text-decoration:none;
+  white-space:nowrap;
+}
 .storyChannels svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.7;fill:none}
+.storyChannels a:is(:hover,:focus-visible){background:#804927;border-color:#804927;color:#fff}
+.storyChannels a:focus-visible{outline:2px solid #804927;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+  .storyChannels a{transition:background-color .2s,color .2s,border-color .2s}
+}
+@media(max-width:970px){
+  .storyChannels{margin-top:24px;min-height:0;gap:10px}
+  .storyChannels a{min-height:46px;font-size:16px}
+}
+@media(max-width:480px){
+  .storyChannels{gap:8px}
+  .storyChannels a{flex:1;min-height:44px;padding:0 8px;gap:6px;font-size:clamp(14px,4vw,16px)}
+  .storyChannels svg{width:19px;height:19px}
+}
 #story-message::placeholder{font-size:16px;line-height:1.8;word-break:keep-all;color:#756e65;opacity:1}
 .sensitiveChoice{display:flex;align-items:flex-start;gap:10px;margin-top:12px;font-size:14px;color:#514b42;line-height:1.65;word-break:keep-all}
 .sensitiveChoice input[type=checkbox]{width:19px;height:19px;margin:2px 0 0;flex:none;accent-color:#9d643e}
 .sensitiveChoice small{display:block;font-size:13px;color:#6a6359}
 .privacyModal h3{margin-top:28px}
-@media(max-width:970px){.storyChannels{justify-self:start;margin-top:18px}.storyChannels a{font-size:16px}}
