@@ -42,8 +42,8 @@ export default async function Account({searchParams}:{searchParams:Promise<{chan
             <input aria-label="월" required name="month" inputMode="numeric" maxLength={2} pattern="0?[1-9]|1[0-2]" autoComplete="bday-month" placeholder="월"/>
             <input aria-label="일" required name="day" inputMode="numeric" maxLength={2} pattern="0?[1-9]|[12][0-9]|3[01]" autoComplete="bday-day" placeholder="일"/>
           </div></fieldset>
-          <fieldset><legend>성별 <small>선택</small></legend><div className="genderFields">
-            {["여성","남성","기타","미선택"].map(g=><label key={g}><input type="radio" name="gender" value={g==="미선택"?"":g} defaultChecked={g==="미선택"}/><span>{g}</span></label>)}
+          <fieldset><legend>성별 <small>필수</small></legend><div className="genderFields">
+            {["여성","남성","기타"].map(g=><label key={g}><input type="radio" name="gender" value={g} required/><span>{g}</span></label>)}
           </div></fieldset>
         </>}
         {reset || (signup && !preview) ? <PhoneField reset={reset} enabled={smsReady}/> : <label>휴대전화 번호<input name="phone" type="tel" autoComplete="username" required pattern="010[ \-]?[0-9]{4}[ \-]?[0-9]{4}" placeholder="010-0000-0000"/></label>}

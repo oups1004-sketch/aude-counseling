@@ -58,7 +58,7 @@ main.memberPreview.authCard{width:min(92%,490px);max-width:none;margin:clamp(110
 .authCard legend{padding:0}
 .authCard .birthFields,.authCard .genderFields,.authCard .authLinks{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
 .authCard .birthFields input{min-width:0;text-align:center}
-.authCard .genderFields{grid-template-columns:repeat(4,1fr);margin-top:8px}
+.authCard .genderFields{grid-template-columns:repeat(3,1fr);margin-top:8px}
 .authCard .genderFields label{position:relative}
 .authCard .genderFields input[type=radio]{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
 .authCard .genderFields span,.authCard .authLinks a{display:block;border:1px solid #ded6ca;border-radius:10px;text-align:center;padding:12px 0;font-size:14px;margin:0;text-decoration:none}

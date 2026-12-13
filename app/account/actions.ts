@@ -52,7 +52,7 @@ export async function submitAccount(form: FormData) {
   if (signup && !validBirth(birth)) redirect(back+"birth");
   if (!/^010\d{8}$/.test(phone) || password.length < 12 || password.length > 128 ||
       (reset && (!smsReady || password!==form.get("confirm"))) ||
-      (signup && (!["남성","여성","기타",""].includes(gender) || !name || name.length > 40 || !form.has("age") || password !== form.get("confirm"))))
+      (signup && (!["남성","여성","기타"].includes(gender) || !name || name.length > 40 || !form.has("age") || password !== form.get("confirm"))))
     redirect(back + "input");
 
   if ((reset || (signup && !preview)) && !await verifyCode(String(form.get("ticket")),phone,String(form.get("code")),reset).catch(()=>false))
@@ -72,7 +72,7 @@ export async function submitAccount(form: FormData) {
   try {
     if (signup) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
-        name, phone, preview, gender:gender||null, birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
+        name, phone, preview, gender, birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
     } else {

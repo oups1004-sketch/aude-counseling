@@ -346,14 +346,18 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
         </section>
       </div>
 
-      <section className="intro section" id="about">
-        <div>
-          <p className="sectionNumber">01 / ABOUT AUDE</p>
-          <h2>지금의 어려움이<br />당신의 전부는 아닙니다.</h2>
+      <section className="intro section" id="about" aria-labelledby="aboutTitle">
+        <div className="aboutPhoto">
+          <img src="/aude-turning-page.webp" alt="햇살이 비치는 책상 위에서 한 장씩 넘어가는 노트" width="1536" height="1024" loading="lazy" />
         </div>
         <div className="introBody">
-          <p className="lead">아우데(Aude)는 라틴어로<br /><em>“용기를 내라”</em>는 뜻입니다.</p>
-          <p>힘든 시간을 보내면서도 놓지 않았던 것들이 있습니다. 상담에서는 그동안 어떻게 버텨왔는지, 앞으로 무엇을 지키며 살고 싶은지 함께 이야기합니다.</p>
+          <p className="sectionNumber">01 / ABOUT AUDE</p>
+          <h2 id="aboutTitle">내 마음을 알고,<br />스스로 선택할 용기.</h2>
+          <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’</em>는 뜻입니다.</p>
+          <p>아우데는 관계와 감정, 진로에 관한 고민을 나누는 온라인 심리상담 공간입니다.</p>
+          <p>거절하고 싶었는데 또 “괜찮아요”라고 답한 날이 있나요? 개인상담에서는 그때 어떤 마음이었는지, 다음에는 어떻게 말하고 싶은지 함께 살펴봅니다.</p>
+          <p>심리검사로 내 성향을 알아보고, 저널에서 일상의 고민을 다룬 글과 영상을 만나보세요.</p>
+          <div className="aboutLinks"><a href="#counseling">상담과 심리검사 ↗</a><a href="#journal">저널 읽기 ↗</a></div>
         </div>
       </section>
 
@@ -407,7 +411,7 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
           <dl>
             <div><dt>학력</dt><dd>한국교원대학교 교육학사<br />한국교원대학교 대학원 상담심리전공 {graduated?"석사 졸업":"석사과정"}</dd></div>
             <div><dt>경력</dt><dd><b>現</b> 대학상담센터 상담자<br /><b>前</b> 고등학교 진로·진학상담부장</dd></div>
-            <div><dt>자격</dt><dd>전문상담교사 1급<br />상담심리사 2급 (한국상담심리학회)<br />청소년상담사 2급 (여성가족부)</dd></div>
+            <div><dt>자격</dt><dd>전문상담교사 1급<br />상담심리사 2급 (한국상담심리학회)<br />청소년상담사 2급 (여성가족부)<br />독서심리상담사 1급 (한국산업인력진흥원)<a className="readingLicense" href="https://www.ep.co.kr/license/license_81.asp" target="_blank" rel="noopener noreferrer">등록민간자격 2020-003924 ↗</a></dd></div>
             <div><dt>상담 관점</dt><dd>아들러 심리학 · 내러티브 상담</dd></div>
           </dl>
         </div>
