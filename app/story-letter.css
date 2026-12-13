@@ -42,3 +42,4 @@
  .letterSubmitRow{flex-direction:column;align-items:stretch;gap:20px;padding-top:22px}
  .letterSend{width:100%;min-width:0}
 }
+#story .letterWritingHeading #story-guide{margin:12px 0 0;color:#665f57;font:400 clamp(14px,1.05vw,16px)/1.75 "Pretendard",sans-serif;letter-spacing:-.02em;word-break:keep-all;text-wrap:pretty}

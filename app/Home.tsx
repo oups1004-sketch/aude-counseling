@@ -432,15 +432,18 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         <div className="letterHeading">
           <div><p className="sectionNumber">05 / SEND YOUR STORY</p><h2 id="story-title">마음에 걸린 이야기를<br />보내주세요.</h2></div>
           <nav className="storyChannels" aria-label="외삼춘 상담소 채널">
-            <a href="https://www.youtube.com/@옆동네외삼춘" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>YouTube ↗</a>
+            <a href="https://www.youtube.com/@외상춘상담소" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>YouTube ↗</a>
             <a href="https://www.instagram.com/next.door.uncle/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".65" fill="currentColor"/></svg>Instagram ↗</a>
           </nav>
         </div>
         {storyStatus === "sent" ? <div className="letterSuccess" role="status"><h3 ref={storySuccess} tabIndex={-1}>사연을 잘 받았습니다.</h3></div> : (
           <form className="letterForm" onSubmit={submitStory}>
-            <div className="letterWritingHeading"><label htmlFor="story-message">외삼춘 상담소에 보내는 사연</label></div>
+            <div className="letterWritingHeading"><label htmlFor="story-message">외삼춘 상담소에 보내는 사연</label>
+              <p id="story-guide">사연은 이름·지역·직장 등 개인을 알아볼 수 있는 정보를 빼고 각색합니다.<br />
+                소개 여부와 관계없이 일부 사연에는 이메일로 답장을 드립니다.</p>
+            </div>
             <div className="letterWriting">
-              <textarea id="story-message" name="story" required maxLength={5000} rows={9} placeholder={"사연을 자유롭게 적어 주세요.\n이름·지역·직장 등 개인을 알아볼 수 있는 정보는 빼고 사연을 각색합니다."} aria-describedby="story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
+              <textarea id="story-message" name="story" required maxLength={5000} rows={9} aria-describedby="story-guide story-length story-form-error" onChange={event => setStoryLength(event.target.value.length)} />
               <p id="story-length" className="letterPublication">{storyLength.toLocaleString()} / 5,000자{storyLength >= 5000 ? " · 최대 글자 수에 도달했습니다." : ""}</p>
             </div>
             <div className="letterDetails">
@@ -449,7 +452,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
                 <label>연령대 <span>선택</span><select name="ageGroup" defaultValue=""><option value="">선택하지 않음</option><option>10대</option><option>20대</option><option>30대</option><option>40대</option><option>50대 이상</option></select></label>
                 <label>성별 <span>선택</span><select name="gender" defaultValue=""><option value="">선택하지 않음</option><option>여성</option><option>남성</option><option>기타</option></select></label>
               </div>
-              <label className="letterEmail">이메일 <span>선택</span><input name="email" type="email" maxLength={254} autoComplete="email" placeholder="답장을 원하시면 입력해 주세요" /></label>
+              <label className="letterEmail">이메일 <span>선택</span><input name="email" type="email" maxLength={254} autoComplete="email" placeholder="답장받을 이메일 주소" /></label>
             </div>
             <div className="letterSubmitRow">
               <div><label className="letterCheck"><input type="checkbox" name="privacyConsent" required /><span><button type="button" onClick={() => setPrivacy("story")}>개인정보 처리 안내</button>를 확인하고 수집·이용에 동의합니다. (필수)</span></label><Sensitive story/></div>
