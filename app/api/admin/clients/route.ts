@@ -69,10 +69,17 @@ async function getRows() {
   return (await response.json()) as DbRow[];
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!(await authorized())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
+    if (request?.url && new URL(request.url).searchParams.get("view") === "schedule") {
+      const rows = await getRows();
+      return NextResponse.json(rows.filter(row => isConfirmedClient(row.data)).map(row => {
+        const {id, name, status, clientCode, studentVerification} = clientItem(row);
+        return {id, name, status, clientCode, studentVerification};
+      }));
+    }
     const [rows, operations] = await Promise.all([getRows(), getOperations()]);
     const appointments = operations.filter(r => r.data.type === "aude-appointment");
     const calendarClients = new Set(appointments.map(r => r.data.clientId));

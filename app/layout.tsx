@@ -18,9 +18,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <head>
-        <link rel="preload" as="image" href="/api/hero-image" type="image/webp" />
-      </head>
       <body>
         <SiteHeader />
         {children}

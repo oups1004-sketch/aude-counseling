@@ -1,8 +1,10 @@
 "use client";
 
+import OfficeLoading from "../loading";
+import { officeFetch } from "../officeData";
 import StudentVerification from "../StudentVerification";
 import type { StudentVerification as Verification } from "../../lib/student-verification";
-import AdminHeader from "../AdminHeader";
+
 import Link from "next/link";
 import AssessmentRecords, { AssessmentRecord } from "../AssessmentRecords";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
@@ -36,7 +38,7 @@ export default function ClientsPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/admin/clients", { cache: "no-store" });
+    const response = await officeFetch("/api/admin/clients", { cache: "no-store" });
     if (response.status === 401) return setAuth("login");
     if (!response.ok) throw new Error("load failed");
     const list: Client[] = await response.json();
@@ -59,12 +61,12 @@ export default function ClientsPage() {
     .filter((client) => client.nextSessionAt && client.status !== "종결")
     .sort((a, b) => String(a.nextSessionAt).localeCompare(String(b.nextSessionAt))), [clients]);
 
-  if (auth === "checking") return <main className="adminShell adminDesign"><div className="adminLoading">AUDE · 내담자 목록 확인 중</div></main>;
+  if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
   return (
     <main className="adminShell adminDesign">
-      <AdminHeader active="clients" />
+
       <section className="adminDashboard workspacePage">
         <div className="workspaceHeading">
           <div><h1>내담자 관리</h1><p>접수에서 확정한 내담자의 기본정보, 다음 상담일과 회기 기록을 관리합니다.</p></div>
@@ -124,7 +126,7 @@ function ClientModal({ client, busy, setBusy, onClose, onSaved, onAssessmentsCha
 
   async function patch(payload: Record<string, unknown>) {
     setBusy(true);
-    const response = await fetch("/api/admin/clients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: client.id, ...payload }) });
+    const response = await officeFetch("/api/admin/clients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: client.id, ...payload }) });
     setBusy(false);
     if (!response.ok) { alert((await response.json().catch(() => ({}))).error || "저장하지 못했습니다."); return false; }
     return true;

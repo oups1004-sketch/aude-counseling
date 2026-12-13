@@ -1,5 +1,6 @@
 "use client";
 
+import { preload } from "react-dom";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import "./story-letter.css";
 import "./home-scroll.css";
@@ -62,6 +63,7 @@ const singleAssessmentTests = [
 ] as const;
 
 export default function Home() {
+  preload("/api/hero-image", {as: "image", type: "image/webp"});
   const home = useRef<HTMLElement>(null);
   const storyForm = useRef<HTMLFormElement | null>(null);
   const storySuccess = useRef<HTMLHeadingElement | null>(null);

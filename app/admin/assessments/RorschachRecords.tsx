@@ -1,4 +1,5 @@
 'use client';
+import { officeFetch } from "../officeData";
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { rorschachCards,recordsCsv,responseQuestions } from '../../lib/rorschach-records';
 import type { RorschachDraft,RorschachResponse,RorschachRow,RorschachRoom,RorschachPoint } from '../../lib/rorschach-records';
@@ -12,7 +13,7 @@ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(
 const blank=():RorschachDraft=>({examDate:today(),responses:[],summary:''});
 const draftOf=(row:RorschachRow):RorschachDraft=>({examDate:row.data.examDate,responses:row.data.responses,summary:row.data.summary});
 async function api(method='GET',body?:unknown,id?:string,room=false) {
- const r=await fetch('/api/admin/rorschach'+(room?'/room':'')+(id?'?id='+encodeURIComponent(id):''),{method,cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+ const r=await officeFetch('/api/admin/rorschach'+(room?'/room':'')+(id?'?id='+encodeURIComponent(id):''),{method,cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
  const d=await r.json();if(!r.ok)throw new Error(d.error||'요청을 처리하지 못했습니다.');return d;
 }
 export default function RorschachRecords({clients,initialClientId,onDirty}:{clients:Client[];initialClientId:string;onDirty:(dirty:boolean)=>void}) {
@@ -29,7 +30,7 @@ export default function RorschachRecords({clients,initialClientId,onDirty}:{clie
  const presented=room?.card;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  useEffect(()=>{onDirty(dirty);},[dirty,onDirty]);
- useEffect(()=>{Promise.all([api(),fetch('/api/admin/rorschach-assets',{cache:'no-store'}).then(async r=>{const result=await r.json();if(!r.ok)throw new Error(result.error);return result;})]).then(([records,assets])=>{setRows(records);setAvailable(assets);const target=new URLSearchParams(location.search).get('record');if(target)void open(target);}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
+ useEffect(()=>{Promise.all([api(),officeFetch('/api/admin/rorschach-assets',{cache:'no-store'}).then(async r=>{const result=await r.json();if(!r.ok)throw new Error(result.error);return result;})]).then(([records,assets])=>{setRows(records);setAvailable(assets);const target=new URLSearchParams(location.search).get('record');if(target)void open(target);}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
  useEffect(()=>{if(!dirty&&!saving)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,saving]);
  const acceptRoom=useCallback((result:{room:RorschachRoom|null;version:number})=>{if(result.version>=roomVersion.current){roomVersion.current=result.version;setRoom(result.room);}},[]);
@@ -113,6 +114,6 @@ export default function RorschachRecords({clients,initialClientId,onDirty}:{clie
  </div></div>
  <label className="rorSummary rorFields">종합 메모 · 상담자 전용<textarea rows={4} maxLength={30000} value={draft.summary} onChange={e=>setDraft(d=>({...d,summary:e.target.value}))}/></label>
  <div className="rorSave"><span>{saving?'기록을 저장하고 있습니다.':dirty?'변경사항이 있습니다.':row?'기록이 저장되어 있습니다.':''}</span><button disabled={busy||saving} onClick={()=>void download()}>엑셀용 CSV 내보내기</button><button className="tatPrimary" disabled={busy||saving||!clientId||(!dirty&&!!row)} onClick={()=>{void save().then(()=>setNotice('기록을 저장했습니다.')).catch(()=>undefined);}}>기록 저장</button></div>
- </>:<div className="tatSessionList">{rows.length===0?<p className="rorEmpty">저장된 로르샤흐 기록이 없습니다.</p>:rows.map(r=><div className="hubProjectiveRow" key={r.id}><button disabled={busy} onClick={()=>open(r.id)}><b>{r.data.clientName} · 로르샤흐</b><span>{r.data.examDate} · 반응 {r.data.responses.length}개 · {r.data.room?'검사실 있음':'기록'}</span></button><button disabled={busy} onClick={async()=>{if(!confirm(r.data.clientName+' · '+r.data.examDate+' 검사를 삭제할까요? 반응·질문·그림·메모도 함께 삭제되며 복구할 수 없습니다. 진행 중인 검사실도 종료됩니다.'))return;setBusy(true);setError('');try{const response=await fetch('/api/admin/assessment-hub',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',clientId:r.data.clientId,key:'rorschach:'+r.id})});const result=await response.json();if(!response.ok)throw new Error(result.error);setRows(await api());}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>삭제</button></div>)}</div>}
+ </>:<div className="tatSessionList">{rows.length===0?<p className="rorEmpty">저장된 로르샤흐 기록이 없습니다.</p>:rows.map(r=><div className="hubProjectiveRow" key={r.id}><button disabled={busy} onClick={()=>open(r.id)}><b>{r.data.clientName} · 로르샤흐</b><span>{r.data.examDate} · 반응 {r.data.responses.length}개 · {r.data.room?'검사실 있음':'기록'}</span></button><button disabled={busy} onClick={async()=>{if(!confirm(r.data.clientName+' · '+r.data.examDate+' 검사를 삭제할까요? 반응·질문·그림·메모도 함께 삭제되며 복구할 수 없습니다. 진행 중인 검사실도 종료됩니다.'))return;setBusy(true);setError('');try{const response=await officeFetch('/api/admin/assessment-hub',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',clientId:r.data.clientId,key:'rorschach:'+r.id})});const result=await response.json();if(!response.ok)throw new Error(result.error);setRows(await api());}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>삭제</button></div>)}</div>}
  </section>;
 }

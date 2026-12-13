@@ -1,0 +1,67 @@
+import { QueryClient } from "@tanstack/query-core";
+
+const cache = new QueryClient({
+  defaultOptions: { queries: { staleTime: 15_000, gcTime: 30_000, retry: false } },
+});
+// A read started before a save must never repopulate the next view.
+let revision = 0;
+const shared = new Set([
+  "/api/admin/submissions", "/api/admin/counseling-status",
+  "/api/admin/operations", "/api/admin/clients",
+  "/api/admin/clients?view=schedule", "/api/admin/assessment-hub",
+]);
+
+export function clearOfficeData() {
+  cache.clear();
+}
+
+export async function officeFetch(url: string, init: RequestInit = {}) {
+  const write = init.method && init.method !== "GET";
+  if (write || !shared.has(url)) {
+    const response = await fetch(url, init);
+    if (response.status === 401) clearOfficeData();
+    if (write && response.ok) {
+      revision++;
+      notifyTabs("changed");
+    }
+    return response;
+  }
+
+  // Share the in-flight request. Each consumer reads its own response body.
+  const response = await cache.fetchQuery({
+    queryKey: [url, revision],
+    queryFn: async ({ signal }) => {
+      const result = await fetch(url, { cache: "no-store", signal });
+      if (!result.ok) throw result;
+      return result;
+    },
+  }).catch(error => {
+    if (error instanceof Response) return error;
+    throw error;
+  });
+  if (response.status === 401) clearOfficeData();
+  return response.clone();
+}
+
+export function notifyTabs(event: "changed" | "logout") {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel("aude-office");
+  channel.postMessage(event);
+  channel.close();
+}
+
+export function watchOfficeSession() {
+  const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("aude-office") : null;
+  if (channel) channel.onmessage = ({data}) => {
+    if (data === "logout") {
+      clearOfficeData();
+      window.location.replace("/admin");
+    } else if (data === "changed") revision++;
+  };
+  window.addEventListener("pagehide", clearOfficeData);
+  return () => {
+    window.removeEventListener("pagehide", clearOfficeData);
+    channel?.close();
+    clearOfficeData();
+  };
+}

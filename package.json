@@ -11,6 +11,7 @@
     "test": "node tests/operations-check.cjs && node tests/story-api-check.cjs && node tests/finance-regressions.cjs && node tests/rorschach-api-check.cjs && node tests/assessment-hub-check.cjs && node tests/student-verification-check.cjs && node tests/visitor-check.cjs"
   },
   "dependencies": {
+    "@tanstack/query-core": "^5.108.7",
     "fflate": "^0.8.2",
     "lucide-react": "^1.91.0",
     "next": "^16.3.5",

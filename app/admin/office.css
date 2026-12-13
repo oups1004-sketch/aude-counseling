@@ -1,5 +1,6 @@
 .adminShell.adminDesign {
   --admin-bg: #fff;
+  --admin-wash: #f5f8ff;
   --admin-panel: white;
   --admin-ink: #172235;
   --admin-muted: #59687b;
@@ -412,4 +413,62 @@ div.officeEntry span {
     padding: 7px 5px;
     font-size: 12px;
   }
+}
+
+.officeFrame {
+  --office-mint: #067965;
+  --office-violet: #6943bb;
+  --office-alert: #bb344e;
+}
+.officeFrame:has(.adminLogin) {padding:0}
+.officeFrame:has(.adminLogin) > .officeNav {display:none}
+.officeFrame .adminLogin {padding-top:15vh}
+.officeFrame .adminLogin h1 {font-weight:700;line-height:1.35;font-family:inherit;font-size:34px;letter-spacing:-.04em;color:var(--admin-ink)}
+.officeFrame .adminLogin :is(p,label,a) {color:var(--admin-muted)}
+.officeFrame .adminLogin .adminBrand {font:700 22px system-ui;color:var(--admin-brand)}
+.officeFrame .adminLogin form button {background:var(--admin-brand);color:white;border-radius:10px}
+.officeFrame .adminLogin .adminError {color:var(--office-alert)}
+.officeFrame .adminDesign :is(.adminLogin,.clientToolbar,.adminActions,.opsToolbar,.opsForm,.hubFilters,.adminField,.sessionForm,.clientEditGrid) :is(input,textarea,select) {
+  background:white;color:var(--admin-ink);border-color:#dbe3ef;border-radius:9px;
+}
+.officeFrame .adminDesign :is(input,textarea,select):focus {
+  border-color:var(--admin-brand);box-shadow:0 0 0 3px #2465df14;
+}
+.officeFrame .adminDesign :is(.clientTableHead,.opsTable th,.hubFilters,.visitorStats,.opsWeekday,.hubTable th) {
+  background:var(--admin-wash);color:var(--admin-muted);
+}
+.officeFrame .adminDesign :is(.opsMonth,.opsFilters,.opsTabs) button:not(.active) {
+  background:white;border-color:var(--admin-line);color:var(--admin-muted);
+}
+.officeFrame .adminDesign :is(.opsFilters,.opsTabs) button.active {
+  background:var(--admin-soft);border-color:#d0e2ff;color:#1758cf;
+}
+.officeFrame .adminDesign .opsDay.today .opsDayNumber {background:var(--admin-brand);color:white;border-radius:50%}
+.officeFrame .adminDesign .opsDay.selected {background:var(--admin-soft)}
+.officeFrame .adminDesign .opsDay.holiday:not(.selected){background:#fffbfc}
+.officeFrame .adminDesign .opsWeekday.weekend {color:var(--office-alert)}
+.officeFrame [data-kind] {--tone:#1758cf;--tint:#eaf3ff}
+.officeFrame [data-kind="검사 실시"] {--tone:var(--office-violet);--tint:#f2efff}
+.officeFrame [data-kind="해석상담"] {--tone:var(--office-mint);--tint:#e3f9f2}
+.officeFrame .opsDay .opsCalendarEvent:not(.cancelled),.officeFrame .officeRow[data-kind] span {
+  color:var(--tone);background:var(--tint);border-left-color:var(--tone);
+}
+.officeFrame .officeRow[data-kind] span {justify-self:start;padding:3px 8px;border-radius:6px;font-size:12px}
+.officeFrame .officeRow[data-next=true] {background:#f5f9ff;box-shadow:inset 3px 0 var(--admin-brand)}
+.officeFrame .officeGrid [data-booked=true]:not([aria-pressed=true]):after {background:var(--admin-brand)}
+.officeFrame .adminDesign .submissionKind.intake {background:var(--admin-soft);color:#1758cf}
+.officeFrame .adminDesign .submissionKind.assessment {background:#f2efff;color:var(--office-violet)}
+.officeFrame .adminDesign .submissionKind.story {background:#fff4de;color:#955308}
+.officeFrame .adminDesign :is(.opsDay,.submissionRow,.clientRow,.hubTabs button,.opsTabs button):hover {background-color:var(--admin-wash)}
+.officeFrame .officeNav nav a {transition:background-color .12s,color .12s}
+.officeFrame .officeNav nav a:active {background:#dceaff;color:#1758cf}
+.officeSkeleton {padding:42px 5%;display:grid;gap:18px;animation:officeAppear .18s .09s backwards}
+.adminDashboard .officeSkeleton {padding:16px 0}
+.officeSkeleton i {background:var(--admin-wash);height:48px;border-radius:10px}
+.officeSkeleton i:first-child {width:32%;height:32px;margin-bottom:15px}
+@keyframes officeAppear {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.officeSkeleton{animation:none}}
+@media(max-width:480px){
+ .officeFrame .officeRow[data-kind] span{padding:3px 4px;font-size:11px}
+ .officeFrame .officeRow[data-next=true]{padding-left:6px}
 }

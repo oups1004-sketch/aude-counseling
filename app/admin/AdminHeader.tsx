@@ -1,3 +1,7 @@
+"use client";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
   House,
@@ -28,17 +32,47 @@ const sections = [
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
 ] as const;
 
-type Section = (typeof sections)[number]["key"];
+function canLeave() {
+  if (document.querySelector("[data-office-busy=true]")) return false;
+  return !document.querySelector("[data-office-dirty=true]") ||
+    confirm("저장하지 않은 변경사항을 버리고 이동할까요?");
+}
 
-export default function AdminHeader({
-  active,
-  onLogout,
-}: {
-  active: Section;
-  onLogout?: () => void;
-}) {
+export default function AdminHeader() {
+  const pathname = usePathname();
+  useEffect(watchOfficeSession, []);
+
+  async function onLogout() {
+    if (!canLeave()) return;
+    try {
+      const response = await fetch("/api/admin/logout", { method: "POST" });
+      if (!response.ok) throw Error();
+      clearOfficeData();
+      notifyTabs("logout");
+      window.location.replace("/admin");
+    } catch {
+      alert("로그아웃하지 못했습니다. 다시 시도해 주세요.");
+    }
+  }
+
+  function warm(href: string) {
+    if (!document.querySelector(".adminDashboard, .officeHome")) return;
+    const resources: Record<string,string[]> = {
+      "/admin": ["submissions","operations"],
+      "/admin/inbox": ["submissions","counseling-status"],
+      "/admin/calendar": ["operations","clients?view=schedule"],
+      "/admin/finance": ["operations","clients?view=schedule"],
+      "/admin/clients": ["clients"],
+      "/admin/assessments": ["assessment-hub"],
+    };
+    for (const endpoint of resources[href] || []) {
+      void officeFetch("/api/admin/" + endpoint).catch(() => {});
+    }
+  }
   return (
-    <header className="officeNav">
+    <header className="officeNav" onClickCapture={event => {
+      if ((event.target as Element).closest('a:not([target])') && !canLeave()) event.preventDefault();
+    }}>
       <Link href="/admin" className="officeLogo">
         AUDE <span>Office</span>
       </Link>
@@ -46,8 +80,9 @@ export default function AdminHeader({
         {sections.map(({ key, href, label, icon: Icon }) => (
           <Link
             key={key}
+            onPointerEnter={() => warm(href)}
             href={href}
-            aria-current={active === key ? "page" : undefined}
+            aria-current={pathname === href ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
             {label}
@@ -58,11 +93,9 @@ export default function AdminHeader({
         <Link href="/" target="_blank" rel="noopener noreferrer">
           홈페이지 보기 <ArrowUpRight size={15} />
         </Link>
-        {onLogout && (
-          <button type="button" onClick={onLogout}>
-            로그아웃
-          </button>
-        )}
+        <button type="button" onClick={onLogout}>
+          로그아웃
+        </button>
       </div>
     </header>
   );

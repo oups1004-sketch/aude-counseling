@@ -1,9 +1,11 @@
 "use client";
 
+import OfficeLoading from "./loading";
+import { officeFetch } from "./officeData";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import OfficeHome from "./OfficeHome";
-import AdminHeader from "./AdminHeader";
+
 import Link from "next/link";
 import VisitorStats from "./VisitorStats";
 import "./story-management.css";
@@ -93,7 +95,7 @@ export default function AdminPage() {
     if (!isNew(item)) { setSelected(item); return; }
     setBusy(true);
     try {
-      const response = await fetch("/api/admin/submissions", {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:item.id, action:"review"})});
+      const response = await officeFetch("/api/admin/submissions", {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:item.id, action:"review"})});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "확인 상태를 저장하지 못했습니다.");
       const updated: Submission = result.item;
@@ -105,7 +107,12 @@ export default function AdminPage() {
   }
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/admin/submissions", { cache: "no-store" });
+    const home = window.location.pathname === "/admin";
+    if (home) void officeFetch("/api/admin/operations").catch(() => {});
+    const [response, statusResponse] = await Promise.all([
+      officeFetch("/api/admin/submissions"),
+      home ? null : officeFetch("/api/admin/counseling-status").catch(() => null),
+    ]);
     if (response.status === 401) {
       setAuth("login");
       return;
@@ -118,8 +125,8 @@ export default function AdminPage() {
     const params = new URLSearchParams(window.location.search);
     setQuery(params.get("find") || "");
     setOnlyNew(params.has("new"));
-    const statusResponse = await fetch("/api/admin/counseling-status", { cache: "no-store" });
-    if (statusResponse.ok) {
+
+    if (statusResponse?.ok) {
       const status = await statusResponse.json();
       setCounselingOpen(status.counselingOpen !== false);
       setAssessmentOpen(status.assessmentOpen !== false);
@@ -139,7 +146,7 @@ export default function AdminPage() {
     setBusy(true);
     setLoginError("");
     const data = new FormData(event.currentTarget);
-    const response = await fetch("/api/admin/login", {
+    const response = await officeFetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: data.get("password") }),
@@ -153,16 +160,6 @@ export default function AdminPage() {
     window.location.reload();
   }
 
-  async function logout() {
-    if (busy || (dirty && !confirm("저장하지 않은 변경사항을 버리고 로그아웃할까요?"))) return;
-    await fetch("/api/admin/logout", { method: "POST" });
-    setItems([]);
-    setSelectedIds(new Set());
-    setSelected(null);
-    setDirty(false);
-    setAuth("login");
-  }
-
   async function toggleApplicationStatus(kind: "counseling" | "assessment") {
     const nextCounselingOpen = kind === "counseling" ? !counselingOpen : counselingOpen;
     const nextAssessmentOpen = kind === "assessment" ? !assessmentOpen : assessmentOpen;
@@ -173,7 +170,7 @@ export default function AdminPage() {
       : `${label} 신청을 중지하시겠습니까? 본 사이트에 마감 안내가 표시되고 해당 신규 접수가 차단됩니다.`;
     if (!confirm(message)) return;
     setStatusBusy(true);
-    const response = await fetch("/api/admin/counseling-status", {
+    const response = await officeFetch("/api/admin/counseling-status", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ counselingOpen: nextCounselingOpen, assessmentOpen: nextAssessmentOpen }),
@@ -190,7 +187,7 @@ export default function AdminPage() {
   async function save(item: Submission, status: string, adminNote: string) {
     setBusy(true);
     try {
-      const response = await fetch("/api/admin/submissions", {
+      const response = await officeFetch("/api/admin/submissions", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: item.id, status, adminNote }),
@@ -213,7 +210,7 @@ export default function AdminPage() {
     setBusy(true);
     try {
       const important = !item.important;
-      const response = await fetch("/api/admin/submissions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, important }) });
+      const response = await officeFetch("/api/admin/submissions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, important }) });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "별표를 저장하지 못했습니다.");
       setItems(current => current.map(entry => entry.id === item.id ? { ...entry, important } : entry));
       setSelected(current => current?.id === item.id ? { ...current, important } : current);
@@ -224,7 +221,7 @@ export default function AdminPage() {
 
   async function remove(item: Submission) {
     if (!confirm(`${displayName(item)} 접수를 정말 삭제하시겠습니까?\n삭제 후 복구할 수 없습니다.`)) return;
-    const response = await fetch(`/api/admin/submissions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
+    const response = await officeFetch(`/api/admin/submissions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
     if (!response.ok) return alert((await response.json().catch(() => ({}))).error || "삭제하지 못했습니다.");
     setSelected(null);
     setSelectedIds((current) => {
@@ -287,7 +284,7 @@ export default function AdminPage() {
     const results = await Promise.all(
       selectedItems.map(async (item) => {
         try {
-          const response = await fetch(`/api/admin/submissions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
+          const response = await officeFetch(`/api/admin/submissions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
           return { id: item.id, ok: response.ok };
         } catch {
           return { id: item.id, ok: false };
@@ -336,7 +333,7 @@ export default function AdminPage() {
   }
 
   if (auth === "checking") {
-    return <main className="adminShell adminDesign"><div className="adminLoading">AUDE · 관리자 확인 중</div></main>;
+    return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   }
 
   if (auth === "login") {
@@ -360,7 +357,7 @@ export default function AdminPage() {
 
   if (pathname === "/admin") {
     return <main className="adminShell adminDesign">
-      <AdminHeader active="home" onLogout={logout} />
+
       <OfficeHome entries={items.map(item => ({
         id: item.id, code: item.reference_code, name: displayName(item),
         date: item.created_at, kind: kindLabel[item.kind], fresh: isNew(item), status: item.status
@@ -369,8 +366,8 @@ export default function AdminPage() {
   }
 
   return (
-    <main className={`adminShell adminDesign intakeWorkspace ${selected ? "hasDetail" : ""}`}>
-      <AdminHeader active="intake" onLogout={logout} />
+    <main data-office-dirty={dirty} data-office-busy={busy} className={`adminShell adminDesign intakeWorkspace ${selected ? "hasDetail" : ""}`}>
+
 
       <section className="adminDashboard">
         <div className="adminTitle intakeTitle">

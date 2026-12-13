@@ -1,5 +1,6 @@
 "use client";
 
+import { officeFetch } from "./officeData";
 import { useCallback, useEffect, useState } from "react";
 import "./visitor-stats.css";
 
@@ -12,7 +13,7 @@ export default function VisitorStats() {
     setBusy(true);
     setError(false);
     try {
-      const response = await fetch("/api/admin/visitors", { cache: "no-store" });
+      const response = await officeFetch("/api/admin/visitors", { cache: "no-store" });
       if (!response.ok) throw new Error();
       setStats(await response.json());
     } catch { setError(true); }

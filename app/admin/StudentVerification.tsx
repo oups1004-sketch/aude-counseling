@@ -1,4 +1,5 @@
 'use client';
+import { officeFetch } from "./officeData";
 import { useEffect, useRef, useState } from 'react';
 import type { StudentVerification as Verification } from '../lib/student-verification';
 export default function StudentVerification({clientId,value,onSaved,onDirty,onBusy}:{clientId:string;value:Verification|null;onSaved:(v:Verification|null)=>void;onDirty:(v:boolean)=>void;onBusy:(v:boolean)=>void}) {
@@ -15,7 +16,7 @@ export default function StudentVerification({clientId,value,onSaved,onDirty,onBu
     setBusy(true);onBusy(true);setError('');setNotice('');
     try {
       const f=new FormData();f.set('clientId',clientId);f.set('updatedAt',value?.updatedAt||'');f.set('kind',kind);if(file)f.set('file',file);if(revoke)f.set('action','revoke');
-      const r=await fetch('/api/admin/student-verification',{method:'POST',body:f}),d=await r.json();if(!r.ok)throw new Error(d.error);
+      const r=await officeFetch('/api/admin/student-verification',{method:'POST',body:f}),d=await r.json();if(!r.ok)throw new Error(d.error);
       onSaved(d.verification);setKind(d.verification?.kind||'대학생');setFile(null);if(input.current)input.current.value='';setNotice(revoke?'인증을 해제했습니다.':'학생 인증을 등록했습니다.');
     } catch(e){setError((e as Error).message);}finally{setBusy(false);onBusy(false);}
   }

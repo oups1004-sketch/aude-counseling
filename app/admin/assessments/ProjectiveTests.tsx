@@ -1,5 +1,6 @@
 'use client';
-import AdminHeader from "../AdminHeader";
+
+import { officeFetch } from "../officeData";
 import Link from 'next/link';
 import { useEffect,useState } from 'react';
 import { tatCards } from '../../lib/tat-cards';
@@ -10,7 +11,7 @@ import TatAssetUpload from './TatAssetUpload';
 import CardViewport from '../../test-room/CardViewport';
 import '../../test-room/tat.css';
 type Client={id:string;name:string;clientCode:string};
-async function api(path:string,method='GET',body?:unknown){const r=await fetch(path,{method,cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw new Error(d.error||'요청을 처리하지 못했습니다.');return d;}
+async function api(path:string,method='GET',body?:unknown){const r=await officeFetch(path,{method,cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw new Error(d.error||'요청을 처리하지 못했습니다.');return d;}
 export default function ProjectiveTests({onDirty}:{onDirty:(dirty:boolean)=>void}){
  const [available,setAvailable]=useState<string[]>([]);const [clients,setClients]=useState<Client[]>([]);const [clientId,setClientId]=useState('');const [order,setOrder]=useState<string[]>([]);const [sessions,setSessions]=useState<TatRow[]>([]);const [session,setSession]=useState<TatRow|null>(null);const [testType,setTestType]=useState<'tat'|'rorschach'|null>(null);const [code,setCode]=useState('');const [recordsDirty,setRecordsDirty]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [drag,setDrag]=useState<number|null>(null);
  useEffect(()=>{Promise.all([api('/api/admin/clients'),api('/api/admin/tat'),api('/api/admin/tat-assets')]).then(([c,s,assets])=>{setClients(c);setSessions(s);setAvailable(assets);const q=new URLSearchParams(location.search);setClientId(q.get('client')||'');if(q.get('type')==='rorschach')setTestType('rorschach');if(q.get('type')==='tat'){setTestType('tat');if(q.get('record')){const selected=s.find((r:TatRow)=>r.id===q.get('record'));if(selected)setSession(selected);}}}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);

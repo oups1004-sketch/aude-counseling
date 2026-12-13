@@ -1,3 +1,4 @@
+import { officeFetch } from "./officeData";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -33,20 +34,17 @@ export default function OfficeHome({ entries }: { entries: Entry[] }) {
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/admin/operations", {
-      cache: "no-store",
-      signal: controller.signal,
-    })
+    let active = true;
+    officeFetch("/api/admin/operations")
       .then((response) => {
         if (!response.ok) throw Error();
         return response.json();
       })
-      .then(setData)
+      .then(result => { if (active) setData(result); })
       .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
+        if (active) setFailed(true);
       });
-    return () => controller.abort();
+    return () => { active = false; };
   }, []);
   const month = date.slice(0, 7);
   const [year, m] = month.split("-").map(Number);
@@ -67,6 +65,7 @@ export default function OfficeHome({ entries }: { entries: Entry[] }) {
       value.toLowerCase().includes(search.trim().toLowerCase()),
     ),
   );
+  const next = selected.find(({data}) => data.status === "예약" && Date.parse(data.startAt!) >= Date.now());
   const metrics = [
     {
       title: "오늘 일정",
@@ -136,6 +135,8 @@ export default function OfficeHome({ entries }: { entries: Entry[] }) {
             selected.map(({ id, data: a }) => (
               <Link
                 className="officeRow"
+                data-next={next?.id === id}
+                data-kind={a.kind}
                 key={id}
                 href={"/admin/calendar?appointment=" + encodeURIComponent(id)}
               >
