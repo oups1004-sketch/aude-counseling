@@ -1,3 +1,4 @@
+import { currentMember } from "./account/actions";
 import { admin } from "./lib/tat";
 import type { Metadata } from "next";
 import SiteHeader from "./SiteHeader";
@@ -20,7 +21,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="ko">
       <body>
-        <SiteHeader showSignup={await admin()} />
+        <SiteHeader showSignup={await admin()} signedIn={Boolean(await currentMember().catch(() => null))} />
         {children}
       </body>
     </html>

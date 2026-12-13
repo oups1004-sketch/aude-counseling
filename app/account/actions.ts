@@ -14,7 +14,7 @@ export async function currentMember() {
   if (!(await admin())) return null;
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
-  const response = await supabaseAdminRequest(base + "?preview=is.true&select=name,phone&session_hash=eq." +
+  const response = await supabaseAdminRequest(base + "?preview=is.true&select=id,name,phone&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 }
@@ -60,6 +60,6 @@ export async function submitAccount(form: FormData) {
     failure = error instanceof Error && error.message.includes("23505") ? "duplicate" : "storage";
   }
   if (failure) redirect(back + failure);
-  jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:3600});
+  jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
   redirect("/account");
 }

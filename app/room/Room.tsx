@@ -53,9 +53,11 @@ export async function roomRequest(
 }
 
 export default function Room({
+  memberId,
   clientId,
   onDirty,
 }: {
+  memberId?: string;
   clientId?: string;
   onDirty?: (dirty: boolean) => void;
 }) {
@@ -70,6 +72,8 @@ export default function Room({
   const thread = useRef("");
   const sequence = useRef(0);
   const feed = useRef<HTMLDivElement>(null);
+  const request = useCallback((action:string, target?:string, fields:object={}) =>
+    roomRequest(action,target,memberId ? {...fields,preview:true,memberId} : fields),[memberId]);
   const staff = !!clientId;
   const mine = staff ? "office" : "client";
   const anchor = useRef<number | null>(null);
@@ -81,7 +85,7 @@ export default function Room({
     const version = ++sequence.current;
     const { id, sent_at } = data.messages[0];
     try {
-      const page: RoomData = await roomRequest("read", clientId, {
+      const page: RoomData = await request("read", clientId, {
         before: { id, sent_at },
       });
       if (sequence.current !== version || page.key !== data.key) return;
@@ -107,7 +111,7 @@ export default function Room({
     if (paging.current) return;
     const version = ++sequence.current;
     try {
-      const value: RoomData = await roomRequest("read", clientId);
+      const value: RoomData = await request("read", clientId);
       if (version !== sequence.current) return;
       if (thread.current && thread.current !== value.key) {
         setDraft("");
@@ -142,7 +146,7 @@ export default function Room({
       }
       setError("상담실을 불러오지 못했습니다. 다시 접속해 주세요.");
     }
-  }, [clientId]);
+  }, [clientId,request]);
   useEffect(() => {
     void read();
     return () => {
@@ -188,7 +192,7 @@ export default function Room({
     setError("");
     sequence.current++;
     try {
-      const result = await roomRequest(action, clientId, fields);
+      const result = await request(action, clientId, fields);
       if (action === "exit") {
         window.location.replace("/room");
         return;
@@ -227,15 +231,15 @@ export default function Room({
       <div className="roomHeading">
         <h2>
           <MessagesSquare size={21} />
-          {staff ? "내담자 상담실" : "나의 상담실"}
+          {memberId ? "1:1 대화" : staff ? "내담자 상담실" : "나의 상담실"}
         </h2>
-        {!staff && data && (
+        {!memberId && !staff && data && (
           <button disabled={busy} onClick={() => perform("exit")}>
             로그아웃
           </button>
         )}
       </div>
-      {login && !staff ? (
+      {login && memberId ? <p>다시 로그인해 주세요.</p> : login && !staff ? (
         <RoomLogin setup={false} busy={busy} perform={perform} />
       ) : !data && !error ? (
         <p>상담실 확인 중…</p>
@@ -243,7 +247,7 @@ export default function Room({
       {data && !staff && !data.configured && (
         <RoomLogin setup busy={busy} perform={perform} />
       )}
-      {data && staff && (
+      {data && staff && !memberId && (
         <>
           <p>
             {data.configured
@@ -311,7 +315,7 @@ export default function Room({
           )}
         </>
       )}
-      {data && !staff && (
+      {data && !staff && !memberId && (
         <>
           <h3>
             <CalendarDays size={18} />

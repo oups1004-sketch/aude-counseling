@@ -133,7 +133,10 @@ export default function Home() {
     };
   }, [testModalOpen, counselingModalOpen, capacityModalOpen, privacyModalOpen]);
 
+  const [preview,setPreview] = useState(false);
+  useEffect(() => { setPreview(!!document.querySelector(".signupPreviewLink")); }, []);
   function openCounselingForm() {
+    if (preview) return window.location.assign("/account");
     if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
     setApplicationType("choice");
     setCounselingStatus("idle");
@@ -364,7 +367,7 @@ export default function Home() {
 
         <div className="counselingCta">
           <div className="counselingCtaInner">
-            <p><strong>신청 후 카카오톡으로 일정을 조율합니다.</strong><span>결제는 일정을 정한 뒤에 진행합니다.</span></p>
+            {preview ? <p><strong>회원가입 → 신청 → 일정 조율 → 상담</strong></p> : <p><strong>신청 후 일정을 조율합니다.</strong><span>결제는 일정을 정한 뒤에 진행합니다.</span></p>}
             <button className={`counselingApplyButton${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounselingForm}>{counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"} <ArrowIcon /></button>
           </div>
         </div>
@@ -647,7 +650,7 @@ export default function Home() {
 
       <section id="support" className="audeSupport">
         <h2>자주 묻는 질문</h2>
-        <details><summary>신청하면 바로 예약되나요?</summary><p>신청 후 안내되는 카카오톡 오픈채팅에 이름을 남겨 주세요. 일정과 비용을 함께 확인한 뒤 예약이 확정됩니다.</p></details>
+        <details><summary>신청하면 바로 예약되나요?</summary><p>일정과 비용을 함께 확인한 뒤 예약이 확정됩니다.</p></details>
         <details><summary>대학생 할인은 어떻게 받나요?</summary><p>상담 시작 전 유효한 재학증명서를 확인하면 개인상담 60분에 7만 원이 적용됩니다.</p></details>
         <details><summary>사연을 보내면 개인상담도 신청되나요?</summary><p>사연은 익명 콘텐츠 접수용입니다. 개인상담을 원하시면 <a href="#counseling">상담 안내</a>에서 신청해 주세요.</p></details>
         <a href={`mailto:${contactEmail}`}>이메일로 문의하기 ↗</a>

@@ -1,3 +1,4 @@
+import { currentMember } from "../../account/actions";
 import { encodePassword, passwordMatches } from "../../lib/room-login";
 import { randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
@@ -183,6 +184,15 @@ export async function POST(request: Request) {
         ),
       );
     }
+    if (input.preview) {
+      if (!(await admin()) || !["read","send","seen"].includes(action)) return denied();
+      const member = await currentMember();
+      const id = staff ? input.clientId : member?.id;
+      if (!validId(id || "") || (!staff && input.memberId !== id)) return denied();
+      const [allowed] = await rows("member_preview_items?select=id&kind=eq.request&limit=1&client_id=eq." + id);
+      if (!allowed) return denied();
+      return await conversation(input, id, staff, true, true);
+    }
     const token = (await cookies()).get(cookieName)?.value;
     const session = "session_hash=eq." + digest(token || "");
     if (!staff && action === "exit") {
@@ -237,10 +247,23 @@ export async function POST(request: Request) {
       });
       return reply({ ok: true });
     }
-    const thread = "client_id=eq." + id;
     const active =
       room && (room.login_id || Date.parse(room.expires_at) > Date.now());
-    const key = digest("room:" + id);
+    return await conversation(input, id, staff, !!active, false, room);
+  } catch {
+    return reply(
+      { error: "상담실에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." },
+      503,
+    );
+  }
+}
+
+async function conversation(input: Record<string, any>, id:string, staff:boolean, active:boolean, preview:boolean,
+  room?: {login_id?:string; invitation?:string; expires_at?:string}) {
+    const {action} = input;
+    const table = preview ? "member_preview_items" : "office_messages";
+    const thread = "client_id=eq." + id + (preview ? "&kind=eq.chat" : "");
+    const key = digest((preview ? "preview:" : "room:") + id);
     if (action === "read") {
       let cursor = "";
       if (input.before) {
@@ -265,20 +288,20 @@ export async function POST(request: Request) {
       }
       const [messages, schedule] = await Promise.all([
         rows(
-          "office_messages?" +
+          table + "?" +
             thread +
             "&select=id,sent_at,sender,body,seen&order=sent_at.desc,id.desc&limit=101" +
             cursor,
         ),
-        staff || cursor ? [] : appointments(id),
+        preview || staff || cursor ? [] : appointments(id),
       ]);
       return reply({
         messages: messages.slice(0, 100).reverse(),
         hasMore: messages.length > 100,
-        configured: !!room?.login_id,
+        configured: preview || !!room?.login_id,
         schedule,
         key,
-        state: !active ? "closed" : room.invitation ? "pending" : "open",
+        state: !active ? "closed" : room?.invitation ? "pending" : "open",
         expires: room?.expires_at,
       });
     }
@@ -291,7 +314,7 @@ export async function POST(request: Request) {
       input.ids.every((i: unknown) => typeof i === "string" && validId(i))
     ) {
       await rows(
-        "office_messages?" +
+        table + "?" +
           thread +
           "&sender=eq.client&id=in.(" +
           input.ids.join(",") +
@@ -319,16 +342,10 @@ export async function POST(request: Request) {
       body: input.body.trim(),
     };
     await rows(
-      "office_messages?on_conflict=id",
+      table + "?on_conflict=id",
       "POST",
       message,
       "resolution=ignore-duplicates,return=representation",
     );
     return reply({ ok: true });
-  } catch {
-    return reply(
-      { error: "상담실에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." },
-      503,
-    );
-  }
 }

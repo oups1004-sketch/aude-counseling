@@ -6,3 +6,11 @@ main.memberPreview {max-width:460px;margin:5vh auto;padding:32px 24px;color:#373
 .memberPreview button {padding:16px;border:0;background:#364b42;color:white;border-radius:12px;font:inherit;cursor:pointer}
 .memberPreview a {display:inline-block;margin-right:20px;text-decoration:underline;text-underline-offset:5px}
 .memberPreview [role=alert] {color:#923c23}
+main.memberPreview.hasDesk {max-width:780px;margin:24px auto;padding:24px 18px}
+.memberDesk {display:grid;gap:18px;min-width:0;overflow-wrap:anywhere}
+.memberDesk > section,.memberDesk > details {background:#fffefa;padding:22px;border:1px solid #dfddd5;border-radius:18px;min-width:0}
+.memberDesk summary {cursor:pointer;font-size:17px;font-weight:600;padding:8px 0}
+.memberDesk h2 {font-size:21px;margin-bottom:14px}
+.memberDesk select,.memberDesk textarea {display:block;width:100%;max-width:100%;font:inherit;border:1px solid #dad6cb;border-radius:10px;background:white;padding:12px;margin-top:7px}
+.memberDesk form,.memberDesk label,.memberDesk input {min-width:0;max-width:100%;box-sizing:border-box}
+.memberDesk [role=status]{background:#e1eee7;padding:12px;border-radius:12px}

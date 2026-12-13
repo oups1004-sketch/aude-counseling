@@ -12,7 +12,7 @@ const sections = [
   ["support", "고객지원"],
 ] as const;
 
-export default function SiteHeader({ showSignup }: { showSignup: boolean }) {
+export default function SiteHeader({ showSignup, signedIn }: { showSignup: boolean; signedIn:boolean }) {
   const pathname = usePathname();
   const isAdmin = pathname === "/room" || pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/test-room";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -51,6 +51,7 @@ export default function SiteHeader({ showSignup }: { showSignup: boolean }) {
 
   const openCounseling = () => {
     setMenuOpen(false);
+    if (showSignup) return window.location.assign("/account");
     if (pathname !== "/") { window.location.assign("/#counseling"); return; }
     if (!counselingOpen && !assessmentOpen) {
       window.dispatchEvent(new Event("aude-counseling-closed"));
@@ -67,7 +68,7 @@ export default function SiteHeader({ showSignup }: { showSignup: boolean }) {
         <img src="/aude-header-logo.webp" alt="AUDE" />
       </a>
 
-      {showSignup && <a className="signupPreviewLink" href="/account?mode=signup">회원가입 미리보기</a>}
+      {showSignup && <a className="signupPreviewLink" href="/account">{signedIn ? "내 상담실" : "로그인 · 회원가입"}</a>}
       <button
         className="siteMenuButton"
         type="button"
