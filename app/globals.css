@@ -570,7 +570,6 @@ footer { background:#111210; color:rgba(244,240,231,.65); padding:65px 4vw; disp
 #about .aboutLinks{display:flex;gap:26px;margin-top:30px;flex-wrap:wrap}
 #about .aboutLinks a{font-size:15px;color:#82502e;font-weight:600;padding:6px 0;border-bottom:1px solid #a3775277}
 #about .aboutLinks a:hover{border-color:currentColor}
-#counselor .readingLicense{display:block;font-size:14px;color:#795b44;margin-top:3px}
 @media(max-width:900px){
  #about.intro{display:flex;flex-direction:column;gap:26px;align-items:stretch}
  #about .introBody{display:contents}

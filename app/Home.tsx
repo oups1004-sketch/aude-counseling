@@ -352,11 +352,11 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
         </div>
         <div className="introBody">
           <p className="sectionNumber">01 / ABOUT AUDE</p>
-          <h2 id="aboutTitle">내 마음을 알고,<br />스스로 선택할 용기.</h2>
-          <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’</em>는 뜻입니다.</p>
-          <p>아우데는 관계와 감정, 진로에 관한 고민을 나누는 온라인 심리상담 공간입니다.</p>
-          <p>거절하고 싶었는데 또 “괜찮아요”라고 답한 날이 있나요? 개인상담에서는 그때 어떤 마음이었는지, 다음에는 어떻게 말하고 싶은지 함께 살펴봅니다.</p>
-          <p>심리검사로 내 성향을 알아보고, 저널에서 일상의 고민을 다룬 글과 영상을 만나보세요.</p>
+          <h2 id="aboutTitle">새로운 선택, 그리고 용기.</h2>
+          <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’는 뜻입니다.</em></p>
+          <p>아우데는 심리학을 바탕으로 사람과 마음, 그리고 삶을 탐구하는 공간입니다.</p>
+          <p>전문적인 심리상담과 심리검사부터 마음과 삶에 관한 다양한 콘텐츠까지, 심리학이 우리의 일상 속에서 의미 있게 쓰일 수 있는 방법을 고민합니다.</p>
+          <p>우리는 자신을 이해하는 일이 새로운 선택의 시작이 될 수 있다고 믿습니다. 그리고 그 선택에 아우데가 작은 용기를 더할 수 있기를 바랍니다.</p>
           <div className="aboutLinks"><a href="#counseling">상담과 심리검사 ↗</a><a href="#journal">저널 읽기 ↗</a></div>
         </div>
       </section>
@@ -403,18 +403,17 @@ export default function Home({journal,graduated}:{journal:React.ReactNode;gradua
       </section>
 
       <section className="counselor section" id="counselor">
-        <div className="counselorArt"><img src="/aude-conversation-sketch.webp" alt="작은 테이블을 사이에 두고 마주 놓인 두 의자의 연필 그림" width="1024" height="1536" loading="lazy" /></div>
-        <div className="profile">
+        <div className="bioTitle">
           <p className="sectionNumber">03 / COUNSELOR</p>
           <h2>상담자 소개</h2>
-          <p className="profileLead">“어떤 마음으로 그 시간을 지나오셨는지,<br />먼저 듣고 싶습니다.”</p>
-          <dl>
-            <div><dt>학력</dt><dd>한국교원대학교 교육학사<br />한국교원대학교 대학원 상담심리전공 {graduated?"석사 졸업":"석사과정"}</dd></div>
-            <div><dt>경력</dt><dd><b>現</b> 대학상담센터 상담자<br /><b>前</b> 고등학교 진로·진학상담부장</dd></div>
-            <div><dt>자격</dt><dd>전문상담교사 1급<br />상담심리사 2급 (한국상담심리학회)<br />청소년상담사 2급 (여성가족부)<br />독서심리상담사 1급 (한국산업인력진흥원)<a className="readingLicense" href="https://www.ep.co.kr/license/license_81.asp" target="_blank" rel="noopener noreferrer">등록민간자격 2020-003924 ↗</a></dd></div>
-            <div><dt>상담 관점</dt><dd>아들러 심리학 · 내러티브 상담</dd></div>
-          </dl>
         </div>
+        <img className="bioPhoto" src="/aude-conversation.webp" width="1122" height="1402" loading="lazy" alt="햇살 아래 작은 테이블을 사이에 두고 놓인 두 의자" />
+        <dl className="bioFacts">
+            <div><dt>학력</dt><dd>한국교원대학교 교육학사<br />한국교원대학교 일반대학원 상담심리전공 <span>{graduated?"석사 졸업":"석사 졸업 예정"}</span></dd></div>
+            <div><dt>경력</dt><dd><b>現</b> 대학상담센터 상담자<br /><b>前</b> 고등학교 진로·진학상담부장</dd></div>
+            <div><dt>자격</dt><dd>전문상담교사 1급<br />상담심리사 2급 (한국상담심리학회)<br />청소년상담사 2급 (여성가족부)<br />독서심리상담사 1급 (한국산업인력진흥원)</dd></div>
+            <div><dt>상담 관점</dt><dd>아들러 심리학 · 내러티브 상담</dd></div>
+        </dl>
       </section>
 
       {journal}
