@@ -16,7 +16,7 @@
 .bioFacts dd span{white-space:nowrap}
 @media(max-width:900px){
  #counselor.section{grid-template-columns:1fr;grid-template-areas:"title" "photo" "facts";gap:26px}
- .bioPhoto{aspect-ratio:1.75;object-position:50% 69%}
+ .bioPhoto{aspect-ratio:5 / 4;object-position:50% 86%}
  .bioFacts>div{grid-template-columns:66px 1fr;gap:8px;padding:16px 0}
  .bioFacts dt{font-size:14px}
  .bioTitle .sectionNumber{margin-bottom:14px}
