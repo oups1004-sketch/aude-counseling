@@ -1,24 +1,24 @@
 import {Privacy} from "../Privacy";
 import Desk from "./Desk";
 import PhoneField from "./PhoneField";
-import {smsReady} from "./phone";
+import {smsReady,channels} from "./phone";
 import { admin } from "../lib/tat";
 import { currentMember, submitAccount } from "./actions";
 import "./account.css";
 
 const errors: Record<string,string> = {
-  missing:"이 번호로 가입한 계정이 없습니다.",
-  code:"인증번호를 확인할 수 없습니다. 새 번호를 받아 주세요.",
+  missing:"이 연락처로 가입한 계정이 없습니다.",
+  code:"인증번호를 확인할 수 없습니다. 새 인증번호를 받아 주세요.",
   birth:"생년월일을 확인해 주세요. 만 14세부터 가입할 수 있습니다.",
-  input:"휴대전화 번호와 비밀번호 확인란을 다시 확인해 주세요.",
-  duplicate:"이미 가입한 번호예요. 로그인해 주세요.",
-  login:"전화번호와 비밀번호를 확인해 주세요.",
+  input:"연락처와 비밀번호 확인란을 다시 확인해 주세요.",
+  duplicate:"이미 가입한 연락처예요. 로그인해 주세요.",
+  login:"연락처와 비밀번호를 확인해 주세요.",
   storage:"회원 저장소 연결을 확인해 주세요.",
 };
 
-export default async function Account({searchParams}:{searchParams:Promise<{changed?:string;apply?:string;mode?:string;error?:string;saved?:string}>}) {
+export default async function Account({searchParams}:{searchParams:Promise<{via?:string;changed?:string;apply?:string;mode?:string;error?:string;saved?:string}>}) {
   const preview=await admin();
-  const {mode,error,saved,apply,changed} = await searchParams;
+  const {mode,error,saved,apply,changed,via} = await searchParams;
   const intent=apply==="assessment"||apply==="counseling"?apply:"";
   const signup = mode === "signup";
   const reset = mode === "reset";
@@ -32,7 +32,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{chan
       <form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
     </> : <>
       {changed==="1" && !signup && !reset && <p role="status">비밀번호가 변경됐습니다. 새 비밀번호로 로그인해 주세요.</p>}
-      {reset && <p>가입한 휴대전화 번호로 인증한 뒤 새 비밀번호를 입력해 주세요.</p>}
+      {reset && <p>가입할 때 인증한 연락처로 인증한 뒤 새 비밀번호를 입력해 주세요.</p>}
 
       <form action={submitAccount}>
         <input type="hidden" name="apply" value={intent}/>
@@ -47,7 +47,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{chan
             {["여성","남성","기타"].map(g=><label key={g}><input type="radio" name="gender" value={g} required/><span>{g}</span></label>)}
           </div></fieldset>
         </>}
-        <PhoneField login={!reset&&!signup} reset={reset} enabled={smsReady && (!preview||reset)}/>
+        <PhoneField login={!reset&&!signup} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} preview={preview}/>
         <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="12자 이상"/></label>
         {(signup||reset) && <>
           <label>비밀번호 확인<input name="confirm" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label>
@@ -61,8 +61,9 @@ export default async function Account({searchParams}:{searchParams:Promise<{chan
       <nav className="authLinks">
         {(!signup && !reset)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
       </nav>
-      {(!preview||reset) && !smsReady && <section className="signupNotice">{!signup && !reset && <p>문자 인증 준비 중입니다.</p>}<a href={"/?guest=1"+suffix+"#counseling"}>비회원 신청하기 →</a></section>}
+      {(!preview||reset) && !smsReady && <section className="signupNotice">{!signup && !reset && <p>연락처 인증 준비 중입니다.</p>}<a href={"/?guest=1"+suffix+"#counseling"}>비회원 신청하기 →</a></section>}
     </>}
     {preview && <a href="/admin/members">관리자 · 회원 명단 ↗</a>}
   </main>;
 }
+

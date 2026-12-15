@@ -1,5 +1,6 @@
 "use server";
 
+import {contactValue,type Channel} from "./contact";
 import {smsReady,sendCode,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,8 +10,8 @@ import { encodePassword, passwordMatches } from "../lib/room-login";
 import { supabaseAdminRequest } from "../lib/supabase";
 
 const base = "/rest/v1/aude_members";
-export async function requestCode(phone:string,reset=false) {
-  return sendCode(phone,reset===true);
+export async function requestCode(channel:Channel,value:string,reset=false) {
+  return sendCode(channel,value,reset===true).catch(()=>"");
 }
 
 
@@ -20,7 +21,7 @@ export async function currentMember() {
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
-  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&select=id,name,phone,birth_date&session_hash=eq." +
+  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&select=id,name,phone,email,phone_verified_at,birth_date&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 }
@@ -39,7 +40,13 @@ export async function submitAccount(form: FormData) {
     jar.delete(cookie);
     redirect("/account");
   }
-  const phone = String(form.get("phone") ?? "").replace(/[- ]/g,"");
+  const channel=String(form.get("channel")??"") as Channel;
+  const column=channel==="email"?"email":"phone";
+  const contact=contactValue(channel,form.get(column));
+  const phone=contactValue("kakao",form.get("phone"));
+  // A number entered for contact only must never be used for login or recovery.
+  const target=base+"?preview=is."+preview+"&"+column+"=eq."+encodeURIComponent(contact)
+    +(column==="phone"?"&email=is.null"+(preview?"":"&phone_verified_at=not.is.null"):"");
   const password = String(form.get("password") ?? "");
   const name = String(form.get("name") ?? "").trim();
   const birth=["year","month","day"].map(key=>String(form.get(key)??"").padStart(2,"0")).join("-");
@@ -48,23 +55,23 @@ export async function submitAccount(form: FormData) {
   const signup = action === "signup";
   const apply=form.get("apply");
   const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
-  const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&"+(intent?intent+"&":"")+"error=";
+  const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(intent?intent+"&":"")+"error=";
   if (signup && !validBirth(birth)) redirect(back+"birth");
-  if (!/^010\d{8}$/.test(phone) || password.length < 12 || password.length > 128 ||
+  if (!contact || (signup && !phone) || (!signup && !reset && action!=="login") || password.length < 12 || password.length > 128 ||
       (reset && (!smsReady || password!==form.get("confirm"))) ||
       (signup && (!["남성","여성","기타"].includes(gender) || !name || name.length > 40 || !form.has("age") || !form.has("privacy") || password !== form.get("confirm"))))
     redirect(back + "input");
 
-  if ((reset || (signup && !preview)) && !await verifyCode(String(form.get("ticket")),phone,String(form.get("code")),reset).catch(()=>false))
+  if ((reset || (signup && !preview)) && !await verifyCode(channel,String(form.get("ticket")),contact,String(form.get("code")),reset).catch(()=>false))
     redirect(back+"code");
   if(reset){
     const body={password_digest:await encodePassword(password),session_hash:null,session_until:null};
-    const result=await supabaseAdminRequest(base+"?preview=is."+preview+"&phone=eq."+phone+"&select=id",{
+    const result=await supabaseAdminRequest(target+"&select=id",{
       method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(body)
     }).catch(()=>null);
     if(!result) redirect(back+"storage");
     if(!(await result.json()).length) redirect(back+"missing");
-    redirect("/account?mode=login&changed=1&"+intent);
+    redirect("/account?mode=login&changed=1&via="+column+"&"+intent);
   }
   const token = randomBytes(32).toString("hex");
   const session = {session_hash:digest(token), session_until:new Date(Date.now()+3600000).toISOString()};
@@ -72,11 +79,13 @@ export async function submitAccount(form: FormData) {
   try {
     if (signup) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
-        name, phone, preview, gender, privacy_version:"aude-2026-12-v1", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
+        name, phone, email:column==="email"?contact:null,
+        phone_verified_at:!preview && column==="phone"?new Date().toISOString():null,
+        preview, gender, privacy_version:"aude-contact-v2", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
     } else {
-      const target = base + "?preview=is."+preview+"&phone=eq." + phone;
+
       const [member] = await (await supabaseAdminRequest(target + "&select=password_digest")).json();
       if (await passwordMatches(password,member?.password_digest))
         await supabaseAdminRequest(target,{method:"PATCH",body:JSON.stringify(session)});
@@ -89,3 +98,4 @@ export async function submitAccount(form: FormData) {
   jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
   redirect(intent?"/account?"+intent:"/account");
 }
+

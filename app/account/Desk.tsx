@@ -1,3 +1,4 @@
+import {maskedContact} from "./contact";
 import {Privacy,Sensitive} from "../Privacy";
 import { randomUUID } from "node:crypto";
 import { supabaseAdminRequest } from "../lib/supabase";
@@ -9,7 +10,7 @@ import "./account.css";
 type Entry={purge_at?:string;seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
 export default async function Desk({intent,member,office=false,error,saved}:{
-  intent?:string;member:{id:string;name:string;phone:string;birth_date?:string};office?:boolean;error?:string;saved?:string
+  intent?:string;member:{id:string;name:string;phone:string;email?:string|null;birth_date?:string};office?:boolean;error?:string;saved?:string
 }) {
   const id=member.id;
   const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
@@ -24,7 +25,7 @@ export default async function Desk({intent,member,office=false,error,saved}:{
   const pending = rows.filter(row=>row.sender==="client" && !row.seen).map(row=>row.id);
   const action=()=>save.bind(null,id,office,randomUUID());
   return <div className="memberDesk">
-    <div className="deskIdentity"><strong>{member.name} 님</strong><span>010-****-{member.phone.slice(-4)}</span></div>
+    <div className="deskIdentity"><strong>{member.name} 님</strong><span>{maskedContact(member)}</span></div>
     {requests.length>0 && <nav aria-label="상담실 바로가기">
       <a href="#conversation">1:1 대화</a><a href="#requests">신청 내역</a>
       <a href="#documents">서류함</a>{office && <a href="#booking">예약 등록</a>}
@@ -81,3 +82,4 @@ export default async function Desk({intent,member,office=false,error,saved}:{
     </>}
   </div>;
 }
+

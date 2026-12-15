@@ -1,3 +1,4 @@
+import {maskedContact} from "../../account/contact";
 import { ArrowUpRight, ChevronRight, Contact, Search, SearchX, RotateCw, UserRoundPlus } from "lucide-react";
 import styles from "./directory.module.css";
 import Desk from "../../account/Desk";
@@ -5,7 +6,7 @@ import { redirect } from "next/navigation";
 import { admin } from "../../lib/tat";
 import { supabaseAdminRequest } from "../../lib/supabase";
 
-type Member = {gender?:string;case_no:string; id:string; name:string; phone:string; created_at:string; preview:boolean};
+type Member = {gender?:string;case_no:string; id:string; name:string; phone:string;phone_verified_at?:string|null;email?:string|null; created_at:string; preview:boolean};
 export default async function Members({searchParams}:{searchParams:Promise<{q?:string;member?:string;error?:string;saved?:string}>}) {
   const query=await searchParams;
   const term = typeof query.q === "string" ? query.q.trim().toUpperCase() : "";
@@ -14,7 +15,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
   let members:Member[] | null = null;
   try {
     const filter=query.member && /^[a-f0-9-]{36}$/.test(query.member)?"&id=eq."+query.member:term?"&case_no=eq."+encodeURIComponent(term):"";
-    const response = await supabaseAdminRequest("/rest/v1/aude_members?select=id,name,phone,created_at,preview,case_no,gender&order=created_at.desc&limit=100"+filter);
+    const response = await supabaseAdminRequest("/rest/v1/aude_members?select=id,name,phone,email,phone_verified_at,created_at,preview,case_no,gender&order=created_at.desc&limit=100"+filter);
     const alerts = await supabaseAdminRequest("/rest/v1/member_preview_items?select=client_id&sender=eq.client&seen=is.false&order=sent_at.desc");
     for (const row of await alerts.json()) {
       unread.set(row.client_id, (unread.get(row.client_id) ?? 0) + 1);
@@ -62,7 +63,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
       </div> : members.map(member => <a className={styles.row} key={member.id} href={"/admin/members?member="+member.id}>
         <strong><i aria-hidden="true">{member.name.slice(0,1)}</i>{member.name}</strong>
         <span>{member.case_no}</span>
-        <span>010-****-{member.phone.slice(-4)}</span>
+        <span>{maskedContact(member)}{member.email && !member.phone_verified_at && " · 번호 미인증"}</span>
         <time dateTime={member.created_at}>{new Date(member.created_at).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"})}</time>
         <span>{unread.has(member.id) ? <b>새 소식 {unread.get(member.id)}</b> : "상담실"} <ChevronRight size={16}/></span>
       </a>)}
@@ -70,3 +71,4 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
     {members && members.length > 0 && <p className={styles.note}>{!term && members.length === 100 && "최근 가입 100명 · "}새 소식이 있는 회원부터 표시합니다.</p>}
   </main>;
 }
+

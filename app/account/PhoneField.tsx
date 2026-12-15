@@ -1,41 +1,82 @@
 "use client";
 import {useState} from "react";
 import {requestCode} from "./actions";
-import {formatPhoneInput,phoneDigits} from "./phone-format";
+import {formatPhoneInput} from "./phone-format";
+import {contactValue,type Channel} from "./contact";
 
-export default function PhoneField({enabled,reset=false,login=false}:{enabled:boolean;reset?:boolean;login?:boolean}) {
-  const [phone,setPhone]=useState("");
+type Props={channels:Record<Channel,boolean>;reset:boolean;login:boolean;preview:boolean;emailFirst:boolean};
+export default function PhoneField({channels,reset,login,preview,emailFirst}:Props) {
+  const phone:Channel=channels.sms&&!channels.kakao?"sms":"kakao";
+  const [channel,setChannel]=useState<Channel>((emailFirst || (!channels[phone] && channels.email))?"email":phone);
+  const [number,setNumber]=useState("");
+  const [address,setAddress]=useState("");
   const [ticket,setTicket]=useState("");
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState("");
+  const email=channel==="email";
+  const value=email?address:number;
+  const verify=!login && (!preview || reset);
+  const enabled=channels[channel];
+  const label=email?"이메일":"휴대전화 번호";
+  const options:Channel[]=[phone,"email"];
+  function clear(){setTicket("");setNote("");}
   async function send(){
     setBusy(true);
-    const id=await requestCode(phone,reset).catch(()=>"");
+    const id=await requestCode(channel,value,reset).catch(()=>"");
     setBusy(false);
     if(id) setTicket(id);
-    setNote(id?"3분 안에 인증번호를 입력해 주세요.":"발송하지 못했습니다. 번호를 확인하고 1분 뒤 다시 시도해 주세요.");
+    setNote(id?"발송을 요청했어요. 3분 안에 인증번호를 입력해 주세요.":"발송하지 못했어요. 연락처를 확인하고 1분 뒤 다시 시도해 주세요.");
   }
-  const field=<input id="authPhone" name="phone" type="tel" inputMode="tel" autoComplete={login?"username":"tel-national"} readOnly={busy}
-    onKeyDown={e=>{
-      const el=e.currentTarget;
-      const i=el.selectionStart??0;
-      if(i!==el.selectionEnd)return;
-      if(e.key==="Backspace"&&el.value[i-1]==="-")el.setSelectionRange(i-1,i-1);
-      if(e.key==="Delete"&&el.value[i]==="-")el.setSelectionRange(i+1,i+1);
-    }}
-    onChange={e=>{
-      formatPhoneInput(e.currentTarget);
-      const next=phoneDigits(e.currentTarget.value);
-      if(phone!==next){setPhone(next);setTicket("");setNote("");}
-    }} placeholder="010-1234-5678" required pattern="010-?[0-9]{4}-?[0-9]{4}"/>;
-  if(login)return <label>휴대전화 번호{field}</label>;
   return <>
-    <div className="phoneBlock"><label htmlFor="authPhone">휴대전화 번호</label>
-    <div className="phoneRow">{field}
-    <button type="button" onClick={send} disabled={!enabled||busy||!/^010\d{8}$/.test(phone)}>{busy?"발송 중…":ticket?"다시 받기":"인증번호 받기"}</button></div>
-    <input type="hidden" name="ticket" value={ticket}/>
-    {note && <p role="status">{note}</p>}
-    {!enabled && <small>문자 인증 준비 중</small>}</div>
-    <label>인증번호<input key={ticket} name="code" disabled={!ticket} required inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" maxLength={6} placeholder="숫자 6자리"/></label>
+    <fieldset disabled={busy} className="authChannels">
+      <legend>{login?"로그인 방식":"인증 방법"}</legend>
+      <div className="genderFields">{options.map(option=>
+        <label key={option}>
+          <input type="radio" name="channel" value={option} checked={channel===option}
+            disabled={verify&&!channels[option] && (channels.email||channels[phone])}
+            onChange={()=>{setChannel(option);clear();}}/>
+          <span>{option==="email"?"이메일":login?"휴대전화":option==="sms"?"문자":"카카오 알림톡"}
+          {verify&&!channels[option]?" · 준비 중":""}</span>
+        </label>
+      )}</div>
+    </fieldset>
+    {email&&!login&&!reset&&<div className="phoneBlock">
+      <label htmlFor="contactPhone">휴대전화 번호 (필수)</label>
+      <input id="contactPhone" name="phone" type="tel" autoComplete="tel-national" required
+        pattern="010-?[0-9]{4}-?[0-9]{4}" placeholder="010-1234-5678" maxLength={13}
+        value={number} onChange={e=>{formatPhoneInput(e.currentTarget);setNumber(e.currentTarget.value);}}/>
+      <small>상담 연락을 위해 필요해요. 로그인과 비밀번호 찾기에는 인증한 이메일을 사용해요.</small>
+    </div>}
+    <div className="phoneBlock">
+      <label htmlFor="authContact">{label}</label>
+      <div className="phoneRow">
+        <input key={channel} id="authContact" name={email?"email":"phone"} type={email?"email":"tel"}
+          autoComplete={login?"username":email?"email":"tel-national"} required maxLength={email?254:13}
+          value={value} readOnly={busy} placeholder={email?"name@example.com":"010-1234-5678"}
+          pattern={email?undefined:"010-?[0-9]{4}-?[0-9]{4}"}
+          onKeyDown={e=>{
+            if(email)return;
+            const el=e.currentTarget,i=el.selectionStart??0;
+            if(i!==el.selectionEnd)return;
+            if(e.key==="Backspace"&&el.value[i-1]==="-")el.setSelectionRange(i-1,i-1);
+            if(e.key==="Delete"&&el.value[i]==="-")el.setSelectionRange(i+1,i+1);
+          }}
+          onChange={e=>{
+            if(!email) formatPhoneInput(e.currentTarget);
+            if(email)setAddress(e.currentTarget.value);else setNumber(e.currentTarget.value);clear();
+          }}/>
+        {verify&&<button type="button" onClick={send} disabled={!enabled||busy||!contactValue(channel,value)}>
+          {busy?"발송 중…":ticket?"다시 받기":"인증번호 받기"}</button>}
+      </div>
+      {verify&&enabled&&<small>{email?"메일이 오지 않으면 스팸함도 확인해 주세요.":channel==="kakao"?"카카오톡에 등록된 번호로 알림톡을 보내요.":"문자로 인증번호를 보내요."}</small>}
+      {verify&&!enabled&&<small>인증 서비스 준비 중입니다.</small>}
+      {!verify&&!login&&preview&&<small>관리자 미리보기에서는 인증을 생략합니다.</small>}
+      {note&&<p role="status">{note}</p>}
+    </div>
+    {verify&&<>
+      <input type="hidden" name="ticket" value={ticket}/>
+      <label>인증번호<input key={ticket+channel} name="code" disabled={!ticket||busy} required inputMode="numeric"
+        pattern="[0-9]{6}" autoComplete="one-time-code" maxLength={6} placeholder="숫자 6자리"/></label>
+    </>}
   </>;
 }
