@@ -418,7 +418,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <p className="sectionNumber">03 / COUNSELOR</p>
           <h2>상담자 소개</h2>
         </div>
-        <img className="bioPhoto" src="/aude-counselor-rug.webp" width="1122" height="1402" loading="lazy" alt="브라운 재킷을 입고 노트를 든 상담자의 뒷모습과 햇살이 비치는 맞은편 빈 의자" />
+        <img className="bioPhoto" src="/aude-conversation.webp" width="1122" height="1402" loading="lazy" alt="햇살 아래 작은 테이블을 사이에 두고 놓인 두 의자" />
         <dl className="bioFacts">
             <div><dt>학력</dt><dd>한국교원대학교 교육학사<br />한국교원대학교 일반대학원 상담심리전공</dd></div>
             <div><dt>경력</dt><dd><b>現</b> 대학상담센터 상담자<br /><b>前</b> 고등학교 진로·진학상담부장</dd></div>
