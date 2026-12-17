@@ -180,7 +180,7 @@ function CaseTags({client:c}:{client:Client}){
  const exam=c.examDate?'해석 '+shortDate(c.examDate):c.examStage||'발송 전'
  return <span className="caseTags">
  {(!assessment||count>0||c.booked)&&<span>개인상담<small>{progress}</small></span>}
- {names.size>0&&<span className="caseTest">심리검사<small>{Array.from(names).join(', ')} · {exam}</small></span>}
+ {names.size>0&&<span className="caseTest">심리검사<small>{Array.from(names).join(', ')}{names.has('검사 미등록')?'':' · '+exam}</small></span>}
  {!active&&<span className="caseState">{c.status}</span>}
  </span>
 }

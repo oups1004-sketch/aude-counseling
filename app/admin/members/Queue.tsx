@@ -16,6 +16,7 @@ async function review(id:string,member:string,form:FormData){
  if(!['등록','거절','보류'].includes(decision))redirect('/admin/applications')
  let key
  try{
+ if(decision==='등록'){const [m]=await (await db('/rest/v1/aude_members?select=withdrawn_at&id=eq.'+member)).json();if(!m||m.withdrawn_at)throw Error('탈퇴 회원');}
  const response=await db('/rest/v1/rpc/aude_review_request',{method:'POST',body:JSON.stringify({member_key:member,request_key:id,decision})})
  key=await response.json()
  }catch{redirect('/admin/applications?request='+id+'&error=decision')}

@@ -31,7 +31,7 @@ type Entry = {
 export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   const [applications,setApplications]=useState<Entry[]>([])
   const [freshCount,updateCount]=useState<number|null>(null)
-  const [counts,setCounts]=useState<{members:number;messages:number;stories:number}>();
+  const [counts,setCounts]=useState<{members:number;messages:number;stories:number|null}>();
   const [missing,flag]=useState(false)
   useEffect(()=>{
     let live=true
@@ -82,7 +82,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   const metrics = [
     {title:"전체 회원",icon:Users,count:counts?.members??null,url:"/admin/members",unit:"명"},
     {title:"신규 신청",icon:Inbox,count:freshCount,url:"/admin/applications?tab=new",unit:"건"},
-    {title:"신규 사연",icon:Inbox,count:counts?.stories??null,url:"/admin/stories",unit:"건"},
+    {title:"신규 사연",icon:Inbox,count:counts?.stories??other.filter(e=>e.kind==="사연"&&e.fresh).length,url:"/admin/stories",unit:"건"},
     {title:"새 메시지",icon:MessagesSquare,count:counts?.messages??null,url:"/admin/messages",unit:"건"},
   ];
   return (
