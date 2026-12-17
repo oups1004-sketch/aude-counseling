@@ -124,3 +124,9 @@ main h1.title {
 .row .admission button:hover{background:#2465df;color:white}
 .row strong small{color:#687991;font-weight:500}
 @media(max-width:650px){.row .admission:last-child{grid-column:1/-1;grid-row:auto;justify-content:flex-start}}
+.directory .top{margin:0}
+.row>span:nth-child(2) small{font-size:12px;color:#748398;white-space:nowrap}
+.row .admission:last-child{color:#798597}
+.row .admission:last-child a{color:#2465df}
+.row .admission:last-child a[href*="clients"]{color:#16805c}
+@media(min-width:1021px){.directory .labels,.directory .row{grid-template-columns:1.2fr minmax(150px,1.7fr) 1fr 1fr minmax(150px,1.3fr)}}

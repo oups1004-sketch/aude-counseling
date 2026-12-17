@@ -1,0 +1,49 @@
+'use client'
+import {useState,useMemo} from 'react'
+import {Search,ChevronRight} from 'lucide-react'
+import {accountLabel,expenseAccount,paymentAccount,paymentLabel,chargeTotals,seoulDate,won,type Operations,type OperationRow,type AccountFilter,monthTotals} from '../lib/operations-model'
+import './ledger.css'
+type Kind='미수납'|'수납'|'환불'|'지출'|'취소'
+type Line={row:OperationRow;date:string;kind:Kind;method:string;amount:number;id:string;label:string}
+export function transactions(data:Operations,month:string,account:AccountFilter,unpaid=false){
+ const result:Line[]=[]
+ const appointments=new Map(data.appointments.map(a=>[a.data.chargeId,a.data]))
+ for(const row of data.charges){
+  const d=row.data,a=appointments.get(row.id)
+  const date=a?.startAt?seoulDate(a.startAt):d.date||seoulDate(row.created_at)
+  const label=[d.clientName,a?.kind||d.title,a?.sessionNo?a.sessionNo+'회기':''].filter(Boolean).join(' · ')
+  const due=chargeTotals(d).due
+  if(due&&(unpaid||account==='all'&&date.startsWith(month)))result.push({row,date,kind:'미수납',method:'—',amount:due,id:row.id,label})
+  if(unpaid)continue
+  if(d.archived&&date.startsWith(month)&&account==='all')result.push({row,date,kind:'취소',method:'청구',amount:0,id:row.id,label})
+  for(const p of d.payments||[]){
+   if(p.voided||!p.date.startsWith(month)||account!=='all'&&paymentAccount(p)!==account)continue
+   result.push({row,date:p.date,kind:p.direction==='receipt'?'수납':'환불',amount:p.amount,method:paymentLabel(p),id:row.id+p.id,label})
+  }
+ }
+ if(!unpaid)for(const row of data.expenses){
+  const d=row.data
+  if(!d.date?.startsWith(month)||account!=='all'&&expenseAccount(d)!==account)continue
+  result.push({row,date:d.date,kind:d.archived?'취소':'지출',amount:d.amount||0,method:accountLabel(expenseAccount(d)),id:row.id,label:[d.title,d.category].filter(Boolean).join(' · ')})
+ }
+ return result.sort((a,b)=>b.date.localeCompare(a.date)||b.row.created_at.localeCompare(a.row.created_at))
+}
+export default function Ledger({data,month,client,account,onOpen}:{data:Operations;month:string;client:string;account:AccountFilter;onOpen:(row:OperationRow,refund:boolean)=>void}){
+ const [tab,set]=useState('전체 내역'),[q,search]=useState('')
+ const scoped=useMemo(()=>client?{...data,expenses:[],charges:data.charges.filter(r=>r.data.clientId===client)}:data,[data,client])
+ const totals=monthTotals(scoped,month,account)
+ const lines=useMemo(()=>transactions(scoped,month,account,tab==='미수납'),[scoped,month,account,tab])
+ const visible=lines.filter(l=>(tab==='전체 내역'||l.kind===tab||tab==='지출'&&l.row.data.type==='aude-expense')&&[l.label,l.method,l.row.data.memo].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ return <section className="ledger">
+ <div className="balanceLine">{[['수납',totals.net],['지출',totals.spent],['수지차액',totals.balance],['미수납',totals.due]].map(([title,amount])=><div key={title}><span>{title}{title==='미수납'&&<small>전체 기간</small>}{title==='수납'&&!!totals.refunded&&<small>환불 반영</small>}</span><strong>{won(Number(amount))}</strong></div>)}</div>
+ <div className="ledgerBar"><nav>{['전체 내역','미수납','지출','환불'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>set(t)}>{t}{t==='미수납'&&totals.unpaidCount>0&&<small>{totals.unpaidCount}</small>}</button>)}</nav>
+ <div className="peopleSearch"><Search size={17}/><input aria-label="이름, 항목 검색" placeholder="이름, 항목 검색" value={q} onChange={e=>search(e.target.value)}/>{q&&<button onClick={()=>search('')} aria-label="지우기">×</button>}</div></div>
+ {tab==='미수납'&&<p className="ledgerCaption">전체 기간 · 계좌 지정 전</p>}
+ <div className="ledgerTable"><div className="ledgerRow ledgerHead"><span>날짜</span><span>내역</span><span>결제수단</span><span>상태</span><span>금액</span></div>
+ {!visible.length&&<p>{client&&tab==='지출'?'전체 내담자를 선택하면 지출이 표시됩니다.':'내역 없음'}</p>}
+ {visible.map(l=><button className="ledgerRow" key={l.id} data-kind={l.kind} onClick={()=>onOpen(l.row,l.kind==='환불')}>
+ <time>{l.date.slice(tab==='미수납'?2:5).replaceAll('-','.')}</time>
+ <span className="ledgerName">{l.label}</span><span className="ledgerMethod">{l.method}</span>
+ <em>{l.kind}</em><strong>{l.kind==='취소'?'—':(l.kind==='수납'?'+':l.kind==='환불'||l.kind==='지출'?'−':'')+won(l.amount)}</strong><ChevronRight size={15}/></button>)}</div>
+ </section>
+}

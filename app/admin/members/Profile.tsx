@@ -65,7 +65,7 @@ export default async function Profile({m,tab,error,saved}:{m:Member,tab?:string,
  return <main className="auOffice profile"><Link href="/admin/members">‹ 회원 목록</Link>
  <header><div><h1>{m.name} <em>{m.stage}</em></h1><small>{[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join('　·　')}</small></div>
  {m.preview&&m.id===demoId&&<form action={openDemo}><button type="submit">테스트 회원으로 보기</button></form>}
- {client?<Link className="blue" href={'/admin/clients?client='+client.id}>내담자 보기 ↗</Link>:m.application&&<Admit member={m.id} request={m.application.id}/>}</header>
+ {client?<Link className="blue" href={'/admin/clients?client='+client.id}>내담자 보기 ↗</Link>:m.application&&(['보류','거절'].includes(m.application.state)?<Link href={'/admin/members?tab=history&request='+m.application.id}>{m.application.state} · 신청 보기</Link>:<Admit member={m.id} request={m.application.id}/> )}</header>
  <div className="profileGrid"><div><nav>{[['info','상세정보'],['history','내역'],['chat','1:1 메시지']].map(([key,title])=><a key={key} aria-current={active===key?'page':undefined} href={base+'&tab='+key}>{title}</a>)}</nav>
  {error==='link'&&<p role="alert">이미 연결된 사례이거나 정보가 변경되었습니다. 사례번호를 확인하세요.</p>}
  {active==='info'&&client&&<><section><h2>상담 현황</h2><dl>{[['진행 회기',client?sessions.length+'회기':'—'],['다음 예약',date(next)],['첫 상담',date(sessions[0]?.date)],['최근 상담',date(sessions.at(-1)?.date)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>

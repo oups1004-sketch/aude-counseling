@@ -1,4 +1,5 @@
 "use client";
+import Attachment from '../Attachment'
 import { officeFetch } from "./officeData";
 import Link from 'next/link';
 import { FormEvent,useCallback,useEffect,useRef,useState } from 'react';
@@ -35,7 +36,7 @@ export default function AssessmentRecords({clientId,clientName,initial,onRecords
  </article>;})}</div>}
  {editing!==undefined&&<form key={editing?.id||'new'} className="assessmentSlotForm" onSubmit={submit} onChange={()=>setDirty(true)}><fieldset disabled={busy} className="hubFieldset"><label>검사명<input name="testName" list="assessment-tests" required defaultValue={editing?.testName||''} placeholder="예: MMPI-2"/></label><datalist id="assessment-tests">{suggestions.map(n=><option key={n}>{n}</option>)}</datalist><div className="hubFormGrid"><label>실시일<input name="date" type="date" defaultValue={editing?.date??seoulDate()}/></label><label>실제 해석일<input name="interpretationDate" type="date" defaultValue={editing?.interpretationDate||''}/></label></div><small>해석 일정을 완료 처리하면 실제 해석일이 자동 표시됩니다. 지난 기록은 직접 입력할 수 있습니다.</small>
  <label>보유 검사지 사용<select name="stockItemId" defaultValue={editing?.stockItemId||''} disabled={!!editing?.stockItemId}><option value="">재고 사용 안 함 · 외부 결과/과거 자료</option>{stock.map(s=><option key={s.id} value={s.id}>{s.name} · {s.format} · 잔여 {s.remaining}개</option>)}</select></label>{editing?.stockItemId&&<small>사용 기록은 보존됩니다. 오입력은 재고 탭에서 수량을 정정해 주세요.</small>}
- <label className="assessmentDropzone">검사지·결과 PDF<input name="resultFile" type="file" accept="application/pdf,.pdf"/><small>선택 · 최대 3MB · 파일 없이도 검사 기록을 저장할 수 있습니다.</small></label>
+ <label className="assessmentDropzone"><Attachment caption="검사지·결과 PDF 첨부" hint="3MB 이하" name="resultFile" accept="application/pdf,.pdf"/></label>
  <label>해석 내용<textarea name="scores" rows={4} maxLength={16000} defaultValue={editing?.scores||''}/></label><label>메모<textarea name="note" rows={2} maxLength={8000} defaultValue={editing?.note||''}/></label><input type="hidden" name="reaction" value={editing?.reaction||''}/><input type="hidden" name="deliveryText" value={editing?.deliveryText||''}/></fieldset><div className="assessmentSlotActions"><button type="button" disabled={busy} onClick={cancel}>취소</button><button className="workspacePrimary" disabled={busy}>{busy?'저장 중…':'검사 저장'}</button></div></form>}
  {projective&&<form className="assessmentSlotForm" onChange={()=>setDirty(true)} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(projective,'metadata',{date:f.get('date'),interpretationDate:f.get('interpretationDate'),updatedAt:projective.updatedAt});}}><b>{projective.testName} 날짜 수정</b><label>실시일<input name="date" type="date" defaultValue={projective.date}/></label><label>실제 해석일<input name="interpretationDate" type="date" defaultValue={projective.manualInterpretationDate}/></label><div className="assessmentSlotActions"><button type="button" disabled={busy} onClick={cancel}>취소</button><button disabled={busy}>저장</button></div></form>}
  {editing===undefined&&!projective&&<button type="button" className="assessmentAddSlot" onClick={()=>start(null)}>＋ 심리검사 슬롯 추가</button>}
@@ -43,3 +44,4 @@ export default function AssessmentRecords({clientId,clientName,initial,onRecords
  {preview&&<div role="dialog" aria-modal="true" aria-label="해석본 PDF 미리보기" className="assessmentPreview"><section><div><strong>해석본 PDF 미리보기</strong><button type="button" disabled={!previewReady} onClick={()=>{previewRef.current?.contentWindow?.focus();previewRef.current?.contentWindow?.print();}}>PDF 저장</button><button type="button" onClick={()=>setPreview(null)}>닫기</button></div><iframe ref={previewRef} title="해석보고서 미리보기" srcDoc={preview} onLoad={()=>setPreviewReady(true)}/></section></div>}
  </section>;
 }
+

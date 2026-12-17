@@ -34,9 +34,9 @@ export function hit(v:string,q:string){
  const pair=range(v,q)
  return pair?<>{v.slice(0,pair[0])}<mark>{v.slice(pair[0],pair[1])}</mark>{v.slice(pair[1])}</>:v
 }
-export function masked(v?:string|null){
+export function displayPhone(v?:string|null){
  const digits=v?.replace(/\D/g,'')||''
- return /^0\d{8,10}$/.test(digits)?digits.slice(0,3)+'-****-'+digits.slice(-4):''
+ return /^0\d{8,10}$/.test(digits)?[digits.slice(0,3),digits.slice(3,-4),digits.slice(-4)].join('-'):''
 }
 export function usePeople(key:string,ready=true){
  const [query,set]=useState('')

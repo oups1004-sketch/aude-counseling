@@ -1,4 +1,5 @@
 'use client'
+import Attachment from '../Attachment'
 import {useState,useRef,useEffect} from 'react'
 import {type Doc,type Answers,type Receipt,visible,fieldKey,options} from './model'
 import './forms.css'
@@ -13,7 +14,7 @@ function Attach({name,required}:{name:string,required?:boolean}){
  const [src,set]=useState('')
  const field=useRef<HTMLInputElement>(null)
  useEffect(()=>{const el=field.current;if(el)el.setCustomValidity(el.files?.length&&!src?'첨부 파일을 확인하세요.':'')},[src])
- return <><input ref={field} type="file" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
+ return <><Attachment inputRef={field} caption="파일 첨부" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
 }
 export function Fields({docs,record}:{docs:Doc[],record?:Receipt}){
  const [values,set]=useState<Answers>({})

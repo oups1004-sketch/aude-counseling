@@ -63,7 +63,7 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
 export async function markReviewed(id:string, ids:string[]) {
   "use server";
   if (!await access(id,true) || !ids.length || !ids.every(validId)) redirect("/admin");
-  const path = items+"?client_id=eq."+id+"&sender=eq.client&kind=in.(request,file)&id=in.("+ids.join(",")+")";
+  const path = items+"?client_id=eq."+id+"&sender=eq.client&kind=eq.file&id=in.("+ids.join(",")+")";
   await supabaseAdminRequest(path, {method:"PATCH",body:JSON.stringify({seen:true})});
   redirect("/admin/members?member="+id);
 }

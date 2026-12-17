@@ -1,3 +1,4 @@
+import Attachment from '../Attachment'
 import {maskedContact} from "./contact";
 import Panel from "../forms/Panel";
 import {catalog} from "../forms/server";
@@ -25,7 +26,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
   const requests=rows.filter(r=>r.kind==="request");
   const bookings=rows.filter(r=>r.kind==="booking" && Date.parse(r.details.start)+3600000>Date.now())
     .sort((a,b)=>a.details.start.localeCompare(b.details.start));
-  const pending = rows.filter(row=>row.sender==="client" && !row.seen).map(row=>row.id);
+  const pending = rows.filter(row=>row.sender==="client" && row.kind==="file" && !row.seen).map(row=>row.id);
   const action=()=>save.bind(null,id,office,randomUUID());
   return <div className="memberDesk">
     {!section&&<div className="deskIdentity"><strong>{member.name} 님</strong><span>{maskedContact(member)}</span></div>}
@@ -34,7 +35,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
       <a href="#documents">서류함</a>{office && <a href="#booking">예약 등록</a>}
     </nav>}
     {office && pending.length>0 && <form action={markReviewed.bind(null,id,pending)}>
-      <button>신청·서류 {pending.length}건 확인 완료</button>
+      <button>서류 {pending.length}건 확인 완료</button>
     </form>}
     {error && <p role="alert">{error==="changed"?"양식이 변경되었습니다. 새 양식을 확인하고 다시 제출해 주세요.":error==="booking"?"예정된 날짜와 Google Meet 주소를 확인해 주세요.":error==="file"?"700KB 이하의 PDF, JPG, PNG를 선택해 주세요.":"저장하지 못했어요. 입력 내용을 확인해 주세요."}</p>}
     {saved && <p role="status">{saved==="request"?"신청 완료 · 1:1 대화에서 일정을 조율해 주세요.":"저장했습니다."}</p>}
@@ -74,7 +75,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
           <input type="hidden" name="kind" value="file"/>
           {!office && <label>자료 유형<select required name="category" defaultValue=""><option value="" disabled>선택</option><option>재학증명서</option><option>기타 제출 서류</option></select></label>}
           {office && <select aria-label="자료 유형" name="category"><option>안내 서류</option><option>검사 결과</option></select>}
-          <label>PDF, JPG, PNG (700KB 이하)<input type="file" required name="file" accept=".pdf,.jpg,.jpeg,.png"/></label>
+          <label><Attachment caption="파일 첨부" hint="PDF · JPG · PNG / 700KB" required name="file" accept=".pdf,.jpg,.jpeg,.png"/></label>
           <button>파일 보내기</button>
         </form>
       </section>}

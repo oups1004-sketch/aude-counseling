@@ -30,9 +30,11 @@ type Entry = {
 
 export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   const [applications,setApplications]=useState<Entry[]>([])
+  const [freshCount,updateCount]=useState<number|null>(null)
   const [missing,flag]=useState(false)
   useEffect(()=>{
     let live=true
+    fetch('/api/admin/member-applications?count=1',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(live)updateCount(Number(v))}).catch(()=>{})
     fetch('/api/admin/member-applications',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{if(live)setApplications(rows)}).catch(()=>{if(live)flag(true)})
     return ()=>{live=false}
   },[])
@@ -88,8 +90,8 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
     {
       title: "신규 회원 신청",
       icon: Inbox,
-      count: missing?null:applications.filter((e) => e.fresh).length,
-      url: "/admin/members",
+      count: freshCount??(missing?null:applications.filter((e) => e.fresh).length),
+      url: "/admin/members?tab=new",
     },
     {
       title: "미수납",
@@ -215,7 +217,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
         <Link
           className="officeRow officeEntry"
           key={e.id}
-          href={e.member?"/admin/members?member="+e.member:(e.kind==="사연"?"/admin/stories?find=":"/admin/inbox?find=") + encodeURIComponent(e.code)}
+          href={e.member?"/admin/members?tab=history&request="+e.id:(e.kind==="사연"?"/admin/stories?find=":"/admin/inbox?find=") + encodeURIComponent(e.code)}
         >
           <time>{e.code}</time>
           <b>{e.name}</b>

@@ -1,4 +1,5 @@
 'use client';
+import Attachment from '../../Attachment'
 import { officeFetch } from "../officeData";
 import { useState } from 'react';
 import { rorschachCards } from '../../lib/rorschach-records';
@@ -14,5 +15,6 @@ export default function RorschachAssetUpload({available,onUpdated,onBusy}:{avail
    setProgress(`도판 등록 중 · ${n+1}/10`);const r=await officeFetch('/api/admin/rorschach-assets?card='+rorschachCards[item.number-1],{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:new Uint8Array(item.bytes)});if(!r.ok)throw new Error((await r.json()).error||'도판 등록에 실패했습니다.');
   }setProgress('도판 10장을 등록했습니다.');
  }catch(e){setError((e as Error).message);}finally{try{const r=await officeFetch('/api/admin/rorschach-assets',{cache:'no-store'});if(r.ok)onUpdated(await r.json());}catch{/* Keep the original error. */}setBusy(false);onBusy(false);}}
- return <details className="tatPanel rorAssetPanel" open={available.length!==10||busy}><summary>로르샤흐 도판 보관함 · {available.length}/10장</summary><p>처음 한 번 카드 ZIP을 등록해 주세요. 도판은 비공개로 보관하며 해당 검사에 접속한 내담자에게 제시됩니다.</p><label className="tatLabel">로르샤흐 카드 ZIP<input type="file" accept=".zip,application/zip" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file&&(!available.length||confirm('등록된 도판을 이 ZIP의 이미지로 교체할까요?')))void upload(file);e.target.value='';}}/></label>{progress&&<p role="status">{progress}</p>}{error&&<p className="tatError" role="alert">{error} 같은 ZIP을 다시 선택하면 재등록할 수 있습니다.</p>}</details>;
+ return <details className="tatPanel rorAssetPanel" open={available.length!==10||busy}><summary>로르샤흐 도판 보관함 · {available.length}/10장</summary><p>처음 한 번 카드 ZIP을 등록해 주세요. 도판은 비공개로 보관하며 해당 검사에 접속한 내담자에게 제시됩니다.</p><label className="tatLabel"><Attachment caption="로르샤흐 카드 ZIP 첨부" accept=".zip,application/zip" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file&&(!available.length||confirm('등록된 도판을 이 ZIP의 이미지로 교체할까요?')))void upload(file);e.target.value='';}}/></label>{progress&&<p role="status">{progress}</p>}{error&&<p className="tatError" role="alert">{error} 같은 ZIP을 다시 선택하면 재등록할 수 있습니다.</p>}</details>;
 }
+

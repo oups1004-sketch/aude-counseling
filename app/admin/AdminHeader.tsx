@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import {Count} from './members/Tabs'
 import {forgetPeople} from "./PeopleSearch";
 import { useEffect, useState } from "react";
 import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
@@ -98,7 +99,7 @@ export default function AdminHeader() {
             aria-current={pathname === href || (key==="members" && pathname==="/admin/inbox") ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
-            {label}
+            {label}{key==="members"&&<Count key={pathname}/>}
           </Link>
         ))}
       </nav>

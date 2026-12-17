@@ -4,7 +4,7 @@ import {redirect} from 'next/navigation'
 async function admit(member:string,request:string){
  'use server'
  if(!await admin()||!validId(member)||!validId(request))redirect('/admin')
- const result=await db('/rest/v1/rpc/aude_admit_member',{method:'POST',body:JSON.stringify({member_key:member,request_key:request})}).then(r=>r.json()).catch(()=>null)
+ const result=await db('/rest/v1/rpc/aude_review_request',{method:'POST',body:JSON.stringify({member_key:member,request_key:request,decision:"등록"})}).then(r=>r.json()).catch(()=>null)
  if(typeof result!=='string'||!validId(result))redirect('/admin/members?member='+member+'&error=admission')
  redirect('/admin/clients?client='+result)
 }

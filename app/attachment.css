@@ -1,0 +1,21 @@
+.attachmentPicker{display:flex;align-items:center;gap:10px;position:relative;border-radius:12px;border:1px dashed #bdcada;background:#f7faff;padding:14px 16px;min-width:0;cursor:pointer;color:#355886;transition:background .16s,border-color .16s;font-size:14px;line-height:1.5}
+.attachmentPicker>svg{flex:none}
+.attachmentPicker>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.attachmentPicker>small{margin-left:auto;color:#657589;white-space:nowrap;font-size:12px}
+.attachmentPicker:hover,.attachmentPicker:focus-within{background:#edf4ff;border-color:#3472d2}
+.attachmentPicker:focus-within{outline:2px solid #3276dc;outline-offset:2px}
+.attachmentPicker:has(:disabled){opacity:.6}
+body .attachmentPicker input[type=file]{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer;min-width:0!important;padding:0!important;clip-path:none!important}
+main.hasDesk .attachmentPicker,main.auPage .attachmentPicker{background:#faf7f2;color:#78553a;border-color:#d8c7b8}
+.officeFrame .studentVerification .studentHeading{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.officeFrame .studentVerification .studentHeading h3{margin:0 auto 0 0;font-size:16px}
+.studentHeading a{font-size:13px;color:#2465df}
+.officeFrame .studentVerification fieldset{border:none;margin:16px 0 0;padding:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-width:0}
+.studentVerification .attachmentPicker{flex:1 1 200px}
+.studentKinds{display:flex;gap:3px;background:#f1f4f8;padding:4px;border-radius:12px}
+.officeFrame .studentVerification button{font:inherit;font-size:14px;cursor:pointer;border-radius:9px;border:0;background:#f1f5f9;color:#4d627b;padding:10px 14px}
+.officeFrame .studentKinds button[aria-pressed=true]{color:#185acb;background:white;box-shadow:0 1px 4px #14284f14}
+.officeFrame .studentVerification .studentSave{background:#2465df;color:white}
+.studentSave:disabled{opacity:.45}
+.studentVerification .studentActions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:650px){.studentVerification .attachmentPicker,.studentKinds{flex:1 1 100%}.studentKinds button{flex:1}.studentVerification .studentActions{margin-left:auto}}

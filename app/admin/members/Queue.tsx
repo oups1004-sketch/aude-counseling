@@ -1,0 +1,52 @@
+import Link from 'next/link'
+import {redirect} from 'next/navigation'
+import {admin,validId} from '../../lib/tat'
+import {supabaseAdminRequest as db} from '../../lib/supabase'
+import {application} from '../../forms/server'
+import {Fields} from '../../forms/Fields'
+import Tabs from './Tabs'
+import Sheet from './Sheet'
+import styles from './directory.module.css'
+import './queue.css'
+type Entry={id:string;client_id:string;name:string;case_no:string;sent_at:string;body:string;linked_case:string|null;state:string}
+async function review(id:string,member:string,form:FormData){
+ 'use server'
+ if(!await admin()||!validId(id)||!validId(member))redirect('/admin')
+ const decision=String(form.get('decision'))
+ if(!['등록','거절','보류'].includes(decision))redirect('/admin/members')
+ let key
+ try{
+ const response=await db('/rest/v1/rpc/aude_review_request',{method:'POST',body:JSON.stringify({member_key:member,request_key:id,decision})})
+ key=await response.json()
+ }catch{redirect('/admin/members?tab=history&request='+id+'&error=decision')}
+ if(decision==='등록'&&key&&validId(key))redirect('/admin/clients?client='+key)
+ redirect('/admin/members?tab=history')
+}
+const endpoint='/rest/v1/aude_request_queue?select=*'
+const stamp=(v:string)=>new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'})
+export default async function Queue({fresh,request,error,page}:{fresh:boolean;request?:string;error?:string;page:number}){
+ const url='/admin/members?tab='+(fresh?'new':'history')
+ const back=url+'&page='+page
+ const list:Entry[]=await (await db(endpoint+'&order=sent_at.desc,id.desc&limit=51&offset='+(page-1)*50+(fresh?'&state=eq.'+encodeURIComponent('신규'):''))).json()
+ const r=request&&validId(request)?list.find(x=>x.id===request)||(await (await db(endpoint+'&id=eq.'+request)).json())[0] as Entry:undefined
+ const original=r?await application(r.id,r.client_id,true):null
+ const legacy=r&&!original?(await (await db('/rest/v1/member_preview_items?select=details&id=eq.'+r.id+'&client_id=eq.'+r.client_id)).json())[0]?.details:null
+ return <main className={styles.directory}>
+ <h1 className={styles.title}>회원 관리</h1><Tabs tab={fresh?"new":"history"}/>
+ <div className="intakeList">
+ {list.slice(0,50).map(row=><Link key={row.id} scroll={false} prefetch={false} href={back+'&request='+row.id}>
+ <span><strong>{row.name}</strong><small>{row.case_no}</small></span><span>{row.body}</span><time>{stamp(row.sent_at)}</time><em data-state={row.state}>{row.state}</em>
+ </Link>)}
+ {!list.length&&<p>{fresh?'신규 신청 없음':'신청 내역 없음'}</p>}
+ </div><div className="queuePages">{page>1&&<Link href={url+'&page='+(page-1)}>‹ 이전</Link>}{list.length>50&&<Link href={url+'&page='+(page+1)}>다음 ›</Link>}</div>
+ {r&&<Sheet key={r.id} back={back} title={r.name+' · '+(r.body.startsWith('개인상담')?'개인상담':'심리검사')}>
+ <div className="queueBody"><Link href={'/admin/members?member='+r.client_id}>{r.case_no} · 회원 정보 ↗</Link><p>{stamp(r.sent_at)} · {r.state}</p><strong>{r.body}</strong>
+ {original?<Fields docs={original.docs} record={original.receipt||undefined}/>:<p>{legacy?.time}<br/>{legacy?.reason}</p>}
+ {error==='decision'&&<p role="alert">처리 상태가 바뀌었습니다. 신청 내역을 확인해 주세요.</p>}</div>
+ <form action={review.bind(null,r.id,r.client_id)}>
+ {['등록','접수'].includes(r.state)?<Link href={r.linked_case?'/admin/clients?client='+r.linked_case:'/admin/members?member='+r.client_id}>기록 보기 ↗</Link>:<>
+ <button name="decision" value="보류" disabled={r.state==='보류'}>보류</button><button name="decision" value="거절" disabled={r.state==='거절'}>거절</button>
+ <button name="decision" value="등록">{r.linked_case?'추가 신청 접수':'내담자 등록'}</button></>}
+ </form></Sheet>}
+ </main>
+}

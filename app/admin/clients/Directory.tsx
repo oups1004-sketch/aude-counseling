@@ -1,7 +1,7 @@
 "use client";
 
 import {useRouter} from 'next/navigation'
-import {usePeople,PeopleSearch,masked,hit,matches} from '../PeopleSearch'
+import {usePeople,PeopleSearch,displayPhone,hit,matches} from '../PeopleSearch'
 import Room, {roomRequest} from "../../room/Room";
 import OfficeLoading from "../loading";
 import { officeFetch } from "../officeData";
@@ -87,7 +87,7 @@ export default function Directory(ctx:Context) {
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <div ref={box}>{filtered.map((client) => (
             <button className="clientRow" key={client.id} onClick={() => router.push("/admin/clients?client="+client.id)}>
-              <span className="clientIdentity"><b>{hit(client.name,query)}</b>{client.studentVerification && <em className="studentBadge">{client.studentVerification.kind}</em>}{unread.includes(client.id) && <small className="roomUnread">새 메시지</small>}<small>{hit(client.clientCode,query)}{client.service ? ` · ${client.service}` : ""}</small><small>{hit(masked(client.contact),query)}</small></span>
+              <span className="clientIdentity"><b>{hit(client.name,query)}</b>{client.studentVerification && <em className="studentBadge">{client.studentVerification.kind}</em>}{unread.includes(client.id) && <small className="roomUnread">새 메시지</small>}<small>{hit(client.clientCode,query)}{client.service ? ` · ${client.service}` : ""}</small><small>{hit(displayPhone(client.contact),query)}</small></span>
               <span><em className={`clientStatus status-${client.status}`}>{client.status === "진행" ? "상담 중" : client.status}</em></span>
               <span>{client.sessionCount ? `${client.sessionCount}회기` : "기록 없음"}</span>
               <span className="clientStudentCell"><span>{client.nextSessionAt ? formatDateTime(client.nextSessionAt) : "미정"}</span></span>

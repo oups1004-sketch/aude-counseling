@@ -1,4 +1,5 @@
 'use client'
+import Attachment from '../../Attachment'
 import Paper,{combine} from './Paper'
 import {FileText,PenLine,Globe,X} from 'lucide-react'
 import {useState,useRef,useEffect} from 'react'
@@ -58,7 +59,7 @@ export default function Editor({initial,packets}:{initial:Doc[],packets:Packet[]
  {!fixed&&<button onClick={()=>patch({fields:d.fields.filter(x=>x!==f)})}>삭제</button>}</div>
  {!['안내문','제목'].includes(f.type)&& <textarea aria-label="문항 내용" placeholder="질문이나 안내 내용을 입력하세요" rows={f.type==='안내문'?5:2} value={f.label} onChange={e=>update({label:e.target.value})}/>}
  {f.type.includes('선택')&&<input placeholder="보기 1|보기 2|보기 3" value={f.choices||''} onChange={e=>update({choices:e.target.value})}/>}
- {f.type==='이미지'&&<><input type="file" accept=".png,.jpg,.jpeg" onChange={e=>upload(e.target.files?.[0],image=>update({image}),true)}/><small>180KB 이하 · 설명을 문항 내용에 입력하세요.</small>{f.image&&<img src={f.image} alt={f.label}/>}</>}
+ {f.type==='이미지'&&<><Attachment caption="이미지 첨부" accept=".png,.jpg,.jpeg" onChange={e=>upload(e.target.files?.[0],image=>update({image}),true)}/><small>180KB 이하 · 설명을 문항 내용에 입력하세요.</small>{f.image&&<img src={f.image} alt={f.label}/>}</>}
  <div className="auRow">{!['제목','안내문','이미지'].includes(f.type)&&<label><input type="checkbox" disabled={fixed} checked={!!f.required} onChange={e=>update({required:e.target.checked})}/> 필수</label>}
  {f.type.endsWith('형')&&<label>글자 수<input type="number" min={1} max={10000} value={f.max??2000} onChange={e=>update({max:Number(e.target.value)})}/></label>}
  <label><input type="checkbox" checked={!!f.bold} onChange={e=>update({bold:e.target.checked})}/> 굵게</label><label><input type="checkbox" checked={!!f.underline} onChange={e=>update({underline:e.target.checked})}/> 밑줄</label>

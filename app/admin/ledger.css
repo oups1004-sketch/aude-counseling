@@ -1,0 +1,45 @@
+.officeFrame .financePage .ledger{padding:0;margin:0;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.balanceLine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:24px 0 32px;padding:24px 0;border:1px solid var(--admin-line);background:white;border-radius:18px}
+.balanceLine>div{padding:0 clamp(14px,2vw,28px);border-left:1px solid var(--admin-line)}
+.balanceLine>div:first-child{border:none}
+.balanceLine span,.ledgerCaption{display:block;font-size:13px;color:#65758c}
+.balanceLine small{font-size:11px;margin-left:7px}
+.balanceLine strong{display:block;letter-spacing:-.045em;font-size:clamp(18px,1.8vw,25px);margin-top:8px;line-height:1.35;overflow-wrap:anywhere}
+.balanceLine>div:first-child strong,.ledgerRow[data-kind=수납] strong{color:#205ed2}
+.ledgerBar,.ledgerBar nav{display:flex;align-items:center;gap:18px}
+.ledgerBar{justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.officeFrame .financePage .ledgerBar nav button{background:none;color:#68778c;border:none;border-bottom:2px solid transparent;border-radius:0;font-size:15px;padding:11px 0;white-space:nowrap}
+.officeFrame .financePage .ledgerBar nav button[aria-pressed=true]{border-color:#2465df;color:#205fd6;font-weight:700}
+.ledgerBar nav small{background:#eef4ff;color:#2465df;padding:2px 7px;border-radius:12px;margin-left:4px}
+.ledgerTable{background:white;overflow:hidden;border-radius:16px;border:1px solid var(--admin-line)}
+.ledgerTable>p{text-align:center;font-size:14px;color:#738198;padding:46px 0}
+.officeFrame .financePage .ledgerTable .ledgerRow{display:grid;align-items:center;gap:14px;grid-template-columns:76px minmax(0,1fr) 140px 70px 140px 18px;width:100%;text-align:left;padding:18px 22px;border:0;border-top:1px solid #eff2f6;background:white;border-radius:0;font-size:14px;color:#19273d;font-weight:500;transition:background .16s}
+.ledgerRow>:nth-child(5){text-align:right}
+.officeFrame .financePage .ledgerTable .ledgerHead{background:#f8fafc;padding-block:12px;color:#67768a;font-size:13px;border:0}
+.officeFrame .financePage .ledgerTable button:hover{background:#f6f9ff}
+.ledgerMethod,.ledgerRow time,.ledgerRow svg{color:#697990;font-size:13px}
+.ledgerRow em{font-style:normal;font-size:12px;background:#f1f4f8;color:#54647a;padding:4px 10px;border-radius:20px;width:fit-content}
+.ledgerRow[data-kind=미수납] em{color:#965309;background:#fff4dd}
+.ledgerRow[data-kind=수납] em{color:#126957;background:#e5f6ef}
+.ledgerRow[data-kind=환불] em{color:#99455c;background:#fceff3}
+.ledgerName{overflow-wrap:anywhere}
+.ledgerRow strong{font-size:15px}
+.officeFrame .financePage .opsBackdrop{display:flex;align-items:stretch;justify-content:flex-end;padding:0;background:#10244445}
+.officeFrame .financePage .opsDialog{background:white;margin:0;border-radius:0;width:min(540px,100%);max-height:100dvh;height:100dvh;padding:24px;overscroll-behavior:contain}
+.officeFrame .financePage .opsDialogHeading{background:white;position:sticky;top:-24px;z-index:2;padding:14px 0;border-bottom:1px solid var(--admin-line)}
+.officeFrame .financePage .opsDetail dl{border:none;background:#f7f9fc;border-radius:14px;padding:20px}
+@media(prefers-reduced-motion:no-preference){.financePage .opsDialog{animation:ledgerIn .18s ease-out}@keyframes ledgerIn{from{transform:translateX(24px);opacity:.4}}}
+@media(max-width:960px){
+.balanceLine{grid-template-columns:1fr 1fr;row-gap:20px;padding:18px 0;margin:15px 0 20px}
+.balanceLine>div:nth-child(3){border-left:0}
+.ledgerBar{gap:12px}.ledgerBar nav{gap:16px}
+.officeFrame .financePage .ledgerTable .ledgerHead,.ledgerRow svg{display:none}
+.officeFrame .financePage .ledgerTable button.ledgerRow{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:16px}
+.ledgerRow time{grid-area:1/1}.ledgerRow em{grid-area:1/2;justify-self:end}.ledgerRow strong{grid-area:2/2}.ledgerName{grid-area:2/1}.ledgerMethod{grid-area:3/1}
+.officeFrame .financePage .ledgerBar nav button{font-size:14px}
+}
+
+.officeFrame .financePage .opsDetail>details[open]:first-child>summary{display:none}
+.officeFrame .financePage .opsDetail>details:first-child{border:0;padding:0;background:none}
+.officeFrame .financePage .opsDetailActions{gap:8px;justify-content:flex-end}
+.officeFrame .financePage .opsDialog .opsTabs{margin:14px 0}
