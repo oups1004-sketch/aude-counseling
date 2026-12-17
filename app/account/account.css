@@ -161,3 +161,5 @@ main.memberPreview.authCard{
 .hasDesk .memberDesk .application .auField small{margin-left:4px;font-weight:400}
 @media(max-width:480px){.hasDesk .memberDesk .application :is(.applyRates,.auField .auRow) label{padding:7px 12px}.hasDesk .application .auForms h2{font-size:19px;line-height:1.45}}
 .hasDesk .application form:not(:has(.auForms article:nth-child(2)))>button:last-child{display:none}
+
+.memberPreview .accountEnd{display:grid;gap:16px;margin-top:30px;padding-top:18px;border-top:1px solid #e5e8ee}.memberPreview .accountEnd details>summary{font-size:13px;color:#6d7582;cursor:pointer}.memberPreview .accountEnd details form{margin-top:12px}.memberPreview .accountEnd details button{background:#fff;border:1px solid #e1c9c9;color:#a33}

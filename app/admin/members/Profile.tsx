@@ -6,7 +6,7 @@ async function openDemo(demoId:string){
  'use server'
  if(!validId(demoId)||!await admin())redirect('/admin')
  const token=randomBytes(32).toString('hex')
- const r=await db('/rest/v1/aude_members?select=id&id=eq.'+demoId+'&preview=is.true',{
+ const r=await db('/rest/v1/aude_members?select=id&id=eq.'+demoId+'&preview=is.true&withdrawn_at=is.null',{
  method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({session_hash:digest(token),session_until:new Date(Date.now()+3600000).toISOString()})})
  if(!r.ok||(await r.json()).length!==1)redirect('/admin/members')
  ;(await cookies()).set('aude_member_preview',token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:3600})
@@ -59,14 +59,14 @@ export default async function Profile({m,tab,error,saved}:{m:Member,tab?:string,
  const choices:Case[]=found.map((row:Case['data']&{id:string,created_at:string})=>({id:row.id,created_at:row.created_at,data:row}))
  const clients=choices.filter(c=>isConfirmedClient(c.data)&&(c.data.type!=="member-case"||c.id===m.linked_case)),client=clients.find(c=>c.id===m.linked_case)
  const sessions=[...(client?.data.sessions||[])].sort((a,b)=>a.date.localeCompare(b.date))
- const calendar=client?(await getOperations()).filter(r=>r.data.type==='aude-appointment'&&r.data.clientId===client.id):[]
+ const calendar=client?(await getOperations(client.id)).filter(r=>r.data.type==='aude-appointment'&&r.data.clientId===client.id):[]
  const next=calendar.length?calendar.filter(r=>!r.data.archived&&r.data.status==='예약'&&Date.parse(r.data.startAt!)>Date.now()).map(r=>r.data.startAt!).sort()[0]:rows.map(r=>r.details.start).concat(client?.data.nextSessionAt).filter((s):s is string=>!!s&&Date.parse(s)>Date.now()).sort()[0]
  const reason=rows.filter(r=>r.kind==='request').at(-1)?.details.reason
- const history=[...calendar.filter(r=>!r.data.archived).map(r=>({when:r.data.startAt!,label:r.data.kind||'예약',body:r.data.status})),...rows.filter(r=>!calendar.length||r.kind!=='booking').map(r=>({when:r.sent_at,label:r.kind==='request'?'신청':r.kind==='booking'?'예약':'파일',body:r.body+(r.details.start?' · '+date(r.details.start):'')})),...sessions.map(s=>({when:s.date,label:s.sessionNo+'회기',body:s.summary})),...(await (await db('/rest/v1/aude_form_packets?client_id=eq.'+m.id+'&select=titles,created_at,signed_at,cancelled_at')).json()).flatMap((p:{titles:string;created_at:string;signed_at?:string;cancelled_at?:string})=>[{label:'서류 요청',when:p.created_at,body:p.titles},...(p.signed_at||p.cancelled_at?[{label:p.cancelled_at?'요청 취소':'서류 제출',when:p.signed_at||p.cancelled_at,body:p.titles}]:[])])].sort((a,b)=>b.when.localeCompare(a.when))
+ const history=active!=='history'?[]:[...calendar.filter(r=>!r.data.archived).map(r=>({when:r.data.startAt!,label:r.data.kind||'예약',body:r.data.status})),...rows.filter(r=>!calendar.length||r.kind!=='booking').map(r=>({when:r.sent_at,label:r.kind==='request'?'신청':r.kind==='booking'?'예약':'파일',body:r.body+(r.details.start?' · '+date(r.details.start):'')})),...sessions.map(s=>({when:s.date,label:s.sessionNo+'회기',body:s.summary})),...(await (await db('/rest/v1/aude_form_packets?client_id=eq.'+m.id+'&select=titles,created_at,signed_at,cancelled_at')).json()).flatMap((p:{titles:string;created_at:string;signed_at?:string;cancelled_at?:string})=>[{label:'서류 요청',when:p.created_at,body:p.titles},...(p.signed_at||p.cancelled_at?[{label:p.cancelled_at?'요청 취소':'서류 제출',when:p.signed_at||p.cancelled_at,body:p.titles}]:[])])].sort((a,b)=>b.when.localeCompare(a.when))
  return <main className="auOffice profile"><Link href="/admin/members">‹ 회원 목록</Link>
- <header><div><h1>{m.name} <em>{m.stage}</em></h1><small>{[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join('　·　')}</small></div>
- {m.preview&&<form action={openDemo.bind(null,m.id)}><button type="submit">테스트 회원으로 보기</button></form>}
- {client?<Link className="blue" href={'/admin/clients?client='+client.id}>내담자 보기 ↗</Link>:m.application&&(['보류','거절'].includes(m.application.state)?<Link href={'/admin/members?tab=history&request='+m.application.id}>{m.application.state} · 신청 보기</Link>:<Admit member={m.id} request={m.application.id}/> )}</header>
+ <header><div><h1>{m.name} <em>{m.withdrawn_at?"탈퇴":m.stage}</em></h1><small>{[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join('　·　')}</small></div>
+ {m.preview&&!m.withdrawn_at&&<form action={openDemo.bind(null,m.id)}><button type="submit">테스트 회원으로 보기</button></form>}
+ {client?<Link className="blue" href={'/admin/clients?client='+client.id}>내담자 보기 ↗</Link>:!m.withdrawn_at&&m.application&&(['보류','거절'].includes(m.application.state)?<Link href={'/admin/applications?request='+m.application.id}>{m.application.state} · 신청 보기</Link>:<Link href={'/admin/applications?request='+m.application.id}>신청 보기 ↗</Link> )}</header>
  <div className="profileGrid"><div><nav>{[['info','상세정보'],['history','내역'],['chat','1:1 메시지']].map(([key,title])=><a key={key} aria-current={active===key?'page':undefined} href={base+'&tab='+key}>{title}</a>)}</nav>
  {error==='link'&&<p role="alert">이미 연결된 사례이거나 정보가 변경되었습니다. 사례번호를 확인하세요.</p>}
  {active==='info'&&client&&<><section><h2>상담 현황</h2><dl>{[['진행 회기',client?sessions.length+'회기':'—'],['다음 예약',date(next)],['첫 상담',date(sessions[0]?.date)],['최근 상담',date(sessions.at(-1)?.date)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>

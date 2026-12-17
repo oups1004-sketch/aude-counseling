@@ -39,7 +39,7 @@
 .casePage .caseSheet .sourceReason p{margin:6px 0 0;white-space:pre-wrap}
 .casePage .caseSheet .sessionHeading button,.casePage .caseSheet .workspacePrimary{background:var(--admin-brand);border:none;border-radius:10px;color:white;padding:10px 16px;cursor:pointer}
 
-.officeFrame .casePage button.caseEntry{width:100%;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 145px;grid-template-areas:"who tags date" "phone tags date";gap:4px 20px;padding:16px 22px;text-align:left;color:#182333;background:white;border:0;border-radius:0;box-sizing:border-box;font:inherit;letter-spacing:-.025em;cursor:pointer;transition:background .18s}
+.officeFrame .casePage a.caseEntry{width:100%;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 145px;grid-template-areas:"who tags date" "phone tags date";gap:4px 20px;padding:16px 22px;text-align:left;color:#182333;background:white;border:0;border-radius:0;box-sizing:border-box;font:inherit;letter-spacing:-.025em;cursor:pointer;transition:background .18s}
 .officeFrame .casePage .caseEntry+.caseEntry{border-top:1px solid #edf0f5}
 .officeFrame .casePage .caseEntry:is(:hover,:focus-visible){background:#f7f9fc}
 .caseEntry:focus-visible{outline:2px solid #4681d5;outline-offset:-3px}
@@ -56,16 +56,18 @@
 .officeFrame .caseEntry .caseTags .caseTest{border-color:#d8cafa;color:#6848a4;background:#fbf9ff}
 .officeFrame .caseEntry .caseTags .caseState{border-color:#dce1e8;color:#596472;background:#fafafa}
 @media(max-width:760px){
-.officeFrame .casePage button.caseEntry{grid-template-columns:minmax(0,1fr) minmax(0,42%);grid-template-areas:"who tags" "phone date";gap:5px 6px;padding:13px clamp(12px,3vw,20px)}
+.officeFrame .casePage a.caseEntry{grid-template-columns:minmax(0,1fr) minmax(0,42%);grid-template-areas:"who tags" "phone date";gap:5px 6px;padding:13px clamp(12px,3vw,20px)}
 .caseEntry .caseTags{justify-content:flex-end}
 .officeFrame .caseEntry time{font-size:12px}
 .caseEntry .caseWho{gap:2px 6px}
 }
 @media(max-width:420px){.caseEntry .caseWho small:not(.roomUnread){flex-basis:100%}.officeFrame .caseEntry time{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.officeFrame .casePage button.caseEntry{transition:none}}
-.officeFrame .casePage button.caseEntry{grid-template-areas:"who tags" "phone tags";grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+@media(prefers-reduced-motion:reduce){.officeFrame .casePage a.caseEntry{transition:none}}
+.officeFrame .casePage a.caseEntry{grid-template-areas:"who tags" "phone tags";grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
 .officeFrame .caseEntry .caseTags{grid-row:1/3;justify-content:flex-end;gap:14px}
 .officeFrame .caseEntry .caseTags>span{border:0;padding:0;background:none;text-align:right;font-size:13px;line-height:1.7}
 .officeFrame .caseEntry .caseTags small{display:block;color:#566578;font-weight:400;font-size:12px}
 .officeFrame .caseEntry .caseTags>span:before{display:inline-block;content:'';height:7px;width:7px;background:currentColor;border-radius:50%;margin-right:6px;vertical-align:1px}
-@media(max-width:760px){.officeFrame .caseEntry .caseTags{flex-direction:column;align-items:flex-end;gap:5px}.officeFrame .casePage button.caseEntry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){.officeFrame .caseEntry .caseTags{flex-direction:column;align-items:flex-end;gap:5px}.officeFrame .casePage a.caseEntry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+.casePage a.caseEntry{display:grid;text-decoration:none;color:inherit;cursor:pointer;width:100%;box-sizing:border-box}

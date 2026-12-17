@@ -5,7 +5,7 @@ import {contactValue,type Channel} from "./contact";
 import {smsReady,sendCode,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { randomBytes } from "node:crypto";
+import { randomBytes,randomUUID } from "node:crypto";
 import { admin, digest } from "../lib/tat";
 import { encodePassword, passwordMatches } from "../lib/room-login";
 import { supabaseAdminRequest } from "../lib/supabase";
@@ -22,7 +22,7 @@ export async function currentMember() {
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
-  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&select=id,name,phone,email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
+  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&withdrawn_at=is.null&select=id,name,phone,email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 }
@@ -41,12 +41,20 @@ export async function submitAccount(form: FormData) {
     jar.delete(cookie);
     redirect("/account");
   }
+  if(action==="withdraw"){
+    const member=await currentMember();
+    const token=jar.get(cookie)?.value;
+    if(!member||!token||!form.has("confirmWithdrawal"))redirect("/account");
+    const r=await supabaseAdminRequest(base+"?id=eq."+member.id+"&session_hash=eq."+digest(token)+"&withdrawn_at=is.null&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({withdrawn_at:new Date().toISOString(),room_signal:randomUUID(),session_hash:null,session_until:null,password_digest:await encodePassword(randomBytes(32).toString("hex"))})}).catch(()=>null);
+    if(!r||!(await r.json()).length)redirect("/account?error=withdraw");
+    jar.delete(cookie);jar.delete({name:"aude_login_retry",path:"/account"});redirect("/account?withdrawn=1");
+  }
   const channel=String(form.get("channel")??"") as Channel;
   const column=channel==="email"?"email":"phone";
   const contact=contactValue(channel,form.get(column));
   const phone=contactValue("kakao",form.get("phone"));
   // A number entered for contact only must never be used for login or recovery.
-  const target=base+"?preview=is."+preview+"&"+column+"=eq."+encodeURIComponent(contact)
+  const target=base+"?preview=is."+preview+"&withdrawn_at=is.null&"+column+"=eq."+encodeURIComponent(contact)
     +(column==="phone"?"&email=is.null"+(preview?"":"&phone_verified_at=not.is.null"):"");
   const password = String(form.get("password") ?? "");
   const name = String(form.get("name") ?? "").trim();
@@ -57,6 +65,7 @@ export async function submitAccount(form: FormData) {
   const apply=form.get("apply");
   const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
   const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(intent?intent+"&":"")+"error=";
+  if(action==="login"&&contact)jar.set("aude_login_retry",JSON.stringify({column,contact}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:300});
   if (signup && !validBirth(birth)) redirect(back+"birth");
   if (!contact || (signup && !phone) || (!signup && !reset && action!=="login") || password.length < 8 || password.length > 128 ||
       (reset && (!smsReady || password!==form.get("confirm"))) ||
@@ -100,6 +109,7 @@ export async function submitAccount(form: FormData) {
     failure = error instanceof Error && error.message.includes("23505") ? "duplicate" : "storage";
   }
   if (failure) redirect(back + failure);
+  jar.delete({name:"aude_login_retry",path:"/account"});
   jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
   redirect(intent?"/account?"+intent:"/account");
 }

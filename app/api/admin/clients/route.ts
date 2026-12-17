@@ -78,13 +78,13 @@ export async function GET(request: Request) {
     if (request?.url && new URL(request.url).searchParams.get("view") === "schedule") {
       const rows = await getRows();
       return NextResponse.json(rows.filter(row => isConfirmedClient(row.data)).map(row => {
-        const {id, name, status, clientCode, studentVerification} = clientItem(row);
-        return {id, name, status, clientCode, studentVerification};
+        const {id, name, status, clientCode, studentVerification,sessions} = clientItem(row);
+        return {id, name, status, clientCode, studentVerification,lastSessionNo:Math.max(0,...sessions.map((s:SessionRecord)=>Number(s.sessionNo)||0))};
       }));
     }
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
-    const [rows, operations] = await Promise.all([getRows(detail), getOperations()]);
+    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined)]);
     const appointments = operations.filter(r => r.data.type === "aude-appointment" && !r.data.archived);
     const calendarClients = new Set(appointments.map(r => r.data.clientId));
     const upcoming = appointments.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= Date.now()).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));

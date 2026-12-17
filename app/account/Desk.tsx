@@ -1,5 +1,6 @@
 import Preference from '../forms/Preference'
 import {trustedOperation} from '../lib/operations'
+import {chargeTotals,chargeStatus} from '../lib/operations-model'
 import type {OperationRow} from '../lib/operations-model'
 import Attachment from '../Attachment'
 import {maskedContact} from "./contact";
@@ -28,9 +29,9 @@ export default async function Desk({section,intent,member,office=false,error,sav
   const rows:Entry[]=await result.json();
   const requests=rows.filter(r=>r.kind==="request");
   const caseId=!office&&member.linked_case
-  const operations:OperationRow[]=caseId?(await (await supabaseAdminRequest('/rest/v1/counseling_requests?select=id,data,created_at&data->>type=eq.aude-appointment&data->>clientId=eq.'+caseId)).json()).filter(trustedOperation):[]
-  const bookings=operations.filter(({data:d})=>d.status==='예약'&&!d.archived&&Date.parse(d.startAt!)+(d.duration||60)*60000>Date.now()).map(({id,data:d})=>({id,body:d.kind,details:{start:d.startAt!,amount:String(d.amount||0),link:d.meet||''}}))
-  if(!operations.length)for(const b of rows.filter(r=>r.kind==='booking'&&Date.parse(r.details.start)+3600000>Date.now()))bookings.push({id:b.id,body:b.body,details:{start:b.details.start,amount:b.details.amount,link:b.details.link}})
+  const operations:OperationRow[]=caseId?(await (await supabaseAdminRequest('/rest/v1/counseling_requests?select=id,data,created_at&data->>type=in.(aude-appointment,aude-charge)&data->>clientId=eq.'+caseId)).json()).filter(trustedOperation):[]
+  const bookings=operations.filter(({data:d})=>d.type==='aude-appointment'&&d.status==='예약'&&!d.archived&&Date.parse(d.startAt!)+(d.duration||60)*60000>Date.now()).map(({id,data:d})=>({id,body:d.kind,details:{start:d.startAt!,amount:String(d.amount||0),link:d.meet||''}}))
+  if(!operations.some(r=>r.data.type==='aude-appointment'))for(const b of rows.filter(r=>r.kind==='booking'&&Date.parse(r.details.start)+3600000>Date.now()))bookings.push({id:b.id,body:b.body,details:{start:b.details.start,amount:b.details.amount,link:b.details.link}})
   bookings.sort((a,b)=>a.details.start.localeCompare(b.details.start))
   const shared:{id:string,testName:string,sharedPath?:string,resultFile?:{path:string},deletedAt?:string}[]=caseId?(await (await supabaseAdminRequest('/rest/v1/counseling_requests?select=records:data->assessments&id=eq.'+caseId)).json())[0]?.records||[]:[]
   const pending = rows.filter(row=>row.sender==="client" && row.kind==="file" && !row.seen).map(row=>row.id);
@@ -52,6 +53,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
       {b.details.link&&<a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a>}</section>)}
     {!section&&<Panel id={id} office={office}/>}
+    {!office&&!section&&operations.filter(({data:d})=>d.type==='aude-charge'&&!d.archived&&chargeTotals(d).due>0).map(r=><section className="deskBooking" key={r.id}><h2>결제 안내</h2><p>{r.data.title} · {chargeTotals(r.data).due.toLocaleString('ko-KR')}원</p><a href="#conversation">결제 방법 문의 ↗</a></section>)}
     {!office && <details className="application" open={!!intent||!requests.length}><summary>상담 · 심리검사 신청</summary>
       <form action={action()}>
         <input type="hidden" name="kind" value="request"/>

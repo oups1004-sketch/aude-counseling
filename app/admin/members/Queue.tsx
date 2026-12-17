@@ -4,7 +4,7 @@ import {admin,validId} from '../../lib/tat'
 import {supabaseAdminRequest as db} from '../../lib/supabase'
 import {application} from '../../forms/server'
 import {Fields} from '../../forms/Fields'
-import Tabs from './Tabs'
+import {Count} from './Tabs'
 import Sheet from './Sheet'
 import styles from './directory.module.css'
 import './queue.css'
@@ -13,14 +13,14 @@ async function review(id:string,member:string,form:FormData){
  'use server'
  if(!await admin()||!validId(id)||!validId(member))redirect('/admin')
  const decision=String(form.get('decision'))
- if(!['등록','거절','보류'].includes(decision))redirect('/admin/members')
+ if(!['등록','거절','보류'].includes(decision))redirect('/admin/applications')
  let key
  try{
  const response=await db('/rest/v1/rpc/aude_review_request',{method:'POST',body:JSON.stringify({member_key:member,request_key:id,decision})})
  key=await response.json()
- }catch{redirect('/admin/members?tab=history&request='+id+'&error=decision')}
+ }catch{redirect('/admin/applications?request='+id+'&error=decision')}
  if(decision==='등록'&&key&&validId(key))redirect('/admin/clients?client='+key)
- redirect('/admin/members')
+ redirect('/admin/applications')
 }
 const endpoint='/rest/v1/aude_request_queue?select=*'
 const stamp=(v:string)=>new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'})
@@ -37,16 +37,16 @@ function shortStamp(value:string){
  return date+' '+d.toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})
 }
 export default async function Queue({fresh,request,error,page}:{fresh:boolean;request?:string;error?:string;page:number}){
- const url='/admin/members?tab='+(fresh?'new':'history')
- const back='/admin/members'
+ const url='/admin/applications?tab='+(fresh?'new':'all')
+ const back=url+'&page='+page
  const list:Entry[]=await (await db(endpoint+'&order=sent_at.desc,id.desc&limit=51&offset='+(page-1)*50+(fresh?'&state=eq.'+encodeURIComponent('신규'):''))).json()
  const r=request&&validId(request)?list.find(x=>x.id===request)||(await (await db(endpoint+'&id=eq.'+request)).json())[0] as Entry:undefined
  const original=r?await application(r.id,r.client_id,true):null
  const legacy=r&&!original?(await (await db('/rest/v1/member_preview_items?select=details&id=eq.'+r.id+'&client_id=eq.'+r.client_id)).json())[0]?.details:null
  return <main className={styles.directory}>
- <h1 className={styles.title}>회원 관리</h1><Tabs tab={fresh?"new":"history"}/>
+ <h1 className={styles.title}>신청 관리</h1><nav className="memberTabs"><Link href="/admin/applications" aria-current={!fresh?"page":undefined}>전체 신청</Link><Link href="/admin/applications?tab=new" aria-current={fresh?"page":undefined}>신규 신청 <Count/></Link></nav>
  <div className="intakeList compactRequests">
- {list.slice(0,50).map(row=><Link key={row.id} scroll={false} prefetch={false} href={back+'&request='+row.id}>
+ {list.slice(0,50).map(row=><Link key={row.id} scroll={false} href={back+'&request='+row.id}>
  <span><strong>{row.name}</strong><small>{row.case_no}</small></span><span className="requestKind" data-test={!row.body.startsWith('개인상담')}>{serviceLabel(row.body)}</span><time dateTime={row.sent_at}>{shortStamp(row.sent_at)}</time><em data-state={row.state}>{row.state}</em>
  </Link>)}
  {!list.length&&<p>{fresh?'신규 신청 없음':'신청 내역 없음'}</p>}

@@ -7,8 +7,19 @@ import {assessmentSources,stockMovements} from '../../../lib/assessment-hub'
 import {stockSummary} from '../../../lib/assessment-hub-model'
 export const runtime='nodejs';
 export async function GET(){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const rows=await getOperations();return NextResponse.json({appointments:rows.filter(r=>r.data.type==='aude-appointment'),charges:rows.filter(r=>r.data.type==='aude-charge'),expenses:rows.filter(r=>r.data.type==='aude-expense')},{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
-export async function POST(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json();if(!validId(i.requestId))throw new Error('저장 요청을 확인해 주세요.');const type=i.type as OperationType;const fields=await validateOperation(type,i);return NextResponse.json(type==='aude-appointment'?await saveAppointment(fields,i.requestId,undefined,i.prepayment):await insertOperation(type,fields,i.requestId),{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
+export async function POST(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json();if(!validId(i.requestId))throw new Error('저장 요청을 확인해 주세요.');const type=i.type as OperationType;if(type==='aude-appointment')i.status='예약';const fields=await validateOperation(type,i);return NextResponse.json(type==='aude-appointment'?await saveAppointment(fields,i.requestId,undefined,i.prepayment):await insertOperation(type,fields,i.requestId),{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
 export async function PATCH(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json(),row=await getOperation(i.id);if(i.action==='payment'&&row.data.payments?.some(p=>p.id===i.paymentId))return NextResponse.json(row,{headers:privateHeaders});if(i.version!==row.data.version)throw new Error('다른 변경사항이 저장되었습니다. 기록을 다시 열고 시도해 주세요.');let data=row.data;
+ if(i.action==='appointment-status'){
+  if(data.type!=='aude-appointment'||!['완료','취소','불참'].includes(i.status)||data.status!=='예약')throw Error('예약 상태의 일정만 처리할 수 있습니다.');
+  const fields=await validateOperation(data.type,{...data,startAt:new Date(Date.parse(data.startAt!)+32400000).toISOString().slice(0,16),status:i.status},data);
+  if(i.refund){
+   if(i.status==='완료'||i.refund.confirmed!==true||!data.chargeId)throw Error('실제 환불을 먼저 확인해 주세요.');
+   const charge=await getOperation(data.chargeId);
+   if(charge.data.type!=='aude-charge'||charge.data.clientId!==data.clientId)throw Error('수납 정보 확인이 필요합니다.');
+   if(!charge.data.payments?.some(p=>p.id===i.refund.paymentId))await updateOperation(charge,addPayment(charge.data,{...i.refund,direction:'refund',evidence:'해당 없음'}));
+  }
+  return NextResponse.json(await saveAppointment(fields,row.id,row,undefined,i.retainPayment===true),{headers:privateHeaders});
+ }
  if(i.action==='payment')data=addPayment(data,i);
  else if(i.action==='cancel-receipt'){if(data.type!=='aude-charge'||data.archived)throw new Error('유효한 수납 항목을 선택해 주세요.');if(chargeTotals(data).refunded>0)throw new Error('환불 이력이 있는 수납은 입출금 이력에서 정정해 주세요.');data={...data,payments:(data.payments||[]).map(p=>p.direction==='receipt'?{...p,voided:true}:p)};}
  else if(i.action==='void-payment'){if(data.type!=='aude-charge')throw new Error('결제 항목을 확인해 주세요.');const p=data.payments?.find(p=>p.id===i.paymentId);if(!p)throw new Error('입출금 기록을 찾지 못했습니다.');data={...data,payments:data.payments!.map(p=>p.id===i.paymentId?{...p,voided:true}:p)};if(chargeTotals(data).net<0)throw new Error('연결된 환불 기록을 먼저 정정해 주세요.');}
@@ -21,7 +32,7 @@ export async function PATCH(request:Request){if(!await admin())return NextRespon
  if((stock.find(s=>s.id===m.itemId)?.remaining??0)<m.quantity)throw Error('이미 사용한 검사지가 있어 구매를 취소할 수 없습니다.')
  }
  if(data.type==='aude-appointment')throw new Error('일정 상태를 취소로 변경해 주세요.');if(typeof i.archived!=='boolean')throw new Error('취소 상태를 확인해 주세요.');if(i.archived&&data.type==='aude-charge'&&chargeTotals(data).net>0)throw new Error('보유 중인 수납금이 있습니다. 실제 환불은 환불 기록으로, 오입력은 수납 취소로 처리한 뒤 항목을 취소해 주세요.');if(!i.archived&&data.archiveSource==='appointment')throw new Error('일정에서 취소 상태를 변경해 주세요. 환불한 일정은 새로 등록해 주세요.');data={...data,archived:i.archived,archiveSource:i.archived?'manual':undefined};}
- else if(i.action==='edit'){if(data.type==='aude-charge'&&(await getOperations()).some(r=>r.data.type==='aude-appointment'&&r.data.chargeId===row.id))throw new Error('일정에 연결된 수납 정보는 해당 일정에서 수정해 주세요.');const fields=await validateOperation(data.type,i,data);if(data.type==='aude-appointment')return NextResponse.json(await saveAppointment(fields,row.id,row),{headers:privateHeaders});data={...data,...fields};}
+ else if(i.action==='edit'){if(data.type==='aude-charge'&&(await getOperations()).some(r=>r.data.type==='aude-appointment'&&r.data.chargeId===row.id))throw new Error('일정에 연결된 수납 정보는 해당 일정에서 수정해 주세요.');if(data.type==='aude-appointment')i.status=data.status;const fields=await validateOperation(data.type,i,data);if(data.type==='aude-appointment')return NextResponse.json(await saveAppointment(fields,row.id,row,undefined,['취소','불참'].includes(data.status||'')),{headers:privateHeaders});data={...data,...fields};}
  else throw new Error('요청을 확인해 주세요.');return NextResponse.json(await updateOperation(row,data),{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
 
 

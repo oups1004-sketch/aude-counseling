@@ -11,7 +11,7 @@ function chargeIdFor(id: string) {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
-export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { method: string; date: string }) {
+export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { method: string; date: string }, retainPayment=false) {
   const charge = old?.data.chargeId ? await getOperation(old.data.chargeId) : undefined;
   if (charge && (charge.data.type !== 'aude-charge' || charge.data.clientId !== fields.clientId)) {
     throw new Error('연결된 수납 항목을 확인해 주세요.');
@@ -20,10 +20,10 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   if ((fields.amount || 0) < totals.received) {
     throw new Error('일정 비용을 이미 수납한 금액보다 낮출 수 없습니다. 환불은 수납 화면에 기록해 주세요.');
   }
-  if (fields.status === '취소' && totals.net > 0) {
+  if (['취소','불참'].includes(fields.status||'') && totals.net > 0 && !retainPayment) {
     throw new Error('이미 수납된 일정입니다. 먼저 수납 화면에서 환불을 기록한 뒤 일정을 취소해 주세요.');
   }
-  if (old?.data.status === '취소' && fields.status !== '취소' && totals.refunded > 0) {
+  if (['취소','불참'].includes(old?.data.status||'') && !['취소','불참'].includes(fields.status||'') && totals.refunded > 0) {
     throw new Error('환불한 일정은 복원할 수 없습니다. 재예약은 새 일정으로 등록해 주세요.');
   }
   const id = old?.id || requestId;
@@ -34,8 +34,8 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
     title: fields.title || '상담 일정', memo: fields.memo || '',
     date: seoulDate(fields.startAt!), amount: fields.amount || 0,
     sessionNo: fields.sessionNo,
-    archived: fields.status === '취소' || manuallyArchived,
-    archiveSource: manuallyArchived ? 'manual' : fields.status === '취소' ? 'appointment' : undefined,
+    archived: ['취소','불참'].includes(fields.status||'') || manuallyArchived,
+    archiveSource: manuallyArchived ? 'manual' : ['취소','불참'].includes(fields.status||'') ? 'appointment' : undefined,
   };
   const updatedAt = new Date().toISOString();
   const appointmentData = old

@@ -13,7 +13,7 @@ const bucket = "aude-assessment-private";
 const states = assessmentStates;
 const clean = (v: unknown, max = 2000) => String(v ?? "").trim().slice(0, max);
 type Attachment = { path: string; name: string };
-type RecordItem = {sharedPath?:string; id: string; testName: string; date: string; status: string; scores: string; note: string; deliveryText?: string; interpretationDate: string; reaction: string; resultFile?: Attachment; summaryFile?: Attachment; updatedAt: string; stockItemId?: string; deletedAt?: string };
+type RecordItem = {sharedPath?:string; completedDate?:string; scheduledDate?:string; id: string; testName: string; date: string; status: string; scores: string; note: string; deliveryText?: string; interpretationDate: string; reaction: string; resultFile?: Attachment; summaryFile?: Attachment; updatedAt: string; stockItemId?: string; deletedAt?: string };
 async function authorized() {
   return verifyAdminSession((await cookies()).get("aude_admin_token")?.value);
 }
@@ -82,10 +82,13 @@ export async function POST(request: Request) {
     if(date&&interpretationDate&&interpretationDate<date) throw new Error("해석일은 실시일보다 빠를 수 없습니다.");
     const stockItemId=old?.stockItemId||clean(form.get("stockItemId"),80);
     if(stockItemId&&!(await stockMovements(await getOperations())).some(m=>m.itemId===stockItemId)) throw new Error("보유 검사지를 확인해 주세요.");
+    const completedDate=form.has('completedDate')?clean(form.get('completedDate'),20):old?.completedDate||''
+    const scheduledDate=form.has('scheduledDate')?clean(form.get('scheduledDate'),20):old?.scheduledDate||''
+    if([completedDate,scheduledDate].some(d=>d&&!validDate(d))||date&&completedDate&&completedDate<date||completedDate&&scheduledDate&&scheduledDate<completedDate)throw Error('검사 진행 날짜를 확인해 주세요.')
     const stage=clean(form.get('stage'),30)||old?.status||'발송 전'
     const status=interpretationDate||(old&&!old.interpretationDate&&assessmentStatus(old.status)==="해석 완료")?"해석 완료":stage;
     if (!testName || !states.includes(status)) throw new Error("검사명과 진행 상태를 확인해 주세요.");
-    const record: RecordItem = { ...old, id: old?.id || requestId || crypto.randomUUID(), testName, stockItemId, date: clean(form.get("date"), 20), status, deliveryText: form.has("deliveryText") ? clean(form.get("deliveryText"), 16000) : old?.deliveryText || "", scores: clean(form.get("scores"), 16000), note: clean(form.get("note"), 8000), interpretationDate: clean(form.get("interpretationDate"), 20), reaction: clean(form.get("reaction"), 4000), updatedAt: new Date().toISOString() };
+    const record: RecordItem = { ...old, completedDate,scheduledDate, id: old?.id || requestId || crypto.randomUUID(), testName, stockItemId, date: clean(form.get("date"), 20), status, deliveryText: form.has("deliveryText") ? clean(form.get("deliveryText"), 16000) : old?.deliveryText || "", scores: clean(form.get("scores"), 16000), note: clean(form.get("note"), 8000), interpretationDate: clean(form.get("interpretationDate"), 20), reaction: clean(form.get("reaction"), 4000), updatedAt: new Date().toISOString() };
     for (const key of ["resultFile", "summaryFile"] as const) {
       const file = form.get(key);
       if (!(file instanceof File) || !file.size) continue;

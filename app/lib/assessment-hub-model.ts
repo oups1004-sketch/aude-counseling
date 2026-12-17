@@ -1,6 +1,6 @@
 import { seoulDate } from './operations-model';
 import type { OperationRow } from './operations-model';
-export type AssessmentEntry={key:string;id:string;source:'slot'|'tat'|'rorschach';clientId:string;clientName:string;service:string;testName:string;date:string;manualInterpretationDate:string;interpretationDate:string;scheduledAt:string;appointmentId:string;status:string;deletedAt?:string;stockItemId?:string;updatedAt?:string;legacyCompleted?:boolean};
+export type AssessmentEntry={key:string;id:string;usage?:string;fee?:string;price?:number;chargeId?:string;completedDate?:string;scheduledDate?:string;source:'slot'|'tat'|'rorschach';clientId:string;clientName:string;service:string;testName:string;date:string;manualInterpretationDate:string;interpretationDate:string;scheduledAt:string;appointmentId:string;status:string;deletedAt?:string;stockItemId?:string;updatedAt?:string;legacyCompleted?:boolean};
 export type StockItem={id:string;name:string;format:string;purchased:number;adjustment:number;used:number;remaining:number;movements:StockMovement[]};
 export type StockMovement={id:string;itemId:string;name:string;format:string;date:string;quantity:number;amount?:number;kind:'purchase'|'initial'|'adjustment';note:string};
 export function linkInterpretation(entry:AssessmentEntry,appointments:OperationRow[]):AssessmentEntry {
@@ -9,7 +9,7 @@ export function linkInterpretation(entry:AssessmentEntry,appointments:OperationR
  const reserved=linked.filter(r=>r.data.status==='예약').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
  const interpretationDate=entry.manualInterpretationDate||(completed?.data.startAt?seoulDate(completed.data.startAt):'');
  const done=!!interpretationDate||!!entry.legacyCompleted;
- return {...entry,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||'',appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved?'해석 예약':['발송 전','검사 진행 중'].includes(entry.status)?entry.status:'해석 대기'};
+ return {...entry,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||(entry.scheduledDate?entry.scheduledDate+'T00:00:00+09:00':''),appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved||entry.scheduledDate?'해석 예약':['발송 전','검사 진행 중'].includes(entry.status)?entry.status:'해석 대기'};
 }
 export function stockSummary(movements:StockMovement[],entries:AssessmentEntry[],usage:Record<string,number>={}):StockItem[]{
  const items=new Map<string,StockItem>();

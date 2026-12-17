@@ -1,6 +1,6 @@
 export const operationTypes=['aude-appointment','aude-charge','aude-expense'] as const;
 export type OperationType=typeof operationTypes[number];
-export const appointmentKinds=['개인상담','검사 실시','해석상담'] as const;
+export const appointmentKinds=['개인상담','해석상담','투사검사 실시'] as const;
 export const appointmentStatuses=['예약','완료','취소','불참'] as const;
 export const paymentMethods=['아우데 사업자 계좌','상담자 이성민 계좌','카드결제'] as const;
 export const evidenceStatuses=['확인 필요','처리 완료','해당 없음'] as const;

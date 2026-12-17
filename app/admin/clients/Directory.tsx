@@ -86,7 +86,7 @@ export default function Directory(ctx:Context) {
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <div ref={box}>{filtered.map((client) => (
-            <button className="caseEntry" key={client.id} onClick={() => router.push("/admin/clients?client="+client.id)}>
+            <Link className="caseEntry" key={client.id} href={"/admin/clients?client="+client.id} onPointerEnter={()=>void officeFetch("/api/admin/clients?client="+client.id).catch(()=>{})}>
               <span className="caseWho"><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)}</small>
                 {client.studentVerification&&<em className="studentBadge">{client.studentVerification.kind}</em>}
                 {unread.includes(client.id)&&<small className="roomUnread">새 메시지</small>}
@@ -94,7 +94,7 @@ export default function Directory(ctx:Context) {
               <span className="casePhone">{hit(displayPhone(client.contact),query)}</span>
               <CaseTags client={client}/>
 
-            </button>
+            </Link>
           ))}</div>
         </div>
       </section>
@@ -103,7 +103,7 @@ export default function Directory(ctx:Context) {
   );
 }
 function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessmentsChange, onVerificationChange }: { ctx:Context;onVerificationChange:(v:Verification|null)=>void; client: Client; busy: boolean; setBusy: (v: boolean) => void; onClose: () => void; onSaved: () => void; onAssessmentsChange:(records:AssessmentRecord[])=>void }) {
-  const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":"기본정보")
+  const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":"기본정보")
   const [goal,setGoal]=useState(client.goal||"")
   const [drawer,open]=useState(false)
   const [sessionDirty,mark]=useState(false)
@@ -152,7 +152,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     <StudentVerification clientId={client.id} value={client.studentVerification} onSaved={onVerificationChange} onDirty={setStudentDirty} onBusy={setBusy} /></div>
     <div hidden={tab!=="상담기록"}><div className="sessionSection"><div className="sessionHeading"><h3>회기 기록 <span>{client.sessionCount}</span></h3><button onClick={()=>{if(!sessionDirty||confirm("작성 중인 회기 기록을 지울까요?")){mark(false);setSessionOpen(!sessionOpen)}}}>+ 회기 기록</button></div>{sessionOpen && <form onChange={()=>mark(true)} className="sessionForm" onSubmit={addSession}><label>회기<input name="sessionNo" type="number" min="1" defaultValue={client.sessionCount + 1} /></label><label>상담일<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} /></label><label className="wide">회기 요약<textarea name="summary" rows={5} required placeholder="주요 호소, 상담 내용, 관찰 등을 기록" /></label><label className="wide">다음 회기 계획<textarea name="nextPlan" rows={3} /></label><button className="workspacePrimary wide" disabled={busy}>{busy ? "저장 중…" : "회기 저장"}</button></form>}
       <div className="sessionList">{[...client.sessions].reverse().map((session) => <article key={session.id}><div><b>{session.sessionNo}회기</b><span>{session.date}</span></div><p>{session.summary || "요약 없음"}</p>{session.nextPlan && <small>다음 계획 · {session.nextPlan}</small>}</article>)}{client.sessions.length === 0 && <p className="sessionEmpty">기록 없음</p>}</div></div>
-    </div><div hidden={tab!=="심리검사"}><AssessmentRecords onRecordsChange={onAssessmentsChange} clientName={client.name} clientId={client.id} initial={client.assessments || []} onDirty={setAssessmentDirty} />
+    </div><div hidden={tab!=="심리검사"}>{(tab==="심리검사"||assessmentDirty)&&<AssessmentRecords onRecordsChange={onAssessmentsChange} clientName={client.name} clientId={client.id} initial={client.assessments || []} onDirty={setAssessmentDirty} />}
     </div>
     {tab==="1:1 대화"&&<Room clientId={ctx.member||client.id} memberId={ctx.member} onDirty={setRoomDirty}/>}
     </div>
@@ -172,8 +172,7 @@ function CaseTags({client:c}:{client:Client}){
  const assessment=/검사/.test(service)&&!service.includes('개인상담')
  const names=new Set(c.tests||[])
  const requested=service.split(/\s*·\s*/).slice(1).find(v=>v&&!/[0-9](원|분)|상의|결정/.test(v))
- if(assessment&&requested)names.add(requested)
- if(assessment&&!names.size)names.add(service.includes('패키지')?'MMPI-2 + TCI + SCT':service.includes('맞춤')?'맞춤형 검사':'심리검사')
+ if(assessment&&!names.size)names.add('검사 미등록')
  const count=c.completed??0
  const active=c.status==='진행'
  const visit=c.nextSessionAt?shortDate(c.nextSessionAt):''

@@ -4,15 +4,15 @@ import { useEffect, useState } from "react";
 import {
   CalendarDays,
   Inbox,
-  Wallet,
+  Users, MessagesSquare,
   ChevronLeft,
   ChevronRight,
-  Plus,
+
   Search,
 } from "lucide-react";
 import {
   Operations,
-  monthTotals,
+
   seoulDate,
   seoulLocal,
 } from "../lib/operations-model";
@@ -31,9 +31,11 @@ type Entry = {
 export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   const [applications,setApplications]=useState<Entry[]>([])
   const [freshCount,updateCount]=useState<number|null>(null)
+  const [counts,setCounts]=useState<{members:number;messages:number;stories:number}>();
   const [missing,flag]=useState(false)
   useEffect(()=>{
     let live=true
+    fetch('/api/admin/home-counts',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(live&&v)setCounts(v)}).catch(()=>{})
     fetch('/api/admin/member-applications?count=1',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(live)updateCount(Number(v))}).catch(()=>{})
     fetch('/api/admin/member-applications',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{if(live)setApplications(rows)}).catch(()=>{if(live)flag(true)})
     return ()=>{live=false}
@@ -65,7 +67,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
     setDate(seoulDate(new Date(Date.UTC(year, m - 1 + offset, 1))));
   }
   const schedule = (data?.appointments || [])
-    .filter(({ data: a }) => a.startAt && a.status !== "취소" && !a.archived)
+    .filter(({ data: a }) => a.startAt && !["취소","불참"].includes(a.status||"") && !a.archived)
     .sort((a, b) => Date.parse(a.data.startAt!) - Date.parse(b.data.startAt!));
   const selected = schedule.filter(
     (row) => seoulDate(row.data.startAt!) === date,
@@ -78,27 +80,10 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   );
   const next = selected.find(({data}) => data.status === "예약" && Date.parse(data.startAt!) >= Date.now());
   const metrics = [
-    {
-      title: "오늘 일정",
-      icon: CalendarDays,
-      count: data
-        ? schedule.filter((row) => seoulDate(row.data.startAt!) === today)
-            .length
-        : null,
-      url: "/admin/calendar",
-    },
-    {
-      title: "신규 신청",
-      icon: Inbox,
-      count: freshCount??(missing?null:applications.filter((e) => e.fresh).length),
-      url: "/admin/members?tab=new",
-    },
-    {
-      title: "미수납",
-      icon: Wallet,
-      count: data ? monthTotals(data, month).unpaidCount : null,
-      url: "/admin/finance",
-    },
+    {title:"전체 회원",icon:Users,count:counts?.members??null,url:"/admin/members",unit:"명"},
+    {title:"신규 신청",icon:Inbox,count:freshCount,url:"/admin/applications?tab=new",unit:"건"},
+    {title:"신규 사연",icon:Inbox,count:counts?.stories??null,url:"/admin/stories",unit:"건"},
+    {title:"새 메시지",icon:MessagesSquare,count:counts?.messages??null,url:"/admin/messages",unit:"건"},
   ];
   return (
     <section className="officeHome">
@@ -112,18 +97,14 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
             })}
           </time>
         </div>
-        <Link className="officePrimary" href={"/admin/calendar?new=" + date}>
-          <Plus size={18} />
-          일정 등록
-        </Link>
       </div>
       <div className="officeMetrics">
-        {metrics.map(({ title, count, url, icon: Icon }) => (
+        {metrics.map(({ title, count, url, icon: Icon, unit }) => (
           <Link key={title} href={url}>
             <Icon size={22} />
             <div>
               {title}
-              <strong>{count === null ? "—" : count + "건"}</strong>
+              <strong>{count === null ? "—" : count + unit}</strong>
             </div>
           </Link>
         ))}
@@ -217,7 +198,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
         <Link
           className="officeRow officeEntry"
           key={e.id}
-          href={e.member?"/admin/members?tab=history&request="+e.id:(e.kind==="사연"?"/admin/stories?find=":"/admin/inbox?find=") + encodeURIComponent(e.code)}
+          href={e.member?"/admin/applications?request="+e.id:(e.kind==="사연"?"/admin/stories?find=":"/admin/inbox?find=") + encodeURIComponent(e.code)}
         >
           <time>{e.code}</time>
           <b>{e.name}</b>
@@ -226,15 +207,15 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
           <small data-active={e.fresh}>{e.fresh ? "신규" : e.status}</small>
         </Link>
       ))}
-      {missing&&<p>회원 신청을 불러오지 못했습니다. <a href="/admin/members">회원 관리</a></p>}
+      {missing&&<p>회원 신청을 불러오지 못했습니다. <a href="/admin/applications">신청 관리</a></p>}
       {!results.length && (
         <p>{search ? "일치하는 접수가 없습니다." : "접수 내역이 없습니다."}</p>
       )}
       <Link
         className="officeMore"
-        href="/admin/members"
+        href="/admin/applications"
       >
-        회원 보기 →
+        신청 보기 →
       </Link>
     </section>
   );

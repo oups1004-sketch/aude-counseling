@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { admin,error,privateHeaders,validId } from '../../../lib/tat';
 import { assessmentSources,stockMovements,insertStock } from '../../../lib/assessment-hub';
 import { linkInterpretation,stockSummary } from '../../../lib/assessment-hub-model';
-import { getOperations,insertOperation } from '../../../lib/operations';
+import { getOperations,insertOperation,getOperation } from '../../../lib/operations';
 import { text,validDate,paymentMethods,paymentAccount,amount } from '../../../lib/operations-model';
 import { supabaseAdminRequest } from '../../../lib/supabase';
 export const runtime='nodejs';
@@ -45,6 +45,7 @@ export async function PATCH(request:Request){
   const data={...d,examDate:i.date||'',interpretationDate:i.interpretationDate||'',version:(d.version||0)+1,...(entry.source==='rorschach'?{recordsVersion:(d.recordsVersion||0)+1}:{})};
   const saved=await supabaseAdminRequest('/rest/v1/counseling_requests?id=eq.'+row.id+'&data->>version='+(d.version===undefined?'is.null':'eq.'+d.version),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data})});if(!(await saved.json()).length)throw new Error('검사 내용이 변경되었습니다. 다시 시도해 주세요.');
  }else{
+  if(entry.chargeId){const charge=await getOperation(entry.chargeId);if(!charge.data.archived)throw Error('연결된 수납 항목을 먼저 취소해 주세요. 결제 이력은 보존됩니다.')}
   const record=entry.source==='slot'?c.data.assessments.find((r:any)=>r.id===entry.id):projectives.find(r=>r.id===entry.id)!.data;
   await supabaseAdminRequest('/rest/v1/rpc/delete_aude_assessment',{method:'POST',body:JSON.stringify({target_client:c.id,target_key:entry.key,expected_record:record,cleanup_files:assessmentFiles(entry.source,c.id,entry.id,record)})});
   await cleanupAssessmentFiles(c.id);

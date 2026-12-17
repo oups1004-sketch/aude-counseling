@@ -1,3 +1,4 @@
+import {cookies} from "next/headers";
 import Region from "./Region";
 import {Privacy} from "../Privacy";
 import Desk from "./Desk";
@@ -16,23 +17,29 @@ const errors: Record<string,string> = {
   duplicate:"이미 가입한 연락처예요. 로그인해 주세요.",
   login:"연락처와 비밀번호를 확인해 주세요.",
   storage:"회원 저장소 연결을 확인해 주세요.",
+  withdraw:"탈퇴 처리에 실패했습니다. 다시 시도해 주세요.",
 };
 
-export default async function Account({searchParams}:{searchParams:Promise<{via?:string;changed?:string;apply?:string;mode?:string;error?:string;saved?:string}>}) {
+export default async function Account({searchParams}:{searchParams:Promise<{via?:string;changed?:string;withdrawn?:string;apply?:string;mode?:string;error?:string;saved?:string}>}) {
   const preview=await admin();
-  const {mode,error,saved,apply,changed,via} = await searchParams;
+  const {mode,error,saved,apply,changed,via,withdrawn} = await searchParams;
   const intent=apply==="assessment"||apply==="counseling"?apply:"";
   const signup = mode === "signup";
   const reset = mode === "reset";
   const suffix=intent?"&apply="+intent:"";
   const member = await currentMember();
+  let retry="";
+  if(error&&!signup&&!reset){try{const value=JSON.parse((await cookies()).get("aude_login_retry")?.value||"{}");if(value.column===via&&typeof value.contact==="string")retry=value.contact}catch{}}
+
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>
-    <div className="accountHeading"><small>AUDE {preview && "· 관리자 미리보기"}</small>
+    <div className="accountHeading"><small>AUDE</small>
     <h1>{member ? "내 상담실" : signup ? "회원가입" : reset?"비밀번호 찾기":"로그인"}</h1></div>
     {member ? <>
       <Desk intent={intent} member={member} error={error} saved={saved}/>
-      <form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
+      <div className="accountEnd"><form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
+      <details><summary>회원 탈퇴</summary><form action={submitAccount}><p>탈퇴하면 내 상담실을 이용할 수 없습니다. 상담·거래 기록 중 보관이 필요한 정보는 별도 검토 후 파기됩니다.</p><label><input type="checkbox" name="confirmWithdrawal" required/> 탈퇴에 동의합니다.</label><button name="action" value="withdraw">탈퇴하기</button></form></details></div>
     </> : <>
+      {withdrawn==="1"&&<p role="status">회원 탈퇴가 접수되어 계정 이용이 종료되었습니다.</p>}
       {changed==="1" && !signup && !reset && <p role="status">비밀번호가 변경됐습니다. 새 비밀번호로 로그인해 주세요.</p>}
       {reset && <p>가입할 때 인증한 연락처로 인증한 뒤 새 비밀번호를 입력해 주세요.</p>}
 
@@ -50,7 +57,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
           </div></fieldset>
         </>}
         {signup&&<Region/>}
-        <PhoneField login={!reset&&!signup} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} preview={preview}/>
+        <PhoneField login={!reset&&!signup} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} initialValue={retry} preview={preview}/>
         <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="8자 이상"/></label>
         {(signup||reset) && <>
           <label>비밀번호 확인<input name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password"/></label>

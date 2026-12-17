@@ -472,3 +472,6 @@ div.officeEntry span {
  .officeFrame .officeRow[data-kind] span{padding:3px 4px;font-size:11px}
  .officeFrame .officeRow[data-next=true]{padding-left:6px}
 }
+
+
+.officeHome .officeMetrics{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.officeHome .officeMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.officeHome .officeMetrics a{border:1px solid var(--admin-line);border-radius:12px}}

@@ -18,7 +18,7 @@ import {
 
 const sections = [
   { key: "home", href: "/admin", label: "홈", icon: House },
-  { key: "members", href: "/admin/members", label: "회원", icon: Contact },
+  { key: "applications", href: "/admin/applications", label: "신청 관리", icon: Inbox },
   { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
     key: "calendar",
@@ -37,6 +37,7 @@ const sections = [
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
   { key:"stories",href:"/admin/stories",label:"사연 관리",icon:Inbox },
   { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
+  { key: "members", href: "/admin/members", label: "회원", icon: Contact },
 ] as const;
 
 function canLeave() {
@@ -96,10 +97,10 @@ export default function AdminHeader() {
             onClick={e=>{if(!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&pathname!==href)setPending(href)}}
             data-pending={pending===href||undefined}
             href={href}
-            aria-current={pathname === href || (key==="members" && pathname==="/admin/inbox") ? "page" : undefined}
+            aria-current={pathname === href || (key==="applications" && pathname==="/admin/inbox") ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
-            {label}{key==="messages"&&<Count messages/>}{key==="members"&&<Count key={pathname}/>}
+            {label}{key==="messages"&&<Count messages/>}{key==="applications"&&<Count key={pathname}/>}
           </Link>
         ))}
       </nav>

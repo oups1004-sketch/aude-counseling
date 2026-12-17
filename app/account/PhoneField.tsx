@@ -4,12 +4,12 @@ import {requestCode} from "./actions";
 import {formatPhoneInput} from "./phone-format";
 import {contactValue,type Channel} from "./contact";
 
-type Props={channels:Record<Channel,boolean>;reset:boolean;login:boolean;preview:boolean;emailFirst:boolean};
-export default function PhoneField({channels,reset,login,preview,emailFirst}:Props) {
+type Props={channels:Record<Channel,boolean>;reset:boolean;login:boolean;preview:boolean;emailFirst:boolean;initialValue?:string};
+export default function PhoneField({channels,reset,login,preview,emailFirst,initialValue=""}:Props) {
   const phone:Channel=channels.sms&&!channels.kakao?"sms":"kakao";
   const [channel,setChannel]=useState<Channel>((emailFirst || (!channels[phone] && channels.email))?"email":phone);
-  const [number,setNumber]=useState("");
-  const [address,setAddress]=useState("");
+  const [number,setNumber]=useState(!emailFirst?initialValue.replace(/^(010)(\d{4})(\d{4})$/,"$1-$2-$3"):"");
+  const [address,setAddress]=useState(emailFirst?initialValue:"");
   const [ticket,setTicket]=useState("");
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState("");

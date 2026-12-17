@@ -11,7 +11,7 @@ export function transactions(data:Operations,month:string,account:AccountFilter,
  for(const row of data.charges){
   const d=row.data,a=appointments.get(row.id)
   const date=a?.startAt?seoulDate(a.startAt):d.date||seoulDate(row.created_at)
-  const label=[d.clientName,a?.kind||d.title,a?.sessionNo?a.sessionNo+'회기':''].filter(Boolean).join(' · ')
+  const label=[d.clientName,a?.kind||d.title,a?.kind==='개인상담'&&a.sessionNo?a.sessionNo+'회기':''].filter(Boolean).join(' · ')
   const due=chargeTotals(d).due
   if(due&&(unpaid||account==='all'&&date.startsWith(month)))result.push({row,date,kind:'미수납',method:'—',amount:due,id:row.id,label})
   if(unpaid)continue
