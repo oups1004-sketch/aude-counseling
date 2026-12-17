@@ -31,9 +31,11 @@ export function transactions(data:Operations,month:string,account:AccountFilter,
 export default function Ledger({data,month,client,account,onOpen}:{data:Operations;month:string;client:string;account:AccountFilter;onOpen:(row:OperationRow,refund:boolean)=>void}){
  const [tab,set]=useState('전체 내역'),[q,search]=useState('')
  const scoped=useMemo(()=>client?{...data,expenses:[],charges:data.charges.filter(r=>r.data.clientId===client)}:data,[data,client])
- const totals=monthTotals(scoped,month,account)
- const lines=useMemo(()=>transactions(scoped,month,account,tab==='미수납'),[scoped,month,account,tab])
- const visible=lines.filter(l=>(tab==='전체 내역'||l.kind===tab||tab==='지출'&&l.row.data.type==='aude-expense')&&[l.label,l.method,l.row.data.memo].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const totals=useMemo(()=>monthTotals(scoped,month,account),[scoped,month,account])
+ const unpaid=tab==="미수납"
+ const needle=q.trim().toLowerCase()
+ const lines=useMemo(()=>transactions(scoped,month,account,unpaid),[scoped,month,account,unpaid])
+ const visible=lines.filter(l=>(tab==='전체 내역'||l.kind===tab||tab==='지출'&&l.row.data.type==='aude-expense')&&[l.label,l.method,l.row.data.memo].join(' ').toLowerCase().includes(needle))
  return <section className="ledger">
  <div className="balanceLine">{[['수납',totals.net],['지출',totals.spent],['수지차액',totals.balance],['미수납',totals.due]].map(([title,amount])=><div key={title}><span>{title}{title==='미수납'&&<small>전체 기간</small>}{title==='수납'&&!!totals.refunded&&<small>환불 반영</small>}</span><strong>{won(Number(amount))}</strong></div>)}</div>
  <div className="ledgerBar"><nav>{['전체 내역','미수납','지출','환불'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>set(t)}>{t}{t==='미수납'&&totals.unpaidCount>0&&<small>{totals.unpaidCount}</small>}</button>)}</nav>

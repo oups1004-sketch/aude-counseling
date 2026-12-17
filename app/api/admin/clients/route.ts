@@ -85,22 +85,32 @@ export async function GET(request: Request) {
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
     const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined,!detail)]);
     const appointments = operations.filter(r => r.data.type === "aude-appointment" && !r.data.archived);
-    const calendarClients = new Set(appointments.map(r => r.data.clientId));
-    const upcoming = appointments.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= Date.now()).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));
+    const byClient=new Map<string,typeof appointments>()
+    const now=Date.now()
+    for(const row of appointments){
+      const id=row.data.clientId
+      if(!id)continue
+      const list=byClient.get(id)
+      if(list)list.push(row)
+      else byClient.set(id,[row])
+    }
+    const futureFor = (list:typeof appointments)=>list.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= now).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));
     const clients = rows.filter((row) => isConfirmedClient(row.data)).map(row => {
       const item = clientItem(row);
       const {id,name,contact,clientCode,status,service,sessionCount}=item
-      const counseling=appointments.filter(r=>r.data.clientId===id&&r.data.kind==='개인상담')
+      const own=byClient.get(id)??[]
+      const upcoming=futureFor(own)
+      const counseling=own.filter(r=>r.data.kind==='개인상담')
       const completed=counseling.filter(r=>r.data.status==='완료').length
-      const booked=counseling.some(r=>r.data.status==='예약'&&Date.parse(r.data.startAt!)>=Date.now())
+      const booked=counseling.some(r=>r.data.status==='예약'&&Date.parse(r.data.startAt!)>=now)
       const tests=item.assessments.filter(a=>!a?.deletedAt).map(a=>text(a?.testName,80)).filter(Boolean)
       const next=upcoming.find(r=>r.data.clientId===id&&r.data.kind==='개인상담')
       const interpretation=upcoming.find(r=>r.data.clientId===id&&r.data.kind==='해석상담')
-      const stages=item.assessments.filter(a=>a&&!a.deletedAt).map(a=>appointments.some(r=>r.data.clientId===id&&r.data.status==='완료'&&r.data.assessmentKeys?.includes('slot:'+a.id))?'해석 완료':a.status)
+      const stages=item.assessments.filter(a=>a&&!a.deletedAt).map(a=>own.some(r=>r.data.status==='완료'&&r.data.assessmentKeys?.includes('slot:'+a.id))?'해석 완료':a.status)
       const examStage=['발송 전','검사 진행 중','해석 대기','해석 완료'].find(v=>stages.includes(v))
       const lastDate=counseling.filter(r=>r.data.status==='완료').map(r=>r.data.startAt!).sort().at(-1)
       const summary={lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
-      return {...(detail?{...item,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: calendarClients.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
+      return {...(detail?{...item,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: byClient.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {

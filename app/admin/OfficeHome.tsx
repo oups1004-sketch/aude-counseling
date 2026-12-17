@@ -3,9 +3,8 @@ import dynamic from 'next/dynamic'
 const Detail=dynamic(()=>import('./OperationsWorkspace').then(m=>m.OperationDetail))
 import { officeFetch } from "./officeData";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays,
   Inbox,
   Users, MessagesSquare,
   ChevronLeft,
@@ -38,12 +37,12 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   const [missing,flag]=useState(false)
   useEffect(()=>{
     let live=true
-    fetch('/api/admin/home-counts',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(live&&v)setCounts(v)}).catch(()=>{})
-    fetch('/api/admin/member-applications?count=1',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(live)updateCount(Number(v))}).catch(()=>{})
-    fetch('/api/admin/member-applications',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{if(live)setApplications(rows)}).catch(()=>{if(live)flag(true)})
+    officeFetch('/api/admin/home-counts',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(live&&v)setCounts(v)}).catch(()=>{})
+    officeFetch('/api/admin/member-applications?count=1',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(live)updateCount(Number(v))}).catch(()=>{})
+    officeFetch('/api/admin/member-applications',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{if(live)setApplications(rows)}).catch(()=>{if(live)flag(true)})
     return ()=>{live=false}
   },[])
-  const entries=[...applications,...other.filter(x=>x.kind==="사연")].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
+  const entries=useMemo(()=>[...applications,...other.filter(x=>x.kind==="사연")].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),[applications,other])
   const [active,select]=useState(""),[saving,setSaving]=useState(false)
   const today = seoulDate();
   const [date, setDate] = useState(today);
@@ -70,13 +69,20 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   function move(offset: number) {
     setDate(seoulDate(new Date(Date.UTC(year, m - 1 + offset, 1))));
   }
-  const schedule = (data?.appointments || [])
+  const schedule = useMemo(()=>(data?.appointments || [])
     .filter(({ data: a }) => a.startAt && !["취소","불참"].includes(a.status||"") && !a.archived)
-    .sort((a, b) => Date.parse(a.data.startAt!) - Date.parse(b.data.startAt!));
-  const selected = schedule.filter(
-    (row) => seoulDate(row.data.startAt!) === date,
-  );
-  const booked = new Set(schedule.map((row) => seoulDate(row.data.startAt!)));
+    .sort((a, b) => Date.parse(a.data.startAt!) - Date.parse(b.data.startAt!)),[data?.appointments]);
+  const booked = useMemo(()=>{
+    const days=new Map<string,typeof schedule>()
+    for(const row of schedule){
+      const key=seoulDate(row.data.startAt!)
+      const list=days.get(key)
+      if(list)list.push(row)
+      else days.set(key,[row])
+    }
+    return days
+  },[schedule])
+  const selected=booked.get(date)??[];
   const results = entries.filter((entry) =>
     [entry.name, entry.code].some((value) =>
       value.toLowerCase().includes(search.trim().toLowerCase()),

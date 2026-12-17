@@ -12,8 +12,9 @@ import Link from "next/link";
 import VisitorStats from "./VisitorStats";
 import "./story-management.css";
 
+const koreanDay=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul"})
 function retentionDate(value:string){
-  return new Date(value).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"});
+  return koreanDay.format(new Date(value));
 }
 type Kind = "intake" | "assessment" | "story";
 type Submission = {
@@ -117,9 +118,12 @@ export default function AdminPage() {
 
   const load = useCallback(async () => {
     const home = window.location.pathname === "/admin";
-    if (home) void officeFetch("/api/admin/operations").catch(() => {});
+    if(home)for(const endpoint of ["operations","member-applications","home-counts"]){
+      void officeFetch("/api/admin/"+endpoint).catch(()=>{})
+    }
+    const view=home?"home":window.location.pathname==="/admin/stories"?"stories":"inbox"
     const [response, statusResponse] = await Promise.all([
-      officeFetch("/api/admin/submissions"),
+      officeFetch("/api/admin/submissions?view="+view),
       home || window.location.pathname==="/admin/stories" ? null : officeFetch("/api/admin/counseling-status").catch(() => null),
     ]);
     if (response.status === 401) {
@@ -414,13 +418,13 @@ export default function AdminPage() {
 
       <section className="adminDashboard">
         <div className="adminTitle intakeTitle">
-          <div><h1>{stories?"사연 관리":"신청 기록"}</h1><button className={`intakeUnread ${onlyNew ? "active" : ""}`} onClick={() => { setActiveTab(stories?"story":"all"); setDecisionFilter("전체"); setOnlyNew(!onlyNew); }} aria-pressed={onlyNew}>신규 <strong>{items.filter(isNew).length}건</strong></button></div>
-          <div hidden={stories}><div className="intakeStatusToggles"><button className={counselingOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("counseling")}><i />상담 {counselingOpen ? "받는 중" : "중지"}</button><button className={assessmentOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("assessment")}><i />검사 {assessmentOpen ? "받는 중" : "중지"}</button></div></div>
+          <div><h1>신청 기록</h1><button className={`intakeUnread ${onlyNew ? "active" : ""}`} onClick={() => { setActiveTab("all"); setDecisionFilter("전체"); setOnlyNew(!onlyNew); }} aria-pressed={onlyNew}>신규 <strong>{items.filter(isNew).length}건</strong></button></div>
+          <div><div className="intakeStatusToggles"><button className={counselingOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("counseling")}><i />상담 {counselingOpen ? "받는 중" : "중지"}</button><button className={assessmentOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("assessment")}><i />검사 {assessmentOpen ? "받는 중" : "중지"}</button></div></div>
         </div>
         <section className="intakePanel" aria-label="접수 목록">
-        <div className="adminToolbar" style={stories?{display:"none"}:undefined}>
+        <div className="adminToolbar">
           <div className="adminTabs">
-            {tabs.filter(t=>stories?t.key==="story":t.key!=="story").map((tab) => (
+            {tabs.filter(t=>t.key!=="story").map((tab) => (
               <button key={tab.key} className={`kindTab kind-${tab.key} ${activeTab === tab.key ? "active" : ""}`} aria-pressed={activeTab === tab.key} onClick={() => { setActiveTab(tab.key); setOnlyNew(false); setDecisionFilter("전체"); }}>
                 {tab.label}<span>{tab.key === "all" ? items.length : items.filter((item) => item.kind === tab.key).length}</span>
               </button>
@@ -431,13 +435,10 @@ export default function AdminPage() {
 
         <div className="intakeFilterbar">
         {activeTab !== "story" && <div className="decisionFilters">{["전체", "신규", "확인", "보류", "확정", "거절"].map((value) => <button key={value} className={decisionFilter === value ? "active" : ""} aria-pressed={decisionFilter === value} onClick={() => { setOnlyNew(false); setDecisionFilter(value); }}>{value}<span>{items.filter((i) => i.kind !== "story" && (activeTab === "all" || i.kind === activeTab) && (value === "전체" || i.status === value)).length}</span></button>)}</div>}
-        {activeTab === "story" && <div className="storyManagementFilters">
-          <button className={onlyImportant ? "active" : ""} aria-pressed={onlyImportant} onClick={() => setOnlyImportant(!onlyImportant)}>★ 중요</button>
-          <div>{["전체", "미답장", "답장 완료", "답장 안 함"].map(value => <button key={value} className={storyFilter === value ? "active" : ""} aria-pressed={storyFilter === value} onClick={() => setStoryFilter(value)}>{value}<span>{items.filter(item => item.kind === "story" && (!onlyImportant || item.important) && (value === "전체" || item.status === value)).length}</span></button>)}</div>
-        </div>}
+
 
           <div className="adminActions">
-            <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="접수 검색" placeholder="사연 검색" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="접수 검색" placeholder="신청 기록 검색" />
             {activeTab !== "story" && <button aria-pressed={onlyNew} className={onlyNew ? "newFilter active" : "newFilter"} onClick={() => { setDecisionFilter("전체"); setOnlyNew(!onlyNew); }}>신규만 보기</button>}
             <button onClick={exportCsv}>CSV 저장</button>
           </div>
@@ -463,20 +464,19 @@ export default function AdminPage() {
         <div className="adminList">
           {filtered.length === 0 && <div className="adminEmpty">{items.length ? "검색 조건에 맞는 접수가 없어요. 검색어나 필터를 바꿔보세요." : "새로운 접수가 들어오면 여기에 표시됩니다."}</div>}
           {filtered.map((item) => {
-            const storyMeta = item.kind === "story" ? [item.age_group, item.gender].filter(Boolean).join(" · ") : "";
             const isChecked = selectedIds.has(item.id);
             return (
-              <div className={`submissionRow kind-${item.kind} ${item.kind === "story" ? "storySubmissionRow" : ""} ${isChecked ? "submissionRowSelected" : ""} ${selected?.id === item.id ? "isViewing" : ""}`} key={item.id}>
+              <div className={`submissionRow kind-${item.kind} ${isChecked ? "submissionRowSelected" : ""} ${selected?.id === item.id ? "isViewing" : ""}`} key={item.id}>
                 <label className="submissionSelect" title={`${displayName(item)} 선택`}>
                   <input type="checkbox" checked={isChecked} onChange={() => toggleSelected(item.id)} />
                   <span aria-hidden="true" />
                 </label>
-                {item.kind === "story" ? <button className={`storyStar ${item.important ? "active" : ""}`} type="button" disabled={busy} aria-pressed={!!item.important} aria-label={`${displayName(item)} 중요 사연 ${item.important ? "해제" : "표시"}`} onClick={() => toggleImportant(item)}>{item.important ? "★" : "☆"}</button> : <span className="storyStarSpacer" aria-hidden="true" />}
+                <span className="storyStarSpacer" aria-hidden="true" />
                 <button className="submissionOpen" type="button" onClick={() => openDetail(item)} aria-expanded={selected?.id === item.id}>
         <span className={`submissionKind ${item.kind}`}>{kindLabel[item.kind]}</span>
                   <span className="submissionMain">
-                    <strong>{displayName(item)}{item.kind === "story" && item.adaptation_requested && <span className="adaptationBadge">기존 각색 요청</span>}</strong>
-                    <small>{storyMeta ? `${storyMeta} · ${item.message || "사연 내용 없음"}` : item.message || "신청 내용 없음"}</small>
+                    <strong>{displayName(item)}</strong>
+                    <small>{item.message || "신청 내용 없음"}</small>
                   </span>
                   <span className="submissionDate">{new Date(item.created_at).toLocaleDateString("ko-KR")}<small>{item.reference_code}</small>{item.purge_at && <small className={Date.parse(item.purge_at)-Date.now()<=30*86400000?"purgeSoon":""}>파기 {retentionDate(item.purge_at)}</small>}</span>
                   <span className={`submissionStatus status-${item.status.replace(" ", "-")}`}>{item.status}</span>
@@ -511,46 +511,33 @@ function SubmissionModal({ item, busy, onClose, onSave, onDelete, onDirty, onNot
   const closeRef = useRef<HTMLButtonElement>(null);
   const closeHandler = useRef(onClose);
   closeHandler.current = onClose;
-  const [reply,write]=useState(""),[sending,send]=useState(false),[feedback,tell]=useState("")
   const changed = status !== item.status || note !== (item.admin_note || "");
-  useEffect(() => { onDirty(changed||!!reply||sending); }, [changed, reply,sending,onDirty]);
+  useEffect(() => { onDirty(changed); }, [changed,onDirty]);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape"&&!sending) closeHandler.current();
+      if (event.key === "Escape") closeHandler.current();
     };
     document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("keydown", escape);
       previous?.focus();
     };
-  }, [sending]);
-  async function deliverReply(){
-    if(!reply.trim()||sending||!confirm(item.contact+' 주소로 답장을 보낼까요?'))return
-    send(true);tell('')
-    try{const r=await officeFetch('/api/admin/story-reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,text:reply})})
-    const v=await r.json();tell(v.message)
-    if(r.ok){write('');setStatus('답장 완료');onSave(item,'답장 완료',note)}
-    }catch{tell('전송 결과를 확인하지 못했습니다. 발송 내역을 확인해 주세요.')}finally{send(false)}
-  }
+  }, []);
   async function copy(value: string) {
     try { await navigator.clipboard.writeText(value); onNotice("✓ 복사했어요"); }
     catch { onNotice("복사하지 못했습니다. 내용을 직접 선택해 주세요."); }
   }
   return (
-    <div className="submissionDrawerWrap" onClick={e=>{if(e.target===e.currentTarget&&!sending)onClose()}}>
+    <div className="submissionDrawerWrap" onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
       <section className={`adminModal submissionDrawer kind-${item.kind}`} role="dialog" aria-label="접수 상세">
-        <button ref={closeRef} className="adminModalClose" disabled={busy||sending} onClick={onClose} aria-label="닫기">×</button>
-        {item.kind==="story"&&<><h2>{displayName(item)}</h2><small>{retentionDate(item.created_at)} · {item.status}</small><p className="storyRead">{item.message}</p>
-        {item.contact?<><strong>{item.contact}</strong><textarea className="replyText" aria-label="답장" placeholder="답장 작성" rows={7} value={reply} disabled={sending} maxLength={12000} onChange={e=>write(e.target.value)}/><button className="replySend" disabled={busy||sending||!reply.trim()||item.status==='답장 완료'} onClick={deliverReply}>{sending?'전송 중…':item.status==='답장 완료'?'답장 완료':'메일 전송'}</button></>:<small>답장 주소 없음</small>}
-        {feedback&&<p role="status">{feedback}</p>}</>}
-        <details open={item.kind!=='story'}><summary>상세정보 · 메모</summary>
+        <button ref={closeRef} className="adminModalClose" disabled={busy} onClick={onClose} aria-label="닫기">×</button>
+        <details open><summary>상세정보 · 메모</summary>
         <span className={`submissionKind ${item.kind}`}>{kindLabel[item.kind]}</span><p className="sectionNumber">{item.reference_code}</p>
         <h2>{displayName(item)}</h2>
         <div className="detailQuickActions">
-          {item.contact && <button onClick={() => copy(item.contact!)}>{item.kind === "story" ? "이메일 복사" : "연락처 복사"}</button>}
-          {item.kind === "story" && item.contact && <a href={`mailto:${item.contact}?subject=${encodeURIComponent("보내주신 사연에 답장드립니다 · 아우데")}`}>메일로 답장하기 ↗</a>}
+          {item.contact && <button onClick={() => copy(item.contact!)}>연락처 복사</button>}
           <button onClick={() => copy([item.reference_code, displayName(item), item.contact, item.message].filter(Boolean).join("\n"))}>접수 내용 복사</button>
         </div>
         <div className="submissionDetails">
@@ -559,23 +546,20 @@ function SubmissionModal({ item, busy, onClose, onSave, onDelete, onDirty, onNot
           <Detail label="보관" value={item.purge_at?"파기 예정 "+retentionDate(item.purge_at):item.client_status?"확정 내담자":"기존 접수 · 보관 여부 검토"}/>
           <Detail label="건강정보 이용" value={item.sensitiveConsent?"동의":"동의 기록 없음"}/>
           <Detail label="연령대" value={item.age_group} />
-          {item.kind === "story" && <Detail label="성별" value={item.gender} />}
-          <Detail label={item.kind === "story" ? "답장받을 이메일" : "연락처"} value={item.contact || (item.kind === "story" ? "입력된 이메일이 없습니다." : null)} />
+          <Detail label="연락처" value={item.contact} />
           <Detail label="상담 유형" value={item.service} />
           <Detail label="희망 시간" value={item.preferred_time} />
           {item.kind!=="story"&&<Detail label="신청 이유" value={item.message} wide />}
-          {item.kind === "story" && item.adaptation_requested && <Detail label="기존 각색 요청" value="접수 당시 인물 관계나 상황 등 일부 내용을 바꾸어 소개해 달라고 요청했습니다. 콘텐츠 제작 시 이 요청을 확인해 주세요." wide />}
-          {item.kind === "story" && <Detail label="콘텐츠 활용" value={item.content_consent ? "동의" : "동의하지 않음"} />}
         </div>
         <label className="adminField">상태<select disabled={busy || (item.kind !== "story" && !!item.client_status)} value={status} onChange={(event) => setStatus(event.target.value)}>
-          {(item.kind === "story" ? ["미답장", "답장 완료", "답장 안 함"] : ["확인", "보류", "확정", "거절"]).map((value) => <option key={value}>{value}</option>)}
+          {(["확인", "보류", "확정", "거절"]).map((value) => <option key={value}>{value}</option>)}
         </select></label>
 
         {item.kind !== "story" && <p className="editHint">{item.client_status ? "확정된 내담자의 상담·휴식·종결은 내담자 화면에서 관리합니다." : "확정으로 저장하면 내담자로 등록되고 상담 중으로 전환됩니다."}</p>}
         <label className="adminField">관리자 메모<textarea disabled={busy} value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} /></label>
         <p className="editHint" role="status">{changed ? "저장하지 않은 변경사항이 있어요" : "모든 변경사항이 저장되어 있어요"}</p>
         <div className="adminModalActions">
-          <button className="danger" disabled={busy} onClick={() => onDelete(item)}>{item.kind==="story"?"원문 즉시 파기":"삭제"}</button>
+          <button className="danger" disabled={busy} onClick={() => onDelete(item)}>삭제</button>
           <div className="modalRightActions">
             {item.client_status && <Link className="clientConvert" href={`/admin/clients?client=${encodeURIComponent(item.id.slice("counseling:".length))}`}>내담자 기록 열기 ↗</Link>}
             <button className="save" disabled={busy || !changed} onClick={() => onSave(item, status, note)}>{busy ? "저장 중…" : "변경사항 저장"}</button>

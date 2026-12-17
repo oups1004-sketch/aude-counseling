@@ -8,8 +8,8 @@ function counselingFee(kind:string){return kind==='개인상담'?80000:90000}
 import type { AssessmentEntry } from '../lib/assessment-hub-model';
 
 import Link from 'next/link';
-import { FormEvent,useEffect,useRef,useState } from 'react';
-import { OperationRow,OperationType,Operations,appointmentKinds,appointmentStatuses,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,chargeStatus,overlaps } from '../lib/operations-model';
+import { FormEvent,useMemo,useEffect,useRef,useState } from 'react';
+import { OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,chargeStatus,overlaps } from '../lib/operations-model';
 import {Download} from 'lucide-react'
 import './operations.css';
 
@@ -27,7 +27,16 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
    setMonth(startDay.slice(0,7));
    setEditing({type:'aude-appointment',start:startDay+'T19:00'});
  }else if(q.get('interpret'))setEditing({type:'aude-appointment'});else if(q.get('appointment')){const row=data.appointments.find(r=>r.id===q.get('appointment'));if(row)setDetail(row);}},[ready]);
- useEffect(()=>{if(mode!=='calendar'||!ready)return;officeFetch('/api/admin/holidays?year='+month.slice(0,4),{cache:'force-cache'}).then(async r=>r.ok?r.json():{holidays:[]}).then(r=>setHolidays(r.holidays||[])).catch(()=>setHolidays([]));},[mode,month,ready]);
+ const year=month.slice(0,4)
+ useEffect(()=>{
+   if(mode!=='calendar')return
+   const controller=new AbortController()
+   officeFetch('/api/admin/holidays?year='+year,{cache:'force-cache',signal:controller.signal})
+     .then(async r=>r.ok?r.json():{holidays:[]})
+     .then(r=>{if(!controller.signal.aborted)setHolidays(r.holidays||[])})
+     .catch(()=>{if(!controller.signal.aborted)setHolidays([])})
+   return ()=>controller.abort()
+ },[mode,year]);
  useEffect(()=>{
  if(!ready||busy||editing||detail)return
  let active=true
@@ -44,13 +53,24 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  },[ready,busy,editing,detail])
  function replace(row:OperationRow & {linkedCharge?:OperationRow}){if(row.linkedCharge)replace(row.linkedCharge);const key=row.data.type==='aude-appointment'?'appointments':row.data.type==='aude-charge'?'charges':'expenses';setData(d=>({...d,[key]:d[key].some(r=>r.id===row.id)?d[key].map(r=>r.id===row.id?row:r):[row,...d[key]]}));setDetail(d=>d?.id===row.id?row:d);}
  async function mutate(row:OperationRow,action:string,fields:object={}){setBusy(true);setError('');try{if(action==='delete'){await api('DELETE',{id:row.id,version:row.data.version});setDetail(null);await load();return}const updated=await api('PATCH',{id:row.id,version:row.data.version,action,...fields});replace(updated);setNotice('변경사항을 저장했습니다.');}catch(e){setError((e as Error).message);throw e;}finally{setBusy(false);}}
+ const byDay=useMemo(()=>{
+ const index=new Map<string,OperationRow[]>()
+ if(mode!=='calendar')return index
  const calendarItems=data.appointments.filter(r=>!clientFilter||r.data.clientId===clientFilter).sort((a,b)=>a.data.startAt!.localeCompare(b.data.startAt!));
+ for(const row of calendarItems){
+   const key=seoulDate(row.data.startAt!)
+   const list=index.get(key)
+   if(list)list.push(row)
+   else index.set(key,[row])
+ }
+ return index
+ },[data.appointments,clientFilter,mode])
  const holidayName=(date:string)=>holidays.find(h=>h.date===date)?.name;const isWeekend=(date:string)=>[0,6].includes(new Date(date+"T00:00:00Z").getUTCDay());
 
  const weekdays=['일','월','화','수','목','금','토'];const first=new Date(month+'-01T00:00:00Z'),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate(),offset=first.getUTCDay();const cells=Array.from({length:Math.ceil((offset+last)/7)*7},(_,n)=>n-offset+1).map(n=>n>0&&n<=last?month+'-'+String(n).padStart(2,'0'):null);
  function moveMonth(n:number){const d=new Date(month+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);setMonth(d.toISOString().slice(0,7));setDay(d.toISOString().slice(0,10));}
  const weekStart=new Date(day+'T00:00:00Z');weekStart.setUTCDate(weekStart.getUTCDate()-weekStart.getUTCDay());const weekDays=Array.from({length:7},(_,n)=>{const d=new Date(weekStart);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);});const shownDays=weekDays;
- const appointmentsForDay=(date:string)=>calendarItems.filter(r=>seoulDate(r.data.startAt!)===date);
+ const appointmentsForDay=(date:string)=>byDay.get(date)??[];
  return <main className={'adminShell adminDesign opsWorkspace '+(mode==='finance'?'financePage':'')}>
  <section className="adminDashboard workspacePage"><div className="opsHeading"><div><h1>{mode==='calendar'?'일정 관리':'수납·지출'}</h1></div>{mode==='calendar'?<button className="opsPrimary" disabled={loading||busy||!ready} onClick={()=>setEditing({type:'aude-appointment',start:day+'T19:00'})}>+ 일정 등록</button>:<button className="opsPrimary" disabled={loading||busy||!ready} onClick={()=>setEditing({type:'aude-expense',start:day+'T19:00'})}>+ 지출 등록</button>}</div>
  {error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p className="opsNotice" role="status">{notice}</p>}{loading?<OfficeLoading />:!ready?<div className="opsEmpty"><Link href="/admin">접수 화면에서 관리자 로그인하기 ↗</Link><button onClick={()=>load().then(()=>setError('')).catch(e=>setError(e.message))}>다시 불러오기</button></div>:<>
@@ -78,7 +98,6 @@ function OperationForm({type,row,start,clients,defaultClient,data,onClose,onSave
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  function close(){if(!busy&&(!dirty||confirm('저장하지 않은 입력을 버릴까요?')))onClose();}
  function change(key:string,value:string|number){setForm(f=>({...f,[key]:value}));}
- const previousAppointments=data.appointments.filter(r=>r.id!==row?.id&&r.data.clientId===form.clientId&&r.data.startAt&&r.data.startAt<new Date(form.startAt+':00+09:00').toISOString());
  async function submit(e:FormEvent){e.preventDefault();if(busy)return;setError('');if(type==='aude-appointment'){const proposed={...form,type,startAt:new Date(form.startAt+':00+09:00').toISOString()} as unknown as OperationRow['data'];const conflicts=data.appointments.filter(r=>r.id!==row?.id&&overlaps(proposed,r.data));if(conflicts.length&&!confirm(`같은 시간에 ${conflicts.length}개 예약이 있습니다. 시간을 겹쳐 등록할까요?`))return;}setBusy(true);try{const saved=await api(row?'PATCH':'POST',{type,requestId,...(row?{id:row.id,version:row.data.version,action:'edit'}:{}),...form,...(type==='aude-appointment'?{title:form.kind,sessionNo:form.kind==='개인상담'?form.sessionNo:1}:{}),...(!row&&form.paid&&form.amount>0&&type==='aude-appointment'&&form.status!=='취소'?{prepayment:{method:form.paymentMethod,date:form.paymentDate}}:{})});if(saved.consentWarning)alert('일정은 저장됐지만 동의서 요청을 확인해 주세요.');onSaved(saved);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  return <Dialog title={(row?'수정 · ':'등록 · ')+(type==='aude-appointment'?'상담 일정':type==='aude-charge'?'결제 항목':'지출')} onClose={close}><form className="opsForm" onSubmit={submit}><fieldset disabled={busy}>
  {type!=='aude-expense'&&<label>내담자<select required value={form.clientId} disabled={!!row} onChange={e=>setForm(f=>({...f,clientId:e.target.value,amount:type==='aude-appointment'?counselingFee(f.kind):f.amount,sessionNo:nextSessionNo(e.target.value),assessmentKeys:[]}))}><option value="">내담자를 선택해 주세요</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}</select></label>}
@@ -88,7 +107,6 @@ function OperationForm({type,row,start,clients,defaultClient,data,onClose,onSave
  <label>일정 비용 · 원<input required type="number" min={0} max={1000000000} step={1} value={form.amount} onChange={e=>change('amount',Number(e.target.value))}/></label>{!row&&form.amount>0&&form.status!=='취소'&&<label><input type="checkbox" style={{width:18,height:18}} checked={form.paid} onChange={e=>setForm({...form,paid:e.target.checked})}/>수납 완료</label>}{!row&&form.paid&&form.status!=='취소'&&<div className="opsFormGrid"><label>결제수단<select value={form.paymentMethod} onChange={e=>change('paymentMethod',e.target.value)}>{paymentMethods.map(method=><option key={method} value={method}>{paymentLabel({method})}</option>)}</select></label><label>입금일<input type="date" required value={form.paymentDate} onChange={e=>change('paymentDate',e.target.value)}/></label></div>}</>:<><div className="opsFormGrid"><label>{type==='aude-charge'?'결제 항목 등록일':'지출일'}<input required type="date" min="2000-01-01" max="2100-12-31" value={form.date} onChange={e=>change('date',e.target.value)}/></label><label>{type==='aude-charge'?'받을 금액':'지출 금액'} · 원<input required type="number" min={0} max={1000000000} step={1} value={form.amount} onChange={e=>change('amount',Number(e.target.value))}/></label></div>{type==='aude-expense'?<><label>출금 계좌<select required value={form.account} onChange={e=>change('account',e.target.value)}><option value="aude">아우데 계좌</option><option value="counselor">이성민 계좌</option><option value="unknown">미지정 · 과거 기록</option></select></label><label>분류<select value={form.category} onChange={e=>change('category',e.target.value)}>{expenseCategories.map(k=><option key={k}>{k}</option>)}</select></label><p className="opsMuted">저장 후 지출 상세 화면에서 영수증을 첨부할 수 있습니다.</p></>:null}</>}
  <label>메모<textarea rows={4} maxLength={2000} value={form.memo} onChange={e=>change('memo',e.target.value)}/></label></fieldset>{error&&<p className="opsError" role="alert">{error}</p>}<div className="opsFormActions"><button type="button" disabled={busy} onClick={close}>닫기</button><button className="opsPrimary" disabled={busy||(form.kind==="해석상담"||form.assessmentKeys.length>0)&&(testsLoading||!!testsError)||!form.title.trim()||(type!=='aude-expense'&&!form.clientId)}>{busy?'저장 중…':'저장'}</button></div></form></Dialog>;
 }
-function SessionHistory({appointments}:{appointments:OperationRow[]}){const [open,setOpen]=useState(false);const history=[...appointments].sort((a,b)=>b.data.startAt!.localeCompare(a.data.startAt!));return <section className="opsSessionHistory"><button type="button" className="opsHistoryToggle" disabled={!appointments.length} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>이전 일정 불러오기 {appointments.length?open?'−':'＋':''}</button>{open&&<div className="opsHistoryList">{history.map(r=><div key={r.id}><b>{r.data.sessionNo||1}회기 · {r.data.kind}</b><span>{seoulLocal(r.data.startAt!).replace('T',' ')} · {r.data.status}</span></div>)}</div>}{!!appointments.length&&<small>이전에 등록한 일정의 가장 큰 회기 번호를 기준으로 이번 회기를 제안합니다. 필요하면 직접 수정할 수 있습니다.</small>}</section>;}
 export function OperationDetail({row,initialRefund=false,data,busy,onClose,onEdit,onAction,onUpdated}:{row:OperationRow;initialRefund?:boolean;data:Operations;busy:boolean;onClose:()=>void;onEdit:()=>void;onAction:(action:string,fields?:object)=>Promise<void>;onUpdated:(r:OperationRow)=>void}){
  const linked=data.charges.find(c=>c.id===row.data.chargeId); const d=row.data;const [payment,setPayment]=useState<'receipt'|'refund'|null>(null);const [detailTab,setDetailTab]=useState<'receipt'|'refund'>(initialRefund?'refund':'receipt');const [uploadBusy,setUploadBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');const t=chargeTotals(d);
  function close(){if(!busy&&!uploadBusy&&(!(payment||document.querySelector(".decision form:has(input:checked),.decision form:has(input[name=amount])"))||confirm('작성 중인 입출금 입력을 버리고 닫을까요?')))onClose();}

@@ -90,22 +90,24 @@ function parseAdminId(value: unknown) {
   } as const;
 }
 
-export async function GET() {
+export async function GET(request:Request) {
   if (!(await authorized())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
+    const view=new URL(request.url).searchParams.get("view")
     const [storiesResponse, counselingResponse] = await Promise.all([
-      supabaseAdminRequest("/rest/v1/story_submissions?select=id,created_at,purge_at,status,data,office_reference&order=created_at.desc&limit=500"),
-      supabaseAdminRequest("/rest/v1/counseling_requests?select=id,created_at,purge_at,status,data,office_reference&order=created_at.desc&limit=500&or=(data->>type.is.null,data->>type.eq.counseling)"),
+      view==="inbox"?null:supabaseAdminRequest("/rest/v1/story_submissions?select=id,created_at,purge_at,status,data,office_reference&order=created_at.desc&limit=500"),
+      view==="home"||view==="stories"?null:supabaseAdminRequest("/rest/v1/counseling_requests?select=id,created_at,purge_at,status,data,office_reference&order=created_at.desc&limit=500&or=(data->>type.is.null,data->>type.eq.counseling)"),
     ]);
 
-    const stories = (await storiesResponse.json()) as DbRow[];
-    const counseling = ((await counselingResponse.json()) as DbRow[]).filter((row) => !["site-settings", "admin-client", "tat-session", "rorschach-record", "aude-appointment", "aude-charge", "aude-expense", "aude-test-stock"].includes(String(row.data?.type)));
+    const stories = (storiesResponse?await storiesResponse.json():[]) as DbRow[];
+    const counseling = ((counselingResponse?await counselingResponse.json():[]) as DbRow[]).filter((row) => !["site-settings", "admin-client", "tat-session", "rorschach-record", "aude-appointment", "aude-charge", "aude-expense", "aude-test-stock"].includes(String(row.data?.type)));
     const items = [
       ...stories.map(storyItem),
       ...counseling.map(counselingItem),
     ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
+    if(view==="home")return NextResponse.json(items.map(({id,reference_code,kind,nickname,status,created_at,reviewed_at})=>({id,reference_code,kind,nickname,status,created_at,reviewed_at})))
     return NextResponse.json(items);
   } catch (error) {
     console.error("Admin list failed", error);

@@ -73,7 +73,7 @@ export default function Directory(ctx:Context) {
     return () => { active = false; clearInterval(timer); };
   }, [auth, selected]);
 
-  const filtered=clients.filter(c=>(filter==='전체'||filter===c.status)&&matches(query,c.clientCode,c.name,c.contact,c.service))
+  const filtered=useMemo(()=>clients.filter(c=>(filter==='전체'||filter===c.status)&&matches(query,c.clientCode,c.name,c.contact,c.service)),[clients,filter,query])
   if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
@@ -112,7 +112,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   const [status, setStatus] = useState(client.status);
   
   const [complaint,setComplaint]=useState(client.complaint||"");
-  const [memo, setMemo] = useState(client.memo || "");
+  const [memo] = useState(client.memo || "");
   const [roomDirty, setRoomDirty] = useState(false);
   const [assessmentDirty, setAssessmentDirty] = useState(false);
   function close() { if (!busy && (!(dirty) || confirm("저장하지 않은 내용을 버릴까요?"))) onClose(); }
@@ -166,7 +166,6 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   </main>
 }
 
-function toLocalInput(value: string | null) { return value ? value.slice(0, 16) : ""; }
 function formatDateTime(value: string | null) { if (!value) return "미정"; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString("ko-KR", { timeZone:"Asia/Seoul",month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" }); }
 
 
@@ -177,7 +176,6 @@ function CaseTags({client:c}:{client:Client}){
  const service=c.service||''
  const assessment=/검사/.test(service)&&!service.includes('개인상담')
  const names=new Set(c.tests||[])
- const requested=service.split(/\s*·\s*/).slice(1).find(v=>v&&!/[0-9](원|분)|상의|결정/.test(v))
  if(assessment&&!names.size)names.add('검사 미등록')
  const count=c.completed??0
  const active=c.status==='진행'
@@ -190,10 +188,11 @@ function CaseTags({client:c}:{client:Client}){
  {!active&&<span className="caseState">{c.status}</span>}
  </span>
 }
+const shortFormatter=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 function shortDate(value:string){
  const date=new Date(value)
  if(!Number.isFinite(date.getTime()))return value
- const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date)
+ const parts=shortFormatter.formatToParts(date)
  const v=(key:string)=>parts.find(x=>x.type===key)?.value
  return v('month')+'.'+v('day')+' ('+v('weekday')+') '+v('hour')+':'+v('minute')
 }

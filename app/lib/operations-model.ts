@@ -17,7 +17,11 @@ export type Attachment={id:string;name:string;mime:string;size:number};
 export type Operation={meet?:string;stockPurchase?:import("./assessment-hub-model").StockMovement;purchaseMethod?:string;account?:FinanceAccount;type:OperationType;creationNonce:string;creationSignature:string;version:number;clientId?:string;clientName?:string;title:string;memo:string;startAt?:string;duration?:number;kind?:string;status?:string;sessionNo?:number;assessmentKeys?:string[];chargeId?:string;date?:string;amount?:number;payments?:Payment[];category?:string;attachments?:Attachment[];archived?:boolean;archiveSource?:'manual'|'appointment';updatedAt?:string};
 export type OperationRow={id:string;created_at:string;data:Operation};
 export type Operations={appointments:OperationRow[];charges:OperationRow[];expenses:OperationRow[]};
-export function seoulDate(value:Date|string=new Date()){return new Date(value).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});}
+const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
+export function seoulDate(value:Date|string=new Date()){
+ const date=new Date(value)
+ return Number.isNaN(date.getTime())?'Invalid Date':dayFormat.format(date)
+}
 export function seoulLocal(value:string){return new Date(Date.parse(value)+9*3600000).toISOString().slice(0,16);}
 export function won(n:number){return n.toLocaleString('ko-KR')+'원';}
 export function validDate(value:unknown):value is string {if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value&&value>='2000-01-01'&&value<='2100-12-31';}

@@ -6,6 +6,8 @@ const cache = new QueryClient({
 // A read started before a save must never repopulate the next view.
 let revision = 0;
 const shared = new Set([
+  "/api/admin/submissions?view=home","/api/admin/submissions?view=inbox","/api/admin/submissions?view=stories",
+  "/api/admin/member-applications","/api/admin/home-counts","/api/admin/member-applications?count=1","/api/admin/threads?count=1",
   "/api/admin/submissions", "/api/admin/counseling-status",
   "/api/admin/operations", "/api/admin/clients",
   "/api/admin/clients?view=schedule", "/api/admin/assessment-hub",
@@ -29,6 +31,7 @@ export async function officeFetch(url: string, init: RequestInit = {}) {
 
   // Share the in-flight request. Each consumer reads its own response body.
   const response = await cache.fetchQuery({
+    staleTime:url.includes("?count=")?0:url.includes("member-applications")||url.endsWith("home-counts")?2000:15000,
     queryKey: [url, revision],
     queryFn: async ({ signal }) => {
       const result = await fetch(url, { cache: "no-store", signal });

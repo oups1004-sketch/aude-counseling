@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  BookOpen, House, MessagesSquare,
+  BookOpen, Mail, House, MessagesSquare,
   Contact,
   Inbox,
   Users,
@@ -23,7 +23,7 @@ const sections = [
   {
     key: "calendar",
     href: "/admin/calendar",
-    label: "일정관리",
+    label: "일정 관리",
     icon: CalendarDays,
   },
 
@@ -35,7 +35,7 @@ const sections = [
   },
   { key:"messages",href:"/admin/messages",label:"메시지",icon:MessagesSquare },
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
-  { key:"stories",href:"/admin/stories",label:"사연 관리",icon:Inbox },
+  { key:"stories",href:"/admin/stories",label:"사연 관리",icon:Mail },
   { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
   { key: "members", href: "/admin/members", label: "회원", icon: Contact },
 ] as const;
@@ -68,10 +68,11 @@ export default function AdminHeader() {
   }
 
   function warm(href: string) {
-    if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage")) return;
+    if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage, .letters, .threadPage")) return;
     const resources: Record<string,string[]> = {
-      "/admin": ["submissions","operations"],
-      "/admin/inbox": ["submissions","counseling-status"],
+      "/admin": ["submissions?view=home","operations","home-counts","member-applications"],
+      "/admin/inbox": ["submissions?view=inbox","counseling-status"],
+      "/admin/stories":["submissions?view=stories"],
       "/admin/calendar": ["operations","clients?view=schedule"],
       "/admin/finance": ["operations","clients?view=schedule"],
       "/admin/clients": ["clients"],
@@ -93,6 +94,7 @@ export default function AdminHeader() {
           <Link
             key={key}
             onPointerEnter={() => warm(href)}
+            onFocus={()=>warm(href)}
             onTouchStart={()=>warm(href)}
             onClick={e=>{if(!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&pathname!==href)setPending(href)}}
             data-pending={pending===href||undefined}

@@ -28,7 +28,10 @@ function range(value:string,query:string){
  if(start>=0)return [indexes[start],indexes[start+q.length-1]+1]
 }
 export function matches(q:string,...fields:(string|null|undefined)[]){
- return !compact(q)||fields.some(v=>v&&range(v,q))
+ const normalized=compact(q)
+ if(!normalized)return true
+ if(!/[ㄱ-ㅎ]$/.test(normalized))return fields.some(v=>v&&compact(v).includes(normalized))
+ return fields.some(v=>v&&range(v,normalized))
 }
 export function hit(v:string,q:string){
  const pair=range(v,q)

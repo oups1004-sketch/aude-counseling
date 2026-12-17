@@ -1,9 +1,9 @@
 .adminShell.adminDesign.officeFrame,
 .adminShell.adminDesign.officeFrame * {
- font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif!important;
+ font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif!important;
 }
-.adminShell.adminDesign.officeFrame :is(h1,h2,h3) {font-weight:700!important;letter-spacing:-.04em!important;line-height:1.45}
-.adminShell.adminDesign.officeFrame main h1 {font-size:clamp(25px,3vw,30px)!important}
+.adminShell.adminDesign.officeFrame :is(h1,h2,h3) {font-weight:700!important;letter-spacing:-.032em!important;line-height:1.35}
+.adminShell.adminDesign.officeFrame main h1 {font-size:clamp(23px,2.2vw,27px)!important}
 .adminShell.adminDesign.officeFrame main h2 {font-size:18px!important}
 .adminShell.adminDesign.officeFrame .hubHeading p {font-size:14px;letter-spacing:-.02em}
 .officeFrame .opsDay:has(.opsDayNumber){cursor:pointer}
@@ -53,4 +53,50 @@
  .officeFrame .opsWorkspace .opsFinanceStats>div:first-child{grid-column:auto}
  .officeFrame .opsWorkspace .opsFinanceStats>div{min-height:96px;padding:14px;min-width:0}
  .officeFrame .opsWorkspace .opsFinanceStats>div strong{font-size:clamp(16px,4vw,21px);white-space:normal;overflow-wrap:anywhere}
+}
+
+/* Office reading and navigation rhythm */
+.officeFrame.adminDesign,.officeFrame .adminShell.adminDesign{
+ --admin-ink:#182638;--admin-muted:#58687e;--admin-brand:#245fc7;
+ --admin-soft:#eaf2ff;--admin-line:#e1e7ef;--admin-wash:#f6f8fc;
+ font-size:15px;line-height:1.55;letter-spacing:-.015em;
+ font-variant-numeric:tabular-nums;
+}
+.officeFrame .officeNav{background:#f8fafd}
+.officeFrame .officeNav nav a{letter-spacing:-.014em;font-weight:500;line-height:1.5}
+.officeFrame .officeNav nav a[aria-current=page]{color:var(--admin-brand);font-weight:700;background:var(--admin-soft)}
+.officeFrame .officeNav nav a:hover:not([aria-current]):not([data-pending]){background:#edf1f7;color:var(--admin-ink)}
+.officeFrame .officeNav .officeLogo{letter-spacing:-.045em;color:var(--admin-ink)}
+.officeFrame .officeUtilities :is(button,a){font-size:13px;color:var(--admin-muted)}
+.officeFrame .officeHome .officeMetrics a{font-weight:500}
+.officeFrame .officeHome .officeMetrics strong{letter-spacing:-.025em;font-weight:700}
+.officeFrame .officeHome .officeMetrics a svg{background:#edf3fc;color:#3966aa;border-radius:12px}
+.officeFrame .officeHome .officeMetrics a:hover{background:#f7f9fc}
+.officeFrame :is(.peopleSearch,.peopleTools select,.letterSearch){border-radius:10px;height:42px;border:1px solid var(--admin-line);background:#fff}
+.officeFrame :is(.viewTabs,.casePage>nav,.memberTabs,.letters>nav,.ledgerBar nav) :is(button,a){font-size:14px;line-height:1.55;letter-spacing:-.01em}
+.officeFrame :is(.viewTabs,.casePage>nav,.memberTabs,.letters>nav,.ledgerBar nav) :is([aria-pressed=true],[aria-current=page]){font-weight:700;color:var(--admin-brand)}
+.officeFrame :is(.peoplePhone,.letterOpen small,.officeEntry small,.caseWho small){font-size:13px;line-height:1.5;color:#62738a;letter-spacing:0}
+.officeFrame :is(.officePrimary,.workspacePrimary,.hubPrimary,.opsHeading>button,.sendDocs){font-size:14px;font-weight:600;letter-spacing:-.01em;border-radius:10px}
+.officeFrame main :is(th,td){line-height:1.55}
+.officeFrame main th{font-weight:600;letter-spacing:-.005em}
+.officeFrame :is(.letterBody,.caseSheet,.opsDialog,.submissionDrawer) textarea{line-height:1.7;letter-spacing:-.01em}
+.officeFrame :is(a,button,input,select,textarea):focus-visible{outline:2px solid #487bd7;outline-offset:2px}
+.officeFrame .peopleSearch:focus-within,.officeFrame .letterSearch:focus-within{border-color:#729ce0;box-shadow:0 0 0 3px #306acc14}
+.officeFrame .letterSearch input:focus-visible{outline:none}
+@media(min-width:1101px){
+ .officeFrame .officeNav nav{gap:4px;margin-top:34px}
+ .officeFrame .officeNav nav a{min-height:44px;padding:10px 13px;gap:12px;font-size:15px}
+ .officeFrame .officeHome .officeMetrics a{padding:8px clamp(12px,2vw,30px)}
+}
+@media(max-width:700px){
+ .officeFrame .officeNav nav a{min-height:40px;font-size:14px}
+ .officeFrame :is(.peopleSearch,.letterSearch,.caseSheet,.letterBody,.opsDialog) :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px}
+ .officeFrame .officeHome .officeMetrics a{gap:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .officeFrame :is(.officeSkeleton i,.opsDialog,.requestSheet,.submissionDrawer,.caseEntry,.officeRow){animation:none!important;transition:none!important}
+}
+@supports (content-visibility:auto){
+ .officeFrame .letterList>article{content-visibility:auto;contain-intrinsic-block-size:auto 88px}
+ .officeFrame .clientTable>.caseEntry{content-visibility:auto;contain-intrinsic-block-size:auto 80px}
 }

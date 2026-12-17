@@ -1,7 +1,7 @@
 'use client';
 import { officeFetch } from "../officeData";
 import OfficeLoading from "../loading";
-import { FormEvent,useCallback,useEffect,useState } from 'react';
+import { FormEvent,useMemo,useCallback,useEffect,useState } from 'react';
 import Link from 'next/link';
 
 import {Fragment} from 'react'
@@ -19,7 +19,7 @@ export default function Assessments(){
  const load=useCallback(async()=>{const d=await api();setEntries(d.entries);setStock(d.stock);},[]);
  useEffect(()=>{setView(new URLSearchParams(location.search).get('view')==='projective'?'projective':'overview');load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  useEffect(()=>{const refresh=()=>{if(!dirty&&view!=='projective')void load().catch(e=>setError(e.message));};window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh);},[dirty,view,load]);
- const active=entries.filter(e=>!e.deletedAt);const visible=entries.filter(e=>!e.deletedAt&&(status==='전체'||e.status===status)&&(service==='전체'||(service==='개인상담'?(e.usage?e.usage==='개인상담 중 심리검사':e.service.includes('개인상담')||e.service.includes('온라인')):(e.usage?e.usage==='심리검사 신청':!e.service.includes('개인상담')&&!e.service.includes('온라인'))))&&`${e.clientName} ${e.testName}`.toLowerCase().includes(query.toLowerCase()));
+ const visible=useMemo(()=>entries.filter(e=>!e.deletedAt&&(status==='전체'||e.status===status)&&(service==='전체'||(service==='개인상담'?(e.usage?e.usage==='개인상담 중 심리검사':e.service.includes('개인상담')||e.service.includes('온라인')):(e.usage?e.usage==='심리검사 신청':!e.service.includes('개인상담')&&!e.service.includes('온라인'))))&&`${e.clientName} ${e.testName}`.toLowerCase().includes(query.toLowerCase())),[entries,status,service,query]);
  async function toggle(e:AssessmentEntry){
  if(dirty&&!confirm('작성 중인 내용을 버릴까요?'))return
  setDirty(false)

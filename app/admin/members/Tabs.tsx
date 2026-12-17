@@ -1,4 +1,5 @@
 'use client'
+import {officeFetch} from '../officeData'
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {usePathname} from 'next/navigation'
@@ -11,7 +12,7 @@ export function Count({messages=false}:{messages?:boolean}){
  async function update(){
  if(document.hidden)return
  try{
- const r=await fetch(messages?'/api/admin/threads?count=1':'/api/admin/member-applications?count=1',{cache:'no-store'})
+ const r=await officeFetch(messages?'/api/admin/threads?count=1':'/api/admin/member-applications?count=1',{cache:'no-store'})
  const v=r.ok?await r.json():0
  if(active)set(Number(v)||0)
  }catch{}}
@@ -20,7 +21,7 @@ export function Count({messages=false}:{messages?:boolean}){
  const interval=setInterval(update,messages?15000:45000)
  window.addEventListener('focus',update)
  return ()=>{active=false;window.removeEventListener("aude:review",update);clearInterval(interval);window.removeEventListener('focus',update)}
- },[path])
+ },[path,messages])
  return count?<b className="queueCount" aria-label={(messages?'새 메시지 ':'신규 신청 ')+count+'건'}>{count}</b>:null
 }
 export default function Tabs({tab='all'}:{tab?:string}){
