@@ -38,7 +38,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
     fetch('/api/admin/member-applications',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{if(live)setApplications(rows)}).catch(()=>{if(live)flag(true)})
     return ()=>{live=false}
   },[])
-  const entries=[...applications,...other].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
+  const entries=[...applications,...other.filter(x=>x.kind==="사연")].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
   const today = seoulDate();
   const [date, setDate] = useState(today);
   const [data, setData] = useState<Operations>();
@@ -232,9 +232,9 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
       )}
       <Link
         className="officeMore"
-        href={"/admin/inbox?find=" + encodeURIComponent(search)}
+        href="/admin/members"
       >
-        비회원 신청 보기 →
+        회원 보기 →
       </Link>
     </section>
   );

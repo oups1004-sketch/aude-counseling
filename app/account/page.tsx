@@ -64,7 +64,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
       <nav className="authLinks">
         {(!signup && !reset)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
       </nav>
-      {(!preview||reset) && !smsReady && <section className="signupNotice">{!signup && !reset && <p>연락처 인증 준비 중입니다.</p>}<a href={"/?guest=1"+suffix+"#counseling"}>비회원 신청하기 →</a></section>}
+      {(!preview||reset) && !smsReady && <section className="signupNotice">{!signup && !reset && <p>연락처 인증 준비 중입니다.</p>}</section>}
     </>}
   </main>;
 }

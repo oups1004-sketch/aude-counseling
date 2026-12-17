@@ -65,11 +65,9 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [storyError, setStoryError] = useState("");
   const [storyStatus, setStoryStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [counselingStatus, setCounselingStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [testModalOpen, setTestModalOpen] = useState(false);
   const [activeTestCategory, setActiveTestCategory] = useState(0);
   const [counselingModalOpen, setCounselingModalOpen] = useState(false);
-  const [applicationType, setApplicationType] = useState<"choice" | "counseling" | "assessment">("choice");
   const [selectedAssessmentPackage, setSelectedAssessmentPackage] = useState<"single" | "basic" | "deep" | "">("");
   const [assessmentCatalogOpen, setAssessmentCatalogOpen] = useState(false);
   const [capacityModalOpen, setCapacityModalOpen] = useState(false);
@@ -128,24 +126,14 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   function openCounselingForm() {
     setAccess(document.body.dataset.access || "");
     if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
-    openGuestForm();
+    showChoices();
   }
 
   useEffect(() => {
     setAccess(document.body.dataset.access || "");
-    const query=new URLSearchParams(window.location.search);
-    if (document.body.dataset.access==="guest" && query.get("guest")==="1") {
-      window.history.replaceState(null,"","/#counseling");
-      openGuestForm();
-      const selected=query.get("apply");
-      if(selected==="assessment"||selected==="counseling") setApplicationType(selected);
-      else setAccess("fallback");
-    }
   }, []);
-  function openGuestForm() {
+  function showChoices() {
     if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
-    setApplicationType("choice");
-    setCounselingStatus("idle");
     setCounselingModalOpen(true);
   }
 
@@ -245,62 +233,6 @@ export default function Home({journal}:{journal:React.ReactNode}) {
     }
   }
 
-  async function submitCounseling(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    setCounselingStatus("sending");
-    const payload = {
-      type: "counseling",
-      name: String(data.get("name") || ""),
-      ageGroup: String(data.get("ageGroup") || ""),
-      contact: String(data.get("contact") || ""),
-      service: "개인상담",
-      preferredTime: String(data.get("preferredTime") || ""),
-      reason: String(data.get("reason") || ""),
-      privacyConsent:data.has("privacyConsent"), sensitiveConsent:data.has("sensitiveConsent"),
-      website: String(data.get("website") || ""),
-    };
-    try {
-      await sendSubmission(payload);
-      form.reset();
-      setCounselingStatus("sent");
-    } catch {
-      setCounselingStatus("error");
-    }
-  }
-
-  async function submitAssessment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const requestedTests = data.getAll("requestedTests").map(String);
-    const assessmentPackage = String(data.get("assessmentPackage") || "");
-    if (!assessmentPackage || (selectedAssessmentPackage === "single" && requestedTests.length === 0)) {
-      setCounselingStatus("error");
-      return;
-    }
-    setCounselingStatus("sending");
-    try {
-      await sendSubmission({
-        type: "counseling",
-        name: String(data.get("name") || ""),
-        ageGroup: String(data.get("ageGroup") || ""),
-        contact: String(data.get("contact") || ""),
-        service: "심리검사·해석상담",
-        assessmentPackage,
-        requestedTests: requestedTests.join(", "),
-        preferredTime: String(data.get("preferredTime") || ""),
-        reason: String(data.get("reason") || ""),
-        privacyConsent:data.has("privacyConsent"), sensitiveConsent:data.has("sensitiveConsent"),
-      website: String(data.get("website") || ""),
-      });
-      form.reset();
-      setCounselingStatus("sent");
-    } catch {
-      setCounselingStatus("error");
-    }
-  }
 
   return (
     <main ref={home}>
@@ -403,7 +335,6 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <li><b>예약 확정</b></li>
             <li><b>화상상담 60분</b></li>
           </ol>
-          {access==="guest" && <details><summary>지금 비회원으로 신청한다면?</summary><p>신청 후 화면에 표시되는 오픈채팅에서 일정을 정하고, 안내받은 Google Meet 링크로 입장해 주세요.</p></details>}
           <button type="button" className="guideApply" onClick={()=>{guide.current?.close();openCounselingForm()}}>상담 신청하기 <ArrowIcon /></button>
         </dialog>
         <div className="counselingCta">
@@ -497,148 +428,25 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         <div className="testModalBackdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCounselingModalOpen(false); }}>
           <section className="testModal counselingModal" role="dialog" aria-modal="true" aria-labelledby="counseling-modal-title">
             <button className="testModalClose" type="button" onClick={() => setCounselingModalOpen(false)} aria-label="상담 신청 안내 닫기">×</button>
-            {applicationType === "choice" ? (
               <>
 
                 <h2 id="counseling-modal-title">상담·심리검사 신청</h2>
                 <div className="applicationChoices">
-                  <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { if(access!=="fallback") return window.location.assign("/account?mode=login&apply=counseling"); setApplicationType("counseling"); setCounselingStatus("idle"); }}>
+                  <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { window.location.assign("/account?mode=login&apply=counseling") }}>
                     <strong>{counselingOpen ? "개인상담 신청하기" : "현재 상담 신청 마감"}</strong>
                     <p>{counselingOpen ? "Google Meet 화상상담 · 60분" : "현재 새로운 개인상담 신청을 잠시 받고 있지 않습니다."}</p>
                     <small>{counselingOpen ? "80,000원" : "상담 가능 인원이 생기면 다시 열겠습니다."}</small>
                     <ArrowIcon />
                   </button>
-                  <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { if(access!=="fallback") return window.location.assign("/account?mode=login&apply=assessment"); setApplicationType("assessment"); setSelectedAssessmentPackage(""); setAssessmentCatalogOpen(false); setCounselingStatus("idle"); }}>
+                  <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { window.location.assign("/account?mode=login&apply=assessment") }}>
                     <strong>{assessmentOpen ? "심리검사 신청하기" : "현재 심리검사 신청 마감"}</strong>
                     <p>{assessmentOpen ? "단일 검사 1종당 해석상담 40분" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
                     <small>{assessmentOpen ? "단일 검사 · 60,000원~" : "신청 가능 시 다시 안내하겠습니다."}</small>
                     <ArrowIcon />
                   </button>
                 </div>
-                {access!=="member" && <p className="applyHint">{access==="fallback"?"비회원 신청":<>상담과 심리검사는 <a href="/account?mode=signup"><strong>회원가입</strong></a> 후 신청할 수 있습니다.</>}</p>}
+                {access!=="member" && <p className="applyHint">상담과 심리검사는 <a href="/account?mode=signup"><strong>회원가입</strong></a> 후 신청할 수 있습니다.</p>}
               </>
-            ) : (
-              <>
-                <button className="applicationBack" type="button" onClick={() => { setApplicationType("choice"); setCounselingStatus("idle"); }}>← 신청 유형 다시 선택</button>
-                <p className="testModalEyebrow">{applicationType === "counseling" ? "PERSONAL COUNSELING" : "PSYCHOLOGICAL ASSESSMENT"}</p>
-                <h2 id="counseling-modal-title">{applicationType === "counseling" ? <>개인상담<br />신청하기</> : <>심리검사<br />신청하기</>}</h2>
-
-                {applicationType === "counseling" ? (
-                  <>
-                    <div className="requestPrices" aria-label="개인상담 비용">
-                      <article><span>개인상담</span><strong>80,000원</strong><small>온라인 · 60분</small></article>
-                      <article><span>대학생·대학원생 개인상담</span><strong>70,000원</strong><small>재학증명서 인증 시 · 온라인 60분</small></article>
-                    </div>
-                    <p className="requestPriceNote">3회기 이상 진행 시 심리검사비가 무료입니다.<br />대학생·대학원생 할인은 상담 시작 전 유효한 재학증명서를 확인한 경우 적용됩니다.</p>
-                  </>
-                ) : null}
-
-                {applicationType === "assessment" && (
-                  <div className="assessmentCatalogWrap">
-                    <button className="assessmentCatalogTrigger" type="button" aria-expanded={assessmentCatalogOpen} onClick={() => setAssessmentCatalogOpen(!assessmentCatalogOpen)}>
-                      <span><small>PSYCHOLOGICAL TESTS</small><strong>검사 종류 살펴보기</strong></span>
-                      <b aria-hidden="true">{assessmentCatalogOpen ? "−" : "+"}</b>
-                    </button>
-                    {assessmentCatalogOpen && (
-                      <div className="assessmentCatalog">
-                        <div className="testTabs" role="tablist" aria-label="심리검사 영역">
-                          {testCategories.map((category, index) => (
-                            <button key={category.name} type="button" role="tab" aria-selected={activeTestCategory === index} className={activeTestCategory === index ? "active" : ""} onClick={() => setActiveTestCategory(index)}>{category.name}</button>
-                          ))}
-                        </div>
-                        <div className="testModalList" role="tabpanel">
-                          {testCategories[activeTestCategory].tests.map(([name, description]) => (
-                            <details key={name}><summary><strong>{name}</strong><span aria-hidden="true">＋</span></summary><p>{description}</p></details>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {counselingStatus === "sent" ? (
-                  <div className="requestSuccess" role="status">
-                    <span>신청서가 정상적으로 접수되었습니다.</span>
-                    <strong>일정 안내를 위해 오픈채팅으로 들어와 주세요.</strong>
-                    <p>오픈채팅 입장 후 신청서에 적은 이름을 남겨주시면 확인해 드립니다.</p>
-                    <a className="openChatButton" href={openChatUrl} target="_blank" rel="noreferrer">
-                      카카오톡 오픈채팅으로 이동하기 <ArrowIcon />
-                    </a>
-                    <div className="openChatQr">
-                      <img src="/aude-open-chat-qr.jpg" alt="아우데 심리상담 카카오톡 오픈채팅 QR코드" width="357" height="357" />
-                      <small>PC에서 신청하셨다면 휴대폰 카메라로 QR코드를 촬영해 주세요.</small>
-                    </div>
-                    <button className="applicationBack successCloseButton" type="button" onClick={() => setCounselingModalOpen(false)}>완료하고 닫기</button>
-                  </div>
-                ) : applicationType === "counseling" ? (
-                  <form className="requestForm" onSubmit={submitCounseling}>
-                    <div className="requestFormGrid">
-                      <label><span>이름</span><input name="name" required maxLength={40} autoComplete="name" placeholder="정식 이름을 입력해 주세요" /></label>
-                      <label><span>연령대</span><select name="ageGroup" required defaultValue=""><option value="" disabled>선택해 주세요</option><option>10대</option><option>20대</option><option>30대</option><option>40대</option><option>50대 이상</option></select></label>
-                      <label><span>연락처</span><input name="contact" required maxLength={80} placeholder="전화번호 또는 이메일" /></label>
-                    </div>
-                    <label><span>희망 요일·시간</span><input name="preferredTime" required maxLength={100} placeholder="예: 평일 저녁 7시 이후" /></label>
-                    <label><span>간단한 신청 이유 <small>선택 · 200자 이내</small></span><textarea name="reason" rows={3} maxLength={200} placeholder="자세한 이야기는 상담에서 안전하게 나눌 수 있어요." /></label>
-                    <Sensitive/><label className="check"><input type="checkbox" name="privacyConsent" required /><span><button className="textButton" type="button" onClick={() => setPrivacy("application")}>개인정보 처리 안내</button>를 확인하고 접수에 동의합니다. (필수)</span></label>
-                    <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-                    <button className="submitButton requestMailButton" type="submit" disabled={counselingStatus === "sending"}>{counselingStatus === "sending" ? "접수하는 중…" : "개인상담 신청서 보내기"} {counselingStatus !== "sending" && <ArrowIcon />}</button>
-                    {counselingStatus === "error" && <p className="formError" role="alert">잠시 접수하지 못했습니다. 내용을 보관한 뒤 잠시 후 다시 시도해 주세요.</p>}
-                  </form>
-                ) : (
-                  <form className="requestForm assessmentForm" onSubmit={submitAssessment}>
-                    <div className="requestFormGrid">
-                      <label><span>이름</span><input name="name" required maxLength={40} autoComplete="name" placeholder="정식 이름을 입력해 주세요" /></label>
-                      <label><span>연령대</span><select name="ageGroup" required defaultValue=""><option value="" disabled>선택해 주세요</option><option>10대</option><option>20대</option><option>30대</option><option>40대</option><option>50대 이상</option></select></label>
-                      <label><span>연락처</span><input name="contact" required maxLength={80} placeholder="전화번호 또는 이메일" /></label>
-                      <label><span>희망 요일·시간</span><input name="preferredTime" required maxLength={100} placeholder="예: 토요일 오전" /></label>
-                    </div>
-                    <fieldset className="packageChoices">
-                      <legend>검사 패키지 선택 <small>필수</small></legend>
-                      <div>
-                        <label><input type="radio" name="assessmentPackage" value="단일 심리검사 · 60,000원부터" checked={selectedAssessmentPackage === "single"} onChange={() => setSelectedAssessmentPackage("single")} /><span><strong>단일 심리검사</strong><b>60,000원부터</b><small>검사 1종 · 40분 해석상담 · 검사에 따라 60,000~90,000원</small></span></label>
-                        <label><input type="radio" name="assessmentPackage" value="기본 성격검사 · 140,000원" checked={selectedAssessmentPackage === "basic"} onChange={() => setSelectedAssessmentPackage("basic")} /><span><strong>기본 성격검사</strong><b>140,000원</b><small>MMPI-2 + TCI + SCT · 80분 해석상담</small></span></label>
-                        <label><input type="radio" name="assessmentPackage" value="맞춤형 검사 · 비용 별도 안내" checked={selectedAssessmentPackage === "deep"} onChange={() => setSelectedAssessmentPackage("deep")} /><span><strong>맞춤형 검사</strong><b>비용 별도 안내</b><small>신청 내용을 바탕으로 필요한 검사 구성 · 진행 전 비용 안내</small></span></label>
-                      </div>
-                    </fieldset>
-                    {selectedAssessmentPackage === "single" && (
-                      <fieldset className="assessmentChecks singleTestChoices">
-                        <legend>희망하는 단일검사 <small>1종 선택</small></legend>
-                        <div>
-                          {singleAssessmentTests.map(([name, price]) => (
-                            <label key={name}><input type="radio" name="requestedTests" value={`${name} · ${price}`} /><span><strong>{name}</strong><small>{price}</small></span></label>
-                          ))}
-                        </div>
-                      </fieldset>
-                    )}
-                    {selectedAssessmentPackage === "basic" && (
-                      <div className="packageDetail">
-                        <input type="hidden" name="requestedTests" value="MMPI-2, TCI, SCT" />
-                        <p><strong>MMPI-2</strong><span>현재의 정서 상태와 심리적 어려움을 폭넓게 살펴봅니다.</span></p>
-                        <p><strong>TCI</strong><span>타고난 기질과 성장하며 형성된 성격 특성을 이해합니다.</span></p>
-                        <p><strong>SCT</strong><span>자신·관계·가족·미래에 관한 내면의 생각을 탐색합니다.</span></p>
-                        <div>세 검사는 정서 상태, 성격의 구조, 말로 다 표현되지 않은 내면을 서로 보완적으로 이해하도록 구성했습니다.</div>
-                        <div className="packageFixedPrice"><strong>140,000원 패키지</strong><span>80분 해석상담 · 요약 해석본 포함</span></div>
-                      </div>
-                    )}
-                    {selectedAssessmentPackage === "deep" && (
-                      <div className="packageDetail deepPackageDetail">
-                        <input type="hidden" name="requestedTests" value="상담자 맞춤 구성 · 검사 종류와 비용 별도 안내" />
-                        <strong>어떤 검사를 받아야 할지 몰라도 괜찮습니다.</strong>
-                        <p>궁금한 점이나 현재의 어려움을 남겨주시면, 필요한 검사와 해석상담을 안내드립니다.</p>
-                        <small>MMPI-2·TCI·SCT·MBTI 등의 객관검사와 HTP·KFD·TAT·Rorschach 등의 투사검사 가운데 목적에 맞는 검사를 안내합니다.</small>
-                        <div className="packageFixedPrice"><strong>비용 별도 안내</strong><span>검사 종류와 비용은 진행 전 안내드립니다.</span></div>
-                      </div>
-                    )}
-                    <label><span>심리검사를 신청하는 이유 <small>필수 · 500자 이내</small></span><textarea name="reason" required rows={4} maxLength={500} placeholder="현재 궁금한 점이나 검사를 통해 이해하고 싶은 부분을 적어주세요." /></label>
-                    <Sensitive/><label className="check"><input type="checkbox" name="privacyConsent" required /><span><button className="textButton" type="button" onClick={() => setPrivacy("application")}>개인정보 처리 안내</button>를 확인하고 접수에 동의합니다. (필수)</span></label>
-                    <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-                    <button className="submitButton requestMailButton" type="submit" disabled={counselingStatus === "sending"}>{counselingStatus === "sending" ? "접수하는 중…" : "심리검사 신청서 보내기"} {counselingStatus !== "sending" && <ArrowIcon />}</button>
-                    {counselingStatus === "error" && <p className="formError" role="alert">검사 패키지와 필요한 검사 선택을 확인한 뒤 다시 시도해 주세요.</p>}
-                  </form>
-                )}
-                <button className="textButton privacyOpenButton" type="button" onClick={() => setPrivacy("application")}>개인정보 처리 안내 보기</button>
-              </>
-            )}
           </section>
         </div>
       )}

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { getApplicationStatus } from "../../lib/counseling-status";
 
 export const runtime = "nodejs";
 
@@ -76,7 +75,7 @@ export async function POST(request: Request) {
       clean[key] = text(input[key], max);
     }
 
-    const type = input.type === "story" ? "story" : input.type === "counseling" ? "counseling" : "";
+    const type = input.type === "story" ? "story" : "";
     if (!type) {
       return NextResponse.json({ error: "Invalid submission type." }, { status: 400 });
     }
@@ -120,34 +119,6 @@ export async function POST(request: Request) {
         privacyConsentAt: new Date().toISOString(),
         privacyVersion: "aude-2026-12-v1",
       }, id);
-    } else {
-      if (!["개인상담", "심리검사·해석상담"].includes(clean.service)) {
-        return NextResponse.json({ error: "신청 서비스를 확인해 주세요." }, { status: 400 });
-      }
-      const { counselingOpen, assessmentOpen } = await getApplicationStatus();
-      if (clean.service === "개인상담" && !counselingOpen) {
-        return NextResponse.json({ error: "현재 상담 신청이 마감되었습니다." }, { status: 409 });
-      }
-      if (clean.service === "심리검사·해석상담" && !assessmentOpen) {
-        return NextResponse.json({ error: "현재 심리검사 신청이 마감되었습니다." }, { status: 409 });
-      }
-      if (!clean.name || !clean.ageGroup || !clean.contact || !clean.service || !clean.preferredTime) {
-        return NextResponse.json({ error: "필수 입력 항목을 확인해 주세요." }, { status: 400 });
-      }
-
-      await insertSubmission("counseling_requests", {
-        type: "counseling",
-        name: clean.name,
-        ageGroup: clean.ageGroup,
-        contact: clean.contact,
-        service: clean.service,
-        assessmentPackage: clean.assessmentPackage,
-        requestedTests: clean.requestedTests,
-        preferredTime: clean.preferredTime,
-        reason: clean.reason,
-        privacyConsent: true, sensitiveConsent:input.sensitiveConsent===true,
-        privacyVersion: "aude-2026-12-v1",
-      });
     }
 
     return NextResponse.json({ ok: true });
@@ -156,5 +127,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unable to submit." }, { status: 500 });
   }
 }
+
 
 

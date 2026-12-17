@@ -378,7 +378,7 @@ export default function AdminPage() {
 
       <section className="adminDashboard">
         <div className="adminTitle intakeTitle">
-          <div><h1>{stories?"사연 관리":"비회원 신청"}</h1><button className={`intakeUnread ${onlyNew ? "active" : ""}`} onClick={() => { setActiveTab(stories?"story":"all"); setDecisionFilter("전체"); setOnlyNew(!onlyNew); }} aria-pressed={onlyNew}>아직 확인하지 않은 접수 <strong>{items.filter(isNew).length}건</strong></button></div>
+          <div><h1>{stories?"사연 관리":"신청 기록"}</h1><button className={`intakeUnread ${onlyNew ? "active" : ""}`} onClick={() => { setActiveTab(stories?"story":"all"); setDecisionFilter("전체"); setOnlyNew(!onlyNew); }} aria-pressed={onlyNew}>아직 확인하지 않은 접수 <strong>{items.filter(isNew).length}건</strong></button></div>
           <div hidden={stories}><div className="intakeStatusToggles"><button className={counselingOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("counseling")}><i />상담 {counselingOpen ? "받는 중" : "중지"}</button><button className={assessmentOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("assessment")}><i />검사 {assessmentOpen ? "받는 중" : "중지"}</button></div></div>
         </div>
         <section className="intakePanel" aria-label="접수 목록">
