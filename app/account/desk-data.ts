@@ -1,3 +1,5 @@
+import {catalog,receipt} from "../forms/server";
+import {readAnswers} from "../forms/model";
 import { admin, validId } from "../lib/tat";
 import { supabaseAdminRequest } from "../lib/supabase";
 import { currentMember } from "./actions";
@@ -20,8 +22,18 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
   const kind = get("kind");
   const entry = {client_id:id, id:key, kind, sender:office?"office":"client"};
   let payload;
-  if (kind==="request" && !office && get("time") && get("age") && data.has("consent")) {
-    payload = {body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{privacyVersion:"aude-2026-12-v1",sensitiveConsent:data.has("sensitiveConsent"),time:get("time"),age:get("age"),student:data.has("student"),reason:get("reason")}};
+  if (kind==="request" && !office && get("age")) {
+    const member=await currentMember()
+    if(member?.id!==id)redirect("/account")
+    const type=get("service")==="개인상담 · 60분"?"counseling":"assessment"
+    const all=await catalog()
+    const docs=[all.find(d=>d.key===type)!,all.find(d=>d.key==="privacy")!]
+    if(get("versions")!==docs.map(d=>d.rev).join(","))redirect(back+"&error=changed")
+    try{
+      const answers=readAnswers(docs,data)
+      const record=receipt(docs,answers,member.name,id,key)
+      payload={body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:answers[type+":time"][0],age:get("age"),student:data.has("student"),reason:answers[type+":reason"]?.[0]||""}}
+    }catch{redirect(back+"&error=input")}
   } else if (kind==="booking" && office) {
     if(!validId(get("requestId"))) redirect(back+"&error=booking");
     const match=await supabaseAdminRequest(items+"?select=id&client_id=eq."+id+"&kind=eq.request&id=eq."+get("requestId"));
@@ -53,3 +65,4 @@ export async function markReviewed(id:string, ids:string[]) {
   await supabaseAdminRequest(path, {method:"PATCH",body:JSON.stringify({seen:true})});
   redirect("/admin/members?member="+id);
 }
+

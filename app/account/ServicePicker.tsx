@@ -1,9 +1,13 @@
 "use client";
+import {Fields} from "../forms/Fields";
+import type {Doc} from "../forms/model";
 import {useState} from "react";
 import {singleAssessmentTests} from "../prices";
 
-export default function ServicePicker({intent}:{intent?:string}) {
+export default function ServicePicker({intent,forms}:{intent?:string,forms?:Doc[]}) {
   const [service,setService]=useState(intent==="assessment"?"단일 심리검사":"개인상담 · 60분");
+  const key=service==="개인상담 · 60분"?"counseling":"assessment";
+  const docs=forms?[forms.find(d=>d.key===key)!,forms.find(d=>d.key==="privacy")!]:[];
   return <>
     <label>신청 항목<select name="service" value={service} onChange={e=>setService(e.target.value)}>
       <option>개인상담 · 60분</option><option>단일 심리검사</option><option>심리검사 패키지</option><option>맞춤형 검사</option>
@@ -22,5 +26,7 @@ export default function ServicePicker({intent}:{intent?:string}) {
     </label>}
     {service==="심리검사 패키지" && <p>기본 성격검사 · 140,000원<br/>MMPI-2 + TCI + SCT · 해석상담 80분</p>}
     {service==="맞춤형 검사" && <p>검사 구성과 비용은 진행 전에 안내드립니다.</p>}
+    {forms&&<><input type="hidden" name="versions" value={docs.map(d=>d.rev).join(',')}/><Fields key={key} docs={docs}/></>}
   </>;
 }
+

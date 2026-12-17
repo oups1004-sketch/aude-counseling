@@ -1,0 +1,25 @@
+.auForms{color:#253a36;font:15px/1.65 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.auForms.auPage{max-width:850px;margin:0 auto;padding:70px 20px 125px}
+.auForms h1{font-size:32px;letter-spacing:-.05em;margin:24px 0}
+.auForms h2{font-size:20px;letter-spacing:-.035em;margin:0 0 18px}
+.auForms h3{font-size:17px;margin:22px 0 8px}
+.auForms article,.auForms fieldset{background:#fffefa;padding:clamp(16px,3vw,32px);border:1px solid #dedfd7;border-radius:18px;margin:16px 0;min-width:0}
+.auForms .auLine,.auForms .auRow{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.auForms .auLine{justify-content:space-between;padding:16px 0;border-top:1px solid #e5e6df}
+.auForms label,.auForms .auRow label{display:flex;align-items:center;gap:7px;margin:6px 0;flex-wrap:wrap}
+.auForms p,.auForms span{white-space:pre-wrap}
+.auForms p{margin:8px 0 14px}
+.auForms small{color:#586d66;font-size:13px}
+.auForms .auField{margin:18px 0}
+.auForms button,.auForms select,.auForms textarea,.auForms input:not([type=checkbox],[type=radio]){font:inherit;border-radius:10px;border:1px solid #d8ddd5;background:white;padding:10px 13px;max-width:100%;color:#233c36;box-sizing:border-box}
+.auForms input:not([type=checkbox],[type=radio]),.auForms textarea{display:block;width:100%;margin:8px 0}
+.auForms input[type=checkbox],.auForms input[type=radio]{width:18px;height:18px;accent-color:#244f45}
+.auForms .auRow input[type=number]{width:92px}
+.auForms button{cursor:pointer;font-size:14px;min-height:40px}
+.auForms button.primary,.auForms button[type=submit],.auForms button:hover{background:#20483f;color:white}
+.auForms button:disabled{opacity:.5}
+.auForms canvas{display:block;touch-action:none;background:white;border:1px dashed #819d94;border-radius:12px;margin:16px 0;width:min(100%,520px)}
+.auForms img{max-width:100%;height:auto}
+.auForms footer.auRow{position:sticky;bottom:0;background:#f6f6f1;padding:14px;justify-content:flex-end;border-radius:15px;margin-top:18px}
+@media print{.auNoPrint,body:has(.auPage) header,body:has(.auPage) nav,body:has(.auPage) footer{display:none!important}.auForms.auPage{padding:0}.auForms article{border:none;padding:0}.auForms .auField,.auForms img{break-inside:avoid}}
+.auForms .auField input.auGuard{position:absolute;width:1px;height:1px;opacity:0;padding:0}

@@ -27,13 +27,13 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
   }
   const selected = members?.find(m=>m.id===query.member);
   if (selected) return <main className="adminDashboard memberPreview hasDesk">
-    <a href="/admin/members">← 회원 목록</a><h1 className={styles.title}>{selected.case_no} · 상담실</h1>{selected.gender && <p>성별 · {selected.gender}</p>}
+    <a href="/admin/members">← 회원 목록</a>　<a href="/admin/forms">서류 관리</a><h1 className={styles.title}>{selected.case_no} · 상담실</h1>{selected.gender && <p>성별 · {selected.gender}</p>}
     <Desk member={selected} office error={query.error} saved={query.saved}/>
   </main>;
   const EmptyIcon = !members ? RotateCw : term ? SearchX : Contact;
   return <main className={styles.directory}>
     <div className={styles.top}>
-      <h1 className={styles.title}>회원 관리</h1>
+      <h1 className={styles.title}>회원 관리</h1><a href="/admin/forms">서류 관리 →</a>
       <nav aria-label="회원 화면 바로가기">
         <a href="/account?mode=signup"><UserRoundPlus size={16}/>회원가입 미리보기</a>
         <a href="/account">내 상담실 <ArrowUpRight size={16}/></a>
@@ -71,4 +71,5 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
     {members && members.length > 0 && <p className={styles.note}>{!term && members.length === 100 && "최근 가입 100명 · "}새 소식이 있는 회원부터 표시합니다.</p>}
   </main>;
 }
+
 

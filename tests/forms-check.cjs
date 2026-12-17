@@ -1,0 +1,30 @@
+const fs=require('fs'),assert=require('node:assert/strict'),ts=require('typescript')
+const m={}
+new Function('exports',ts.transpileModule(fs.readFileSync('app/forms/model.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m)
+m.defaults.forEach(m.validate)
+const data=new FormData(),docs=[m.defaults[0],m.defaults[2]]
+data.set('counseling:time','화요일')
+data.set('privacy:consent','동의')
+assert.throws(()=>m.readAnswers(docs,data))
+data.set('privacy:sensitiveConsent','미동의')
+assert.deepEqual(m.readAnswers(docs,data)['privacy:sensitiveConsent'],['미동의'])
+data.set('privacy:consent','미동의')
+assert.throws(()=>m.readAnswers(docs,data))
+const doc={...m.defaults[4],fields:[...m.defaults[4].fields,{id:'conditional',when:'score',equals:'보통',label:'조건',type:'장문형',required:true}]}
+m.validate(doc)
+data.set('feedback:conditional','ignore')
+assert.ok(!m.readAnswers([doc],data)['feedback:conditional'])
+data.set('feedback:score','보통');data.delete('feedback:conditional')
+assert.throws(()=>m.readAnswers([doc],data))
+console.log('forms OK')
+async function test(){
+ const db=new (require('@electric-sql/pglite').PGlite)()
+ await db.exec('create role anon;create role authenticated;create role service_role bypassrls;create table aude_members(id uuid primary key default gen_random_uuid());insert into aude_members default values;')
+ await db.exec(fs.readFileSync('supabase/migrations/20261217070000_aude_forms.sql','utf8'))
+ await db.exec("insert into aude_form_packets(client_id,docs,titles) select id,'[]','test' from aude_members;set role service_role;update aude_form_packets set receipt='{}',signed_at=now() where signed_at is null;")
+ await assert.rejects(db.exec("update aude_form_packets set receipt='{}'"))
+ await db.exec('reset role; set role anon')
+ await assert.rejects(db.exec('select * from aude_form_packets'))
+ await db.close();console.log('database OK')
+}
+test().catch(e=>{console.error(e);process.exit(1)})

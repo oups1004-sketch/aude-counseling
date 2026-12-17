@@ -1,0 +1,52 @@
+'use client'
+import {useState,useRef,useEffect} from 'react'
+import {type Doc,type Answers,type Receipt,visible,fieldKey,options} from './model'
+import './forms.css'
+export function upload(file:File|undefined,cb:(s:string)=>void,img=false){
+ cb('')
+ if(!file)return
+ if(file.size>(img?180000:500000)||!(img?['image/png','image/jpeg']:['image/png','image/jpeg','application/pdf']).includes(file.type))return alert('파일 형식과 용량을 확인해 주세요.')
+ const reader=new FileReader();reader.onload=()=>cb(String(reader.result));reader.readAsDataURL(file)
+}
+function Attach({name,required}:{name:string,required?:boolean}){
+ const [src,set]=useState('')
+ const field=useRef<HTMLInputElement>(null)
+ useEffect(()=>{const el=field.current;if(el)el.setCustomValidity(el.files?.length&&!src?'첨부 파일을 확인하세요.':'')},[src])
+ return <><input ref={field} type="file" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
+}
+export function Fields({docs,record}:{docs:Doc[],record?:Receipt}){
+ const [values,set]=useState<Answers>({})
+ const a=record?.answers||values
+ return <div className="auForms">{docs.map(d=><article key={d.key}><h2>{d.title}</h2>
+ {visible(d,a).map(f=>{
+ const k=fieldKey(d,f),values=a[k]||[],choice=f.type.includes('선택')||f.type==='동의'
+ const title=<span style={{fontWeight:f.bold?750:undefined,textDecoration:f.underline?'underline':undefined}}>{f.label}</span>
+ if(f.type==='제목')return <h3 key={k}>{title}</h3>
+ if(f.type==='안내문')return <p key={k}>{title}</p>
+ if(f.type==='이미지')return <img key={k} src={f.image} alt={f.label}/>
+ const props={name:k,required:f.required,maxLength:f.max||2000,'aria-label':f.label}
+ return <div key={k} className="auField">{title} <small>{f.required?'필수':'선택'}</small>
+ {record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
+ const next={...a,[k]:f.type==='복수 선택'?e.target.checked?[...values,o]:values.filter(v=>v!==o):[o]}
+ const keep=visible(d,next).map(t=>fieldKey(d,t))
+ for(const name of Object.keys(next))if(name.startsWith(d.key+':')&&!keep.includes(name)) delete next[name]
+ set(next)
+ }}/>{o}</label>)}</div>:f.type==='장문형'?<textarea {...props} rows={3}/>:f.type==='파일'?<Attach name={k} required={f.required}/>:<input {...props} type={f.type==='날짜'?'date':'text'}/>}
+ {!record&&f.required&&f.type==='동의'&&values[0]==='미동의'&&<input className="auGuard" aria-label="필수 동의 미완료" required value="" readOnly={false} onChange={()=>{}}/>}
+ {!record&&f.required&&f.type==='동의'&&values[0]==='미동의'&&<p role="alert">동의하지 않으면 제출할 수 없습니다. 상담자에게 문의해 주세요.</p>}</div>
+ })}</article>)}</div>
+}
+export function Signature({name}:{name:string}){
+ const ref=useRef<HTMLCanvasElement>(null),count=useRef(0)
+ const [ink,set]=useState('')
+ return <div className="auForms"><h3>{name} 님의 전자서명</h3><label><input type="checkbox" required name="confirm"/>위 각 서류의 선택과 답변을 확인하고 한 번의 전자서명으로 제출합니다.</label>
+ <canvas aria-label="손가락 또는 마우스로 서명" width={720} height={230} ref={ref} onPointerDown={e=>{
+ const c=e.currentTarget,b=c.getBoundingClientRect(),ctx=c.getContext('2d')!
+ c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo((e.clientX-b.left)*720/b.width,(e.clientY-b.top)*230/b.height)
+ }} onPointerMove={e=>{const c=e.currentTarget;if(!c.hasPointerCapture(e.pointerId))return
+ const b=c.getBoundingClientRect(),ctx=c.getContext('2d')!;ctx.lineWidth=4;ctx.lineCap='round';ctx.lineTo((e.clientX-b.left)*720/b.width,(e.clientY-b.top)*230/b.height);ctx.stroke();count.current++
+ }} onLostPointerCapture={e=>{if(count.current>3)set(e.currentTarget.toDataURL())}}/>
+ <input type="hidden" name="ink" value={ink}/><button type="button" onClick={()=>{ref.current!.getContext('2d')!.clearRect(0,0,720,230);count.current=0;set('')}}>다시 쓰기</button>
+ <button disabled={!ink}>서명하고 제출</button></div>
+}
+export function Print(){return <button className="auNoPrint" onClick={()=>window.print()}>인쇄 · PDF로 저장</button>}
