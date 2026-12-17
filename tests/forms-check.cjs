@@ -3,14 +3,18 @@ const m={}
 new Function('exports',ts.transpileModule(fs.readFileSync('app/forms/model.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m)
 m.defaults.forEach(m.validate)
 const data=new FormData(),docs=[m.defaults[0],m.defaults[2]]
-data.set('counseling:time','화요일')
+data.set('counseling:time','오후')
+data.set('counseling:days','화')
+data.set('counseling:reason','test')
+data.set('counseling:care','있어요')
 data.set('privacy:consent','동의')
 assert.throws(()=>m.readAnswers(docs,data))
 data.set('privacy:sensitiveConsent','미동의')
+assert.ok(!m.readAnswers(docs,data)['counseling:care'])
 assert.deepEqual(m.readAnswers(docs,data)['privacy:sensitiveConsent'],['미동의'])
 data.set('privacy:consent','미동의')
 assert.throws(()=>m.readAnswers(docs,data))
-const doc={...m.defaults[4],fields:[...m.defaults[4].fields,{id:'conditional',when:'score',equals:'보통',label:'조건',type:'장문형',required:true}]}
+const doc={key:'feedback',title:'test',fields:[{id:'score',label:'test',type:'단일 선택',choices:'보통|기타'},{id:'conditional',when:'score',equals:'보통',label:'조건',type:'장문형',required:true}]}
 m.validate(doc)
 data.set('feedback:conditional','ignore')
 assert.ok(!m.readAnswers([doc],data)['feedback:conditional'])

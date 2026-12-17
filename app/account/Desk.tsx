@@ -13,7 +13,7 @@ import "./account.css";
 type Entry={purge_at?:string;seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
 export default async function Desk({section,intent,member,office=false,error,saved}:{
-  section?:string;intent?:string;member:{id:string;name:string;phone:string;email?:string|null;birth_date?:string};office?:boolean;error?:string;saved?:string
+  section?:string;intent?:string;member:{id:string;name:string;phone:string;email?:string|null;gender?:string;region?:string;birth_date?:string};office?:boolean;error?:string;saved?:string
 }) {
   const id=member.id;
   const forms=office?[]:(await catalog()).filter(d=>linked.includes(d.key));
@@ -47,6 +47,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
       <form action={action()}>
         <input type="hidden" name="kind" value="request"/>
         {birth?<input type="hidden" name="age" value={ageGroup}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{["10대","20대","30대","40대","50대 이상"].map(a=><option key={a}>{a}</option>)}</select></label>}
+        <div className="applyProfile">{[member.name,member.phone, birth&&birth+' (만 '+age+'세)',member.gender,member.region].filter(Boolean).join(' · ')}</div>
         <ServicePicker intent={intent} forms={forms}/>
         <button>신청하기</button>
       </form></details>}

@@ -1,3 +1,4 @@
+import {singleAssessmentTests} from "../prices"
 import {catalog,receipt} from "../forms/server";
 import {readAnswers} from "../forms/model";
 import { admin, validId } from "../lib/tat";
@@ -28,13 +29,17 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
     const member=await currentMember()
     if(member?.id!==id)redirect("/account")
     const type=get("service")==="개인상담 · 60분"?"counseling":"assessment"
+    if(!['개인상담 · 60분','단일 심리검사','심리검사 패키지','맞춤형 검사'].includes(get('service'))||
+       (get('service')==='단일 심리검사'?!['상담자와 상의 후 결정',...singleAssessmentTests.map(([n,p])=>n+' · '+p)].includes(get('test')):!!get('test'))||
+       (type==='counseling'&&!['일반','대학생','대학원생'].includes(get('student'))))redirect(back+'&error=input')
     const all=await catalog()
     const docs=[all.find(d=>d.key===type)!,all.find(d=>d.key==="privacy")!]
     if(get("versions")!==docs.map(d=>d.rev).join(","))redirect(back+"&error=changed")
     try{
       const answers=readAnswers(docs,data)
+      docs[0]={...docs[0],fields:[{id:'selection',type:'안내문',label:[get('service'),type==='counseling'?get('student'):get('test')].filter(Boolean).join(' · ')},...docs[0].fields]}
       const record=receipt(docs,answers,member.name,id,key)
-      payload={body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:answers[type+":time"][0],age:get("age"),student:data.has("student"),reason:answers[type+":reason"]?.[0]||""}}
+      payload={body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),student:["대학생","대학원생"].includes(get("student")),studentType:get("student"),reason:answers[type+":reason"]?.[0]||""}}
     }catch{redirect(back+"&error=input")}
   } else if (kind==="booking" && office) {
     if(!validId(get("requestId"))) redirect(back+"&error=booking");

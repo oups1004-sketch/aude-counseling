@@ -6,20 +6,7 @@ import {currentMember} from '../account/actions'
 import {defaults,linked,validate,readAnswers,type Doc,type Answers,type Receipt} from './model'
 import {redirect} from 'next/navigation'
 const base='/rest/v1/aude_form_',versions=base+'versions',packets=base+'packets'
-export async function catalog(){
- const map=new Map(defaults.map(d=>[d.key,d]))
- const rows:{doc:Doc}[]=await (await db(base+'current?select=doc')).json()
- for(const {doc} of rows)if((map.get(doc.key)?.rev||0)<doc.rev)map.set(doc.key,doc)
- return Array.from(map.values()).filter(d=>!d.hidden)
-}
-export async function publish(doc:Doc){
- 'use server'
- if(!await admin())throw Error()
- validate(doc)
- const next={...doc,rev:doc.rev+1}
- await db(versions,{method:'POST',body:JSON.stringify({key:doc.key,rev:next.rev,doc:next})})
- return next
-}
+export async function catalog(){return defaults}
 export type Packet={delivery?:string;id:string,client_id:string,created_at:string,titles:string,signed_at:string|null,docs:Doc[],receipt:Receipt|null}
 export async function listPackets(id?:string):Promise<Packet[]>{
  if(!id&&!await admin())return []

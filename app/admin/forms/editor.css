@@ -47,3 +47,9 @@
 .officeFrame .docGroups .docShelf>div{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .officeFrame .docGroups .docShelf button.docTile{min-height:170px}
 }
+@media print{
+ body:has(.docDrawer[open]) :is(header,nav,.docGroups,.docLog,.docDrawer>div>.auRow,.auPage>h1){display:none!important}
+ .officeFrame .auForms dialog.docDrawer[open],.docDrawer>div,.officeFrame .docDrawer .docBody{position:static;display:block;width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;padding:0}
+ .docDrawer::backdrop{background:white}
+ .docBody .auField{break-inside:avoid}
+}

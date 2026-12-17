@@ -3,27 +3,32 @@ import { NextResponse } from 'next/server';
 import { admin,error,privateHeaders,validId } from '../../../lib/tat';
 import { assessmentSources,stockMovements,insertStock } from '../../../lib/assessment-hub';
 import { linkInterpretation,stockSummary } from '../../../lib/assessment-hub-model';
-import { getOperations } from '../../../lib/operations';
-import { text,validDate } from '../../../lib/operations-model';
+import { getOperations,insertOperation } from '../../../lib/operations';
+import { text,validDate,paymentMethods,paymentAccount,amount } from '../../../lib/operations-model';
 import { supabaseAdminRequest } from '../../../lib/supabase';
 export const runtime='nodejs';
 export async function GET(request:Request){
  if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401,headers:privateHeaders});
  try{const clientId=new URL(request.url).searchParams.get('clientId')||undefined;
- const [sources,operations,movements]=await Promise.all([assessmentSources(clientId),getOperations(),stockMovements()]);
+ const [sources,operations]=await Promise.all([assessmentSources(clientId),getOperations()]);
  await Promise.all(sources.clients.filter(c=>c.data.assessmentFileCleanup?.length).map(c=>cleanupAssessmentFiles(c.id)));
  const all=clientId?await assessmentSources():sources;
- return NextResponse.json({entries:sources.entries.map(e=>linkInterpretation(e,operations)),stock:stockSummary(movements,all.entries,all.usage)},{headers:privateHeaders});
+ return NextResponse.json({entries:sources.entries.map(e=>linkInterpretation(e,operations)),stock:stockSummary(await stockMovements(operations),all.entries,all.usage)},{headers:privateHeaders});
  }catch(e){return NextResponse.json({error:error(e)},{status:400,headers:privateHeaders});}
 }
 export async function POST(request:Request){
  if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401,headers:privateHeaders});
- try{const i=await request.json();if(!validId(i.requestId)||!validId(i.itemId)||!validDate(i.date)||!['purchase','adjustment'].includes(i.kind)||!Number.isSafeInteger(i.quantity)||Math.abs(i.quantity)>100000||i.quantity===0||(i.kind==='purchase'&&i.quantity<0))throw new Error('재고 수량과 날짜를 확인해 주세요.');
- const movements=await stockMovements();const existing=movements.find(m=>m.itemId===i.itemId);
+ try{const i=await request.json();if(!validId(i.requestId)||!validId(i.itemId)||!validDate(i.date)||!['purchase','initial','adjustment'].includes(i.kind)||!Number.isSafeInteger(i.quantity)||Math.abs(i.quantity)>100000||i.quantity===0||(i.kind!=='adjustment'&&i.quantity<0))throw new Error('재고 수량과 날짜를 확인해 주세요.');
+ const movements=await stockMovements(await getOperations());const existing=movements.find(m=>m.itemId===i.itemId);
  const name=existing?.name||text(i.name,'검사명',100,true),format=existing?.format||text(i.format,'검사지 종류',40,true);
  if(i.kind==='adjustment'&&!existing)throw new Error('등록된 검사지를 선택해 주세요.');
  const note=text(i.note||'','메모',1000,i.kind==='adjustment');
- await insertStock({id:i.requestId,itemId:i.itemId,name,format,date:i.date,quantity:i.quantity,kind:i.kind,note});return NextResponse.json({ok:true},{headers:privateHeaders});
+ const movement={id:i.requestId,itemId:i.itemId,name,format,date:i.date,quantity:i.quantity,kind:i.kind,note};
+ if(i.kind==='purchase'){
+  if(!paymentMethods.includes(i.method))throw Error('결제 수단을 선택해 주세요.')
+  await insertOperation('aude-expense',{stockPurchase:movement,purchaseMethod:i.method,title:name+' · '+i.quantity+'개',category:'검사·상담 자료비',account:paymentAccount(i),date:i.date,amount:amount(i.amount,true),memo:note},i.requestId)
+ }else await insertStock(movement);
+ return NextResponse.json({ok:true},{headers:privateHeaders});
  }catch(e){return NextResponse.json({error:error(e)},{status:400,headers:privateHeaders});}
 }
 export async function PATCH(request:Request){
@@ -47,3 +52,4 @@ export async function PATCH(request:Request){
  return NextResponse.json({ok:true},{headers:privateHeaders});
  }catch(e){return NextResponse.json({error:error(e)},{status:400,headers:privateHeaders});}
 }
+

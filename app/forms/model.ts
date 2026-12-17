@@ -1,36 +1,64 @@
 export const kinds=['안내문','제목','단답형','장문형','단일 선택','복수 선택','날짜','파일','동의','이미지']
-export type Field={rich?:import('./Prose').Part[];id:string,label:string,type:string,choices?:string,required?:boolean,max?:number,when?:string,equals?:string,bold?:boolean,underline?:boolean,video?:boolean,image?:string}
+export type Field={sensitive?:boolean;rich?:import('./Prose').Part[];id:string,label:string,type:string,choices?:string,required?:boolean,max?:number,when?:string,equals?:string,bold?:boolean,underline?:boolean,video?:boolean,image?:string}
 export type Doc={key:string,rev:number,title:string,fields:Field[],sign:boolean,hidden?:boolean,group?:string}
 export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:0})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:20261217})
+const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
+const timing=[
+ note('schedule','03  희망 일정','제목'),
+ choose('days','가능한 요일','월|화|수|목|금|토|일|조율 가능',true,true),
+ choose('time','가능한 시간대','오전|오후|저녁|조율 가능',true,true),
+ note('specific','구체적인 시간이나 요청사항','단답형')]
+const history=(id:string,label:string,detail:string)=>[
+ {...choose(id,label,'있어요|없어요'),sensitive:true},
+ {...note(id+'Details',detail,'장문형'),when:id,equals:'있어요',sensitive:true}]
+const basic=[note('job','직업 또는 현재 하는 일','단답형')]
 export const defaults:Doc[]=[
- ...linked.slice(0,2).map((key,i)=>doc(key,i?'심리검사 신청서':'개인상담 신청서',[
- {...note('time','희망 요일과 시간','단답형',true),max:100},
- {...note('reason',i?'검사 신청 이유 또는 희망 검사':'상담을 신청하는 이유','장문형'),max:500}])),
+ doc('counseling','개인상담 신청서',[
+ note('first','01  상담 주제','제목'),
+ choose('topics','어떤 이야기를 나누고 싶으세요?','우울|불안|스트레스|자존감|대인관계|가족관계|연애·부부|진로·취업|학업|직장생활|감정조절|자기이해|상실|기타',true),
+ note('reason','지금 상담을 신청하게 된 계기는 무엇인가요?','장문형',true),
+ choose('duration','언제부터 고민이 이어졌나요?','한 달 이내|1~3개월|3~6개월|6개월~1년|1년 이상|잘 모르겠어요'),
+ {...note('level','요즘 느끼는 어려움의 정도 (0 편안함 ~ 10 매우 힘듦)','단답형'),sensitive:true},
+ {...choose('impact','일상에서 영향을 받는 부분','수면|식사|집중|일·학업|관계|기타',true),sensitive:true},
+ note('second','02  상담에 바라는 점','제목'),
+ note('goal','상담을 통해 어떤 변화가 있으면 좋을까요?','장문형'),
+ ...history('past','이전에 상담을 받아보셨나요?','언제, 어떤 주제로 받으셨나요? 도움이 된 점도 알려주세요.'),
+ ...history('care','정신건강의학과 진료를 받은 적이 있나요?','상담에 참고할 진료 경험이나 복용 중인 약이 있다면 적어 주세요.'),
+ ...basic,...timing]),
+ doc('assessment','심리검사 신청서',[
+ note('first','01  검사 목적','제목'),
+ choose('topics','무엇을 알아보고 싶으세요?','성격·기질|정서 상태|대인관계|진로·적성|스트레스|자기이해|기타',true),
+ note('reason','검사를 통해 꼭 확인하고 싶은 점이 있나요?','장문형',true),
+ note('second','02  결과 활용','제목'),
+ choose('use','결과를 어디에 활용할 예정인가요?','개인 참고|상담 연계|기관 제출|아직 미정'),
+ {...note('institution','제출처와 필요한 서류, 기한','단답형'),when:'use',equals:'기관 제출'},
+ {...note('notice','제출용 서류 발급 가능 여부는 결제 전에 확인해 주세요.'),when:'use',equals:'기관 제출'},
+ ...history('past','이전에 심리검사를 받아보셨나요?','검사명과 시기, 기억에 남는 결과를 적어 주세요.'),
+ ...basic,...timing]),
  doc('privacy','개인정보 및 민감정보 수집·이용 동의서',[
  note('personal','개인정보 수집·이용','제목'),
- note('info','이름, 연락처, 연령대, 신청 항목, 희망 일정, 작성한 답변과 할인 신청 여부를 접수 확인과 일정 조율, 연락에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
+ note('info','이름, 연락처, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변과 할인 신청 여부를 접수 확인과 일정 조율, 연락에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
  note('consent','개인정보 수집·이용에 동의합니다.','동의',true),
  note('health','민감정보 수집·이용','제목'),
- note('healthInfo','신청 내용에 포함된 건강 상태와 상담·치료 경험을 신청 검토에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하고 목적 달성 시 지체 없이 파기합니다. 거부해도 신청할 수 있습니다. 거부 시 건강정보를 제외해 주세요. 문의·철회 oups1004@gmail.com'),
+ note('healthInfo','신청 내용에 포함된 건강 상태와 상담·치료 및 검사 경험, 복약 정보을 신청 검토에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하고 목적 달성 시 지체 없이 파기합니다. 거부해도 신청할 수 있습니다. 거부 시 건강정보를 제외해 주세요. 문의·철회 oups1004@gmail.com'),
  note('sensitiveConsent','민감정보 수집·이용에 동의합니다.','동의')]),
  doc('session','개인심리상담 동의서',[
  note('a','상담 진행과 선택의 권리','제목'),note('b','상담은 서로 합의한 목표와 일정에 따라 회기당 60분 진행합니다. 질문에 답하지 않거나 상담을 중단할 수 있습니다. 심리검사는 필요성과 비용을 먼저 안내하고 동의를 받아 진행합니다. 예약 변경과 취소·환불은 결제 전 안내한 기준에 따릅니다.'),
  note('c','비밀보장과 기록','제목'),note('d','상담자는 상담 사실과 내용을 보호하며 녹음·녹화하지 않습니다. 상담 진행을 위해 필요한 내용을 기록합니다. 생명이나 신체에 중대한 위험이 있거나 법령상 공개 의무가 있는 경우 필요한 범위에서만 정보를 제공할 수 있습니다.'),
  {...note('e','화상상담은 Google Meet으로 진행합니다. 사생활이 보호되는 장소에서 참여하고 상담을 녹음·녹화하거나 공유하지 않습니다. 연결이 끊기면 다시 접속하거나 내 상담실에서 연락해 주세요.'),video:true},
- note('f','내 상담실 메시지는 일정 조율용이며 상시 확인하지 않습니다. 긴급한 상황에서는 즉시 지역 응급기관에 도움을 요청해 주세요.'),
+ note('f','내 상담실 메시지는 일정 조율용이며 상시 확인하지 않습니다. 한국에서 즉각적인 구조·구급이 필요하면 119, 범죄·폭력 위험이 있으면 112로 연락해 주세요. 자살예방 상담은 109에서 받을 수 있습니다. 해외에서는 현지 긴급번호를 이용해 주세요.'),
  note('g','안내를 이해하고 상담 진행에 동의합니다.','동의',true)],true),
- doc('feedback','상담 만족도 조사',[{...note('score','상담은 얼마나 도움이 되었나요?','단일 선택'),choices:'매우 도움됨|도움됨|보통|아쉬움'},note('talk','남기고 싶은 이야기','장문형')]),
- doc('safety','위기상황 안전계획서',['내가 알아차릴 수 있는 위기 신호','혼자서 시도할 수 있는 대처','도움이 되는 장소와 사람','연락할 사람과 연락 방법','전문기관 및 긴급 지원 연락처','주변을 더 안전하게 만드는 방법','내게 소중한 것'].map((v,i)=>note('s'+i,v,'장문형')))
 ]
 export const options=(f:Field)=>f.type==='동의'?['동의','미동의']:(f.choices||'').split('|').map(s=>s.trim()).filter(Boolean)
 export const fieldKey=(d:Doc,f:Field)=>d.key+':'+f.id
 export function visible(d:Doc,a:Answers){
  const shown=new Set<string>()
  return d.fields.filter(f=>{
+ if(f.sensitive&&a['privacy:sensitiveConsent']?.[0]!=='동의')return false
  if(f.when&&(!shown.has(f.when)||!a[d.key+':'+f.when]?.includes(f.equals||'')))return false
  shown.add(f.id);return true})
 }
@@ -53,12 +81,13 @@ export function validate(d:Doc){
 }
 export function readAnswers(docs:Doc[],data:FormData){
  const a:Answers={}
- for(const d of docs) for(const f of d.fields){
+ for(const d of [...docs.filter(x=>x.key==="privacy"),...docs.filter(x=>x.key!=="privacy")]) for(const f of d.fields){
  const k=fieldKey(d,f)
  if(!visible(d,a).includes(f)||['안내문','제목','이미지'].includes(f.type))continue
  const v=data.getAll(k).map(x=>String(x).trim()).filter(Boolean)
  if((f.required&&!v.length)||(f.type==='동의'&&(!v.length||f.required&&v[0]!=='동의'))||(f.type!=='복수 선택'&&v.length>1))throw Error('필수 응답을 확인해 주세요.')
  for(const x of v){
+ if(f.sensitive&&f.id==='level'&&!/^(10|[0-9])$/.test(x))throw Error('점수 오류')
  if(f.type==='파일'){if(x.length>750000||!/^data:(application\/pdf|image\/(png|jpeg));base64,[a-zA-Z0-9+/=]+$/.test(x))throw Error('첨부파일을 확인하세요.')}
  else if(f.type.includes('선택')||f.type==='동의'){if(!options(f).includes(x))throw Error('보기 오류')}
  else if(x.length>(f.max||2000))throw Error('글자 수 초과')

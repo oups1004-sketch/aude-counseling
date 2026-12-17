@@ -138,3 +138,26 @@ main.memberPreview.authCard{
 .hasDesk .memberDesk .application input[type=radio],.hasDesk .memberDesk .application input[type=checkbox]{width:17px;height:17px;margin:0;flex:none;padding:0}
 .hasDesk .application .applyIntro label{display:flex;align-items:center;gap:8px;margin-top:12px}
 @media(max-width:360px){.authCard .phoneRow:has(button){flex-wrap:wrap}.authCard .phoneRow:has(button) input:not([type=radio]):not([type=checkbox]){flex-basis:100%}.authCard .phoneRow:has(button) button{width:100%}}
+
+.hasDesk .application .applyProfile{font-size:14px;line-height:1.8;color:#72665a;word-break:keep-all}
+.hasDesk .application form>*{min-width:0}
+.hasDesk .application .applyRates,.hasDesk .application .auField .auRow{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.hasDesk .memberDesk .application :is(.applyRates,.auField .auRow) label{position:relative;cursor:pointer;margin:0;display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;padding:8px 15px;border:1px solid #e6dfd6;border-radius:24px;background:#fff;color:#594d41;font-size:14px;font-weight:500;transition:background .16s,border-color .16s}
+.hasDesk .memberDesk .application :is(.applyRates,.auField .auRow) label:has(:checked){background:#694a35;color:#fff;border-color:#694a35}
+.hasDesk .memberDesk .application :is(.applyRates,.auField .auRow) label:focus-within{outline:2px solid #a77e59;outline-offset:2px}
+.hasDesk .memberDesk .application :is(.applyRates,.auField .auRow) label input{position:absolute;opacity:0}
+.hasDesk .application .auForms article:first-child p{font-size:14px;line-height:1.75;color:#6f6356}
+.hasDesk .application .auForms article:first-child h3{font-size:16px;margin:22px 0 6px}
+.hasDesk .application .auForms article:first-child .auField{margin:8px 0 28px}
+.hasDesk .application .auForms article:last-child h3{font-size:18px;margin:38px 0 12px;padding-top:24px;border-top:1px solid #ece5dc;color:#845732}
+.hasDesk .application .auForms article:last-child h3:first-of-type{margin-top:12px;border:0;padding-top:6px}
+.hasDesk .memberDesk .application .auScale{display:flex;align-items:center;gap:10px;margin-top:12px}
+.hasDesk .memberDesk .application .auScale input[type=range]{flex:1;min-width:0;padding:0;margin:0;accent-color:#694a35}
+.hasDesk .memberDesk .application .auScale button{background:none;border:0;color:#746557;padding:6px;font-size:13px}
+.hasDesk .memberDesk .application .auScale output{font-weight:700;min-width:22px;text-align:center}
+.hasDesk .memberDesk .application textarea{min-height:98px}
+.hasDesk .memberDesk .application :is(textarea,select,input[type=text]){display:block;max-width:100%;font-size:16px;box-sizing:border-box}
+.hasDesk .memberDesk .application .applyIntro label:has(select){display:grid;grid-template-columns:minmax(0,1fr)}
+.hasDesk .memberDesk .application .auField small{margin-left:4px;font-weight:400}
+@media(max-width:480px){.hasDesk .memberDesk .application :is(.applyRates,.auField .auRow) label{padding:7px 12px}.hasDesk .application .auForms h2{font-size:19px;line-height:1.45}}
+.hasDesk .application form:not(:has(.auForms article:nth-child(2)))>button:last-child{display:none}

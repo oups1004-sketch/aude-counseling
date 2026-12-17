@@ -32,7 +32,9 @@ export async function assessmentSources(clientId?:string){
 }
 function stockPayload(m:StockMovement){return JSON.stringify([m.id,m.itemId,m.name,m.format,m.date,m.quantity,m.kind,m.note]);}
 function trustedStock(r:Row){const d=r.data;if(d.type!=='aude-test-stock'||!validId(r.id)||!validId(d.creationNonce))return false;const expected=sign('aude-test-stock:'+d.creationNonce+':'+stockPayload(d.movement));return typeof d.creationSignature==='string'&&d.creationSignature.length===expected.length&&timingSafeEqual(Buffer.from(d.creationSignature),Buffer.from(expected));}
-export async function stockMovements():Promise<StockMovement[]>{return (await assessmentRows('data->>type=eq.aude-test-stock')).filter(trustedStock).map(r=>r.data.movement);}
+export async function stockMovements(rows:import('./operations-model').OperationRow[]):Promise<StockMovement[]>{
+ const purchases=rows.flatMap(({data:d,id})=>d.type==='aude-expense'&&!d.archived&&d.stockPurchase?.id===id?[{...d.stockPurchase,date:d.date!,amount:d.amount,note:d.memo}]:[])
+ return (await assessmentRows('data->>type=eq.aude-test-stock')).filter(trustedStock).map(r=>r.data.movement as StockMovement).concat(purchases);}
 export async function insertStock(movement:StockMovement){
  const nonce=movement.id;
  const existing=await assessmentRows('data->>creationNonce=eq.'+nonce);
@@ -44,3 +46,4 @@ export async function insertStock(movement:StockMovement){
  if(!(await assessmentRows('id=eq.'+nonce)).some(trustedStock))throw new Error('재고 저장 결과를 확인하지 못했습니다. 같은 창에서 다시 저장해 주세요.');
 }
 export async function patchClientSnapshot(row:Row,data:Record<string,unknown>){const r=await supabaseAdminRequest('/rest/v1/counseling_requests?id=eq.'+row.id+'&data=eq.'+encodeURIComponent(JSON.stringify(row.data)),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data})});if(!(await r.json()).length)throw new Error('다른 변경사항이 저장되었습니다. 새로고침 후 다시 시도해 주세요.');}
+

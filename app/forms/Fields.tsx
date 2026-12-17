@@ -16,10 +16,10 @@ function Attach({name,required}:{name:string,required?:boolean}){
  useEffect(()=>{const el=field.current;if(el)el.setCustomValidity(el.files?.length&&!src?'첨부 파일을 확인하세요.':'')},[src])
  return <><Attachment inputRef={field} caption="파일 첨부" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
 }
-export function Fields({docs,record}:{docs:Doc[],record?:Receipt}){
+export function Fields({docs,record,preview=false}:{docs:Doc[],record?:Receipt,preview?:boolean}){
  const [values,set]=useState<Answers>({})
- const a=record?.answers||values
- return <div className="auForms">{docs.map(d=><article key={d.key}><h2>{d.title}</h2>
+ const a:Answers=record?.answers||(preview?{'privacy:sensitiveConsent':['동의'],...values}:values)
+ return <div className="auForms">{docs.map(d=>!record&&!preview&&docs[0].key==='privacy'&&d.key!=='privacy'&&(a['privacy:consent']?.[0]!=='동의'||!a['privacy:sensitiveConsent']?.length)?null:<article key={d.key}><h2>{d.title}</h2>
  {visible(d,a).map(f=>{
  const k=fieldKey(d,f),values=a[k]||[],choice=f.type.includes('선택')||f.type==='동의'
  const title=<span style={{fontWeight:f.bold?750:undefined,textDecoration:f.underline?'underline':undefined}}>{f.label}</span>
@@ -28,11 +28,11 @@ export function Fields({docs,record}:{docs:Doc[],record?:Receipt}){
  if(f.type==='안내문')return <p key={k}>{title}</p>
  if(f.type==='이미지')return <img key={k} src={f.image} alt={f.label}/>
  const props={name:k,required:f.required,maxLength:f.max||2000,'aria-label':f.label}
- return <div key={k} className="auField">{title} <small>{f.required?'필수':'선택'}</small>
- {record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
+ return <div key={k} className="auField">{title} <small>{f.required?'필수':f.type==='동의'?'선택 동의':'선택'}</small>
+ {record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:f.id==='level'&&f.sensitive?<div className="auScale"><input aria-label={f.label} type="range" min="0" max="10" value={values[0]??'5'} onPointerUp={e=>set({...a,[k]:[e.currentTarget.value]})} onChange={e=>set({...a,[k]:[e.target.value]})}/><output>{values[0]??'—'}</output><input type="hidden" name={k} value={values[0]??''}/><button type="button" onClick={()=>set({...a,[k]:[]})}>초기화</button></div>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
  const next={...a,[k]:f.type==='복수 선택'?e.target.checked?[...values,o]:values.filter(v=>v!==o):[o]}
- const keep=visible(d,next).map(t=>fieldKey(d,t))
- for(const name of Object.keys(next))if(name.startsWith(d.key+':')&&!keep.includes(name)) delete next[name]
+ const keep=docs.flatMap(doc=>visible(doc,next).map(t=>fieldKey(doc,t)))
+ for(const name of Object.keys(next))if(!keep.includes(name)) delete next[name]
  set(next)
  }}/>{o}</label>)}</div>:f.type==='장문형'?<textarea {...props} rows={3}/>:f.type==='파일'?<Attach name={k} required={f.required}/>:<input {...props} type={f.type==='날짜'?'date':'text'}/>}
  {!record&&f.required&&f.type==='동의'&&values[0]==='미동의'&&<input className="auGuard" aria-label="필수 동의 미완료" required value="" readOnly={false} onChange={()=>{}}/>}
