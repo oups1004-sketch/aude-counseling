@@ -1,5 +1,7 @@
 "use client";
 
+import {Star,Search,X,Copy,MailOpen} from "lucide-react"
+import "./letters.css"
 import OfficeLoading from "./loading";
 import { officeFetch } from "./officeData";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -76,6 +78,7 @@ export default function AdminPage() {
   const [onlyNew, setOnlyNew] = useState(false);
   const [decisionFilter, setDecisionFilter] = useState("전체");
   const [storyFilter, setStoryFilter] = useState("전체");
+  const [consented,setConsented]=useState(false),[managing,setManaging]=useState(false)
   const [onlyImportant, setOnlyImportant] = useState(false);
   const [notice, setNotice] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -92,8 +95,8 @@ export default function AdminPage() {
   }, [dirty]);
   function closeDetail() {
     if (busy || (dirty && !confirm("저장하지 않은 변경사항을 버릴까요?"))) return;
-    setSelected(null);
     setDirty(false);
+    setSelected(null);
   }
   async function openDetail(item: Submission) {
     if (busy || selected?.id === item.id || (dirty && !confirm("저장하지 않은 변경사항을 버릴까요?"))) return;
@@ -117,7 +120,7 @@ export default function AdminPage() {
     if (home) void officeFetch("/api/admin/operations").catch(() => {});
     const [response, statusResponse] = await Promise.all([
       officeFetch("/api/admin/submissions"),
-      home ? null : officeFetch("/api/admin/counseling-status").catch(() => null),
+      home || window.location.pathname==="/admin/stories" ? null : officeFetch("/api/admin/counseling-status").catch(() => null),
     ]);
     if (response.status === 401) {
       setAuth("login");
@@ -230,6 +233,7 @@ export default function AdminPage() {
     if (!confirm(`${displayName(item)} 접수를 정말 삭제하시겠습니까?\n삭제 후 복구할 수 없습니다.`)) return;
     const response = await officeFetch(`/api/admin/submissions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
     if (!response.ok) return alert((await response.json().catch(() => ({}))).error || "삭제하지 못했습니다.");
+    setDirty(false);
     setSelected(null);
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -242,15 +246,16 @@ export default function AdminPage() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return items.filter((item) => {
+      if(consented&&!item.content_consent)return false;
       if (onlyNew && !isNew(item)) return false;
       if (activeTab === "story" && ((onlyImportant && !item.important) || (storyFilter !== "전체" && item.status !== storyFilter))) return false;
       if (activeTab !== "story" && decisionFilter !== "전체" && (item.kind === "story" || item.status !== decisionFilter)) return false;
       if (activeTab !== "all" && item.kind !== activeTab) return false;
       if (!needle) return true;
-      return [item.reference_code, item.name, item.nickname, item.age_group, item.gender, item.contact, item.service, item.message]
+      return [item.reference_code, item.name, item.nickname, item.age_group, item.gender, item.contact, item.service, item.message,item.admin_note]
         .some((value) => value?.toLowerCase().includes(needle));
     });
-  }, [activeTab, items, query, onlyNew, decisionFilter, storyFilter, onlyImportant]);
+  }, [activeTab, items, query, onlyNew, decisionFilter, storyFilter, onlyImportant,consented]);
 
   const selectedItems = useMemo(
     () => items.filter((item) => selectedIds.has(item.id)),
@@ -362,6 +367,37 @@ export default function AdminPage() {
     );
   }
 
+  if(stories){
+    const filters=["전체","신규","미답장","답장 완료","답장 안 함"]
+    const current=onlyNew?"신규":storyFilter
+    const choose=(v:string)=>{setOnlyNew(v==="신규");setStoryFilter(v==="신규"?"전체":v)}
+    return <main className="letters" data-office-dirty={dirty} data-office-busy={busy}>
+      <header><h1>사연 관리</h1>
+        <label className="letterSearch"><Search size={17}/><input type="search" aria-label="사연 검색" placeholder="닉네임, 사연, 메모 검색" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      </header>
+      <nav aria-label="사연 분류">{filters.map(v=><button key={v} aria-pressed={current===v} onClick={()=>choose(v)}>{v} <small>{items.filter(i=>v==="전체"||(v==="신규"?isNew(i):i.status===v)).length}</small></button>)}</nav>
+      <div className="letterTools">
+        <button aria-pressed={onlyImportant} onClick={()=>setOnlyImportant(!onlyImportant)}><Star size={15} fill={onlyImportant?"currentColor":"none"}/>중요</button>
+        <button aria-pressed={consented} onClick={()=>setConsented(!consented)}>콘텐츠 활용 동의</button>
+        <span>{filtered.length}건</span>
+        <button onClick={()=>{setManaging(!managing);setSelectedIds(new Set())}}>{managing?"완료":"목록 편집"}</button>
+      </div>
+      {managing&&<div className="letterTools"><button onClick={toggleAllFiltered}>{allFilteredSelected?"선택 해제":"전체 선택"}</button><button disabled={busy||!selectedIds.size} onClick={removeSelected}>선택 삭제 ({selectedIds.size})</button><button onClick={exportCsv}>목록 CSV 저장</button></div>}
+      <section className="letterList" aria-label="사연 목록">
+        {!filtered.length&&<div className="letterEmpty"><MailOpen size={28}/><p>{items.length?"조건에 맞는 사연이 없습니다.":"아직 도착한 사연이 없습니다."}</p>{!!items.length&&<button onClick={()=>{choose("전체");setQuery("");setOnlyImportant(false);setConsented(false)}}>필터 초기화</button>}</div>}
+        {filtered.map(i=><article key={i.id} data-new={isNew(i)}>
+          {managing?<input type="checkbox" aria-label={displayName(i)+" 선택"} checked={selectedIds.has(i.id)} onChange={()=>toggleSelected(i.id)}/>:<button className="letterStar" aria-label={displayName(i)+" 중요 표시"} aria-pressed={!!i.important} disabled={busy} onClick={()=>toggleImportant(i)}><Star size={17} fill={i.important?"currentColor":"none"}/></button>}
+          <button className="letterOpen" onClick={()=>openDetail(i)}>
+            <span><b>{displayName(i)}</b><small>{[i.age_group,i.gender].filter(Boolean).join(" · ")}</small></span>
+            <span><strong>{i.message||"내용 없음"}</strong><small>{i.content_consent?"콘텐츠 활용 동의":"활용 미동의"}{i.adaptation_requested?" · 각색 요청":""}{i.admin_note?" · 메모 있음":""}{i.purge_at&&Date.parse(i.purge_at)-Date.now()<30*86400000&&" · 파기 예정 "+retentionDate(i.purge_at)}</small></span>
+            <time>{retentionDate(i.created_at)}</time><span data-wait={i.status==="미답장"&&!!i.contact}>{!i.contact&&i.status==="미답장"?"주소 없음":i.status}</span>
+          </button>
+        </article>)}
+      </section>
+      {!selected&&notice&&<div className="adminToast" role="status">{notice}</div>}
+      {selected&&<LetterReader key={selected.id} item={selected} busy={busy} close={closeDetail} save={save} remove={remove} mark={toggleImportant} dirty={setDirty} notice={notice} notify={setNotice}/>}
+    </main>
+  }
   if (pathname === "/admin") {
     return <main className="adminShell adminDesign">
 
@@ -561,3 +597,37 @@ function Detail({ label, value, wide = false }: { label: string; value: string |
 
 
 
+
+function LetterReader({item:i,busy,close,save,remove,mark,dirty,notice,notify}:{
+  item:Submission;busy:boolean;close:()=>void;save:(i:Submission,s:string,n:string)=>void;
+  remove:(i:Submission)=>void;mark:(i:Submission)=>void;dirty:(v:boolean)=>void;notice:string;notify:(s:string)=>void
+}){
+  const ref=useRef<HTMLDialogElement>(null)
+  const [note,setNote]=useState(i.admin_note||"")
+  const [status,setStatus]=useState(i.status)
+  const changed=note!==(i.admin_note||"")||status!==i.status
+  useEffect(()=>{dirty(changed)},[changed,dirty])
+  useEffect(()=>{const d=ref.current!;d.showModal();return ()=>d.close()},[])
+  async function copy(value:string,label:string){
+    try{await navigator.clipboard.writeText(value);notify(label+" 복사 완료")}
+    catch{notify("복사할 내용을 직접 선택해 주세요.")}
+  }
+  return <dialog ref={ref} className="letterReader" aria-label="사연 읽기" onCancel={e=>{e.preventDefault();close()}}>
+    <header><button aria-label="중요 표시" disabled={busy} aria-pressed={!!i.important} onClick={()=>mark(i)}><Star size={19} fill={i.important?"currentColor":"none"}/></button>{i.reference_code}<button aria-label="닫기" onClick={close}><X size={21}/></button></header>
+    <div className="letterBody">
+      <h2>{displayName(i)}</h2>
+      <small>{[i.age_group,i.gender,retentionDate(i.created_at)+" 접수",i.purge_at&&retentionDate(i.purge_at)+" 파기 예정"].filter(Boolean).join(" · ")}</small>
+      <div className="letterConsent" data-ok={i.content_consent}>{i.content_consent?"콘텐츠 활용 동의":"콘텐츠 활용 미동의"}{i.adaptation_requested?" · 각색 요청":""}</div>
+      <p>{i.message}</p>
+      <button disabled={!i.message} onClick={()=>copy(i.message||"","사연 원문")}><Copy size={14}/>원문 복사</button>
+      <section><h3>답장</h3>
+        {i.contact?<><div className="letterAddress">{i.contact}<button onClick={()=>copy(i.contact!,"이메일 주소")}>주소 복사</button></div>
+        <a href="https://mail.naver.com/" target="_blank" rel="noreferrer">네이버 메일 열기 ↗</a>
+        <small>audecounseling@naver.com에서 직접 보낸 뒤 답장 상태를 저장해 주세요.</small></>:<small>보낸 분이 답장받을 주소를 남기지 않았습니다.</small>}
+        <div className="letterStates">{["미답장","답장 완료","답장 안 함"].map(s=><button key={s} disabled={busy} aria-pressed={status===s} onClick={()=>setStatus(s)}>{s}</button>)}</div>
+      </section>
+      <label>관리자 메모<textarea rows={3} maxLength={2000} placeholder="다시 읽고 싶은 대목이나 방송 주제를 적어두세요." disabled={busy} value={note} onChange={e=>setNote(e.target.value)}/></label>
+    </div>
+    <footer><button disabled={busy} onClick={()=>remove(i)}>원문 파기</button><small role="status">{notice||(changed?"저장 전":"")}</small><button disabled={!changed||busy} onClick={()=>save(i,status,note)}>저장</button></footer>
+  </dialog>
+}

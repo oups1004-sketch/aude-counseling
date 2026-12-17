@@ -1,3 +1,4 @@
+import "./letters.css"
 import dynamic from 'next/dynamic'
 const Detail=dynamic(()=>import('./OperationsWorkspace').then(m=>m.OperationDetail))
 import { officeFetch } from "./officeData";
@@ -119,8 +120,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
       <div className="officeSplit">
         <section>
           <div className="officeTop">
-            <h2>{today === date ? "오늘의 일정" : date}</h2>
-            
+            <h2>{new Date(date+"T12:00:00+09:00").toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"long",timeZone:"Asia/Seoul"})}{date===today?" · 오늘":""}</h2>{data&&<small>{selected.length}건</small>}
           </div>
           {!data ? (
             <p>
@@ -133,16 +133,15 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
           ) : (
             selected.map(({ id, data: a }) => (
               <Link
-                className="officeRow"
+                className="dayBooking"
                 data-next={next?.id === id}
                 data-kind={a.kind}
                 key={id}
                 href={"/admin/calendar?appointment=" + encodeURIComponent(id)} onClick={e=>{e.preventDefault();select(id)}}
               >
                 <time>{seoulLocal(a.startAt!).slice(11)}</time>
-                <b>{a.clientName || a.title}</b>
-                <span>{a.kind}</span>
-                <small data-active={a.status === "예약"}>{a.status}</small>
+                <div><b>{a.clientName || a.title}</b><span>{a.kind}{a.sessionNo?" · "+a.sessionNo+"회기":""}</span></div>
+                <small data-active={a.status === "예약"}>{a.status}</small><ChevronRight size={16}/>
               </Link>
             ))
           )}
