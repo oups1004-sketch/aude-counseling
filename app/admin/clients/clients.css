@@ -63,3 +63,9 @@
 }
 @media(max-width:420px){.caseEntry .caseWho small:not(.roomUnread){flex-basis:100%}.officeFrame .caseEntry time{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.officeFrame .casePage button.caseEntry{transition:none}}
+.officeFrame .casePage button.caseEntry{grid-template-areas:"who tags" "phone tags";grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.officeFrame .caseEntry .caseTags{grid-row:1/3;justify-content:flex-end;gap:14px}
+.officeFrame .caseEntry .caseTags>span{border:0;padding:0;background:none;text-align:right;font-size:13px;line-height:1.7}
+.officeFrame .caseEntry .caseTags small{display:block;color:#566578;font-weight:400;font-size:12px}
+.officeFrame .caseEntry .caseTags>span:before{display:inline-block;content:'';height:7px;width:7px;background:currentColor;border-radius:50%;margin-right:6px;vertical-align:1px}
+@media(max-width:760px){.officeFrame .caseEntry .caseTags{flex-direction:column;align-items:flex-end;gap:5px}.officeFrame .casePage button.caseEntry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

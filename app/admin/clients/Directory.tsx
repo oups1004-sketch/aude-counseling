@@ -31,7 +31,7 @@ type Client = {
   assessments: AssessmentRecord[];
   sessions: SessionRecord[];
   sessionCount: number;
-  completed?:number; booked?:boolean; tests?:string[];
+  nextNo?:number; examStage?:string;examDate?:string;completed?:number; booked?:boolean; tests?:string[];
   sourceReason: string | null;
 };
 
@@ -93,7 +93,7 @@ export default function Directory(ctx:Context) {
               </span>
               <span className="casePhone">{hit(displayPhone(client.contact),query)}</span>
               <CaseTags client={client}/>
-              {client.nextSessionAt&&<time dateTime={client.nextSessionAt}>{shortDate(client.nextSessionAt)}</time>}
+
             </button>
           ))}</div>
         </div>
@@ -103,7 +103,7 @@ export default function Directory(ctx:Context) {
   );
 }
 function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessmentsChange, onVerificationChange }: { ctx:Context;onVerificationChange:(v:Verification|null)=>void; client: Client; busy: boolean; setBusy: (v: boolean) => void; onClose: () => void; onSaved: () => void; onAssessmentsChange:(records:AssessmentRecord[])=>void }) {
-  const [tab,show]=useState(ctx.initialTab==="papers"?"서류":"기본정보")
+  const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":"기본정보")
   const [goal,setGoal]=useState(client.goal||"")
   const [drawer,open]=useState(false)
   const [sessionDirty,mark]=useState(false)
@@ -142,23 +142,22 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     <button className="return" onClick={close}>‹ 내담자 목록</button>
     <header><div><h1>{client.name} <em>{client.status==="진행"?"상담 중":client.status}</em></h1><small>{ctx.meta||client.clientCode} · {client.sessionCount}회기</small></div>
     <div className="caseActions" onClick={e=>{if(dirty&&(e.target as HTMLElement).closest("a")&&!confirm("저장하지 않은 내용을 버리고 이동할까요?"))e.preventDefault()}}><a href={'/admin/finance?client='+client.id}>수납 내역</a><a href={'/admin/calendar?client='+client.id+'&new='+new Date(Date.now()+32400000).toISOString().slice(0,10)}>일정 등록</a>
-    {ctx.member&&<button className="sendDocs" onClick={()=>dirty?alert("작성 중인 내용을 먼저 저장해 주세요."):open(true)}>서류 발송</button>}</div></header>
-    <nav>{['기본정보','상담기록','심리검사','서류','내역','1:1 메시지'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab)show(t);else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</nav>
+    {ctx.member&&<button className="sendDocs" onClick={()=>dirty?alert("작성 중인 내용을 먼저 저장해 주세요."):open(true)}>동의서</button>}</div></header>
+    <nav>{['기본정보','상담기록','심리검사','1:1 대화'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab)show(t);else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</nav>
     <div className="caseSheet">
     <div hidden={tab!=="기본정보"}><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}>{statuses.map((v) => <option key={v} value={v}>{v === "진행" ? "상담 중" : v}</option>)}</select></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label><label className="wide">상담 목표<textarea value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label><label className="wide">고정 메모<textarea rows={4} value={memo} onChange={(e) => setMemo(e.target.value)} /></label></div>
     {client.sourceReason && <div className="sourceReason"><small>최초 신청 내용</small><p>{client.sourceReason}</p></div>}
     <label style={{display:"grid",gap:8,margin:"20px 0"}}>주요 호소문제<textarea rows={3} maxLength={4000} value={complaint} onChange={e=>setComplaint(e.target.value)}/></label>
     <button className="sendDocs" disabled={busy} onClick={save}>저장</button>
+    {ctx.requests}{!drawer&&ctx.papers}
     <StudentVerification clientId={client.id} value={client.studentVerification} onSaved={onVerificationChange} onDirty={setStudentDirty} onBusy={setBusy} /></div>
     <div hidden={tab!=="상담기록"}><div className="sessionSection"><div className="sessionHeading"><h3>회기 기록 <span>{client.sessionCount}</span></h3><button onClick={()=>{if(!sessionDirty||confirm("작성 중인 회기 기록을 지울까요?")){mark(false);setSessionOpen(!sessionOpen)}}}>+ 회기 기록</button></div>{sessionOpen && <form onChange={()=>mark(true)} className="sessionForm" onSubmit={addSession}><label>회기<input name="sessionNo" type="number" min="1" defaultValue={client.sessionCount + 1} /></label><label>상담일<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} /></label><label className="wide">회기 요약<textarea name="summary" rows={5} required placeholder="주요 호소, 상담 내용, 관찰 등을 기록" /></label><label className="wide">다음 회기 계획<textarea name="nextPlan" rows={3} /></label><button className="workspacePrimary wide" disabled={busy}>{busy ? "저장 중…" : "회기 저장"}</button></form>}
       <div className="sessionList">{[...client.sessions].reverse().map((session) => <article key={session.id}><div><b>{session.sessionNo}회기</b><span>{session.date}</span></div><p>{session.summary || "요약 없음"}</p>{session.nextPlan && <small>다음 계획 · {session.nextPlan}</small>}</article>)}{client.sessions.length === 0 && <p className="sessionEmpty">기록 없음</p>}</div></div>
     </div><div hidden={tab!=="심리검사"}><AssessmentRecords onRecordsChange={onAssessmentsChange} clientName={client.name} clientId={client.id} initial={client.assessments || []} onDirty={setAssessmentDirty} />
     </div>
-    <div hidden={tab!=="서류"} onSubmitCapture={e=>{if(dirty){e.preventDefault();alert("작성 중인 내용을 먼저 저장해 주세요.")}}}>{ctx.member?<>{!drawer&&ctx.papers}{ctx.requests}</>:<p>이전 비회원 기록입니다. <a href="/admin/members">회원 관리</a>에서 본인의 신청 내역을 확인하고 기존 내담자 기록을 연결해 주세요.</p>}</div>
-    {tab==="내역"&&<div>{timeline.length===0&&<p>아직 내역이 없습니다.</p>}{timeline.map((v,i)=><div className="caseEvent" key={i}><time>{v.date.length===10?v.date:formatDateTime(v.date)}</time><span>{v.text}</span></div>)}</div>}
-    {tab==="1:1 메시지"&&<Room clientId={ctx.member||client.id} memberId={ctx.member} onDirty={setRoomDirty}/>}
+    {tab==="1:1 대화"&&<Room clientId={ctx.member||client.id} memberId={ctx.member} onDirty={setRoomDirty}/>}
     </div>
-    {drawer&&<dialog ref={el=>{if(el&&!el.open){el.showModal();el.querySelector('details')?.setAttribute('open','')}}} className="caseDrawer" onClose={()=>open(false)} aria-label="서류 발송"><div className="caseTools"><strong>{client.name} 님에게 서류 발송</strong><button onClick={()=>open(false)}>닫기</button></div>{ctx.papers}</dialog>}
+    {drawer&&<dialog ref={el=>{if(el&&!el.open){el.showModal();el.querySelector('.dispatch')?.closest('details')?.setAttribute('open','')}}} className="caseDrawer" onClose={()=>open(false)} aria-label="서류 발송"><div className="caseTools"><strong>{client.name} 님에게 서류 발송</strong><button onClick={()=>open(false)}>닫기</button></div>{ctx.papers}</dialog>}
   </main>
 }
 
@@ -176,11 +175,14 @@ function CaseTags({client:c}:{client:Client}){
  const requested=service.split(/\s*·\s*/).slice(1).find(v=>v&&!/[0-9](원|분)|상의|결정/.test(v))
  if(assessment&&requested)names.add(requested)
  if(assessment&&!names.size)names.add(service.includes('패키지')?'MMPI-2 + TCI + SCT':service.includes('맞춤')?'맞춤형 검사':'심리검사')
- const count=c.completed??c.sessionCount
+ const count=c.completed??0
  const active=c.status==='진행'
+ const visit=c.nextSessionAt?shortDate(c.nextSessionAt):''
+ const progress=c.booked?(c.nextNo||count+1)+'회기 · '+visit:count?count+'회기 완료':visit||'일정 미정'
+ const exam=c.examDate?shortDate(c.examDate):c.examStage||'발송 전'
  return <span className="caseTags">
- {(!assessment||count>0||c.booked)&&<span>{count?'개인상담 · '+count+'회기':!active?'개인상담':c.booked?'첫 상담 예정':'상담 대기'}</span>}
- {Array.from(names).map(name=><span key={name} className="caseTest">{name}</span>)}
+ {(!assessment||count>0||c.booked)&&<span>개인상담<small>{progress}</small></span>}
+ {names.size>0&&<span className="caseTest">심리검사<small>{Array.from(names).join(', ')} · {exam}</small></span>}
  {!active&&<span className="caseState">{c.status}</span>}
  </span>
 }

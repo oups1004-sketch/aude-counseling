@@ -1,17 +1,18 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, Copy, MessagesSquare, Send } from "lucide-react";
+import {listen} from './signal'
 import RoomLogin from "./RoomLogin";
 import "./room.css";
 
-type Message = {
+type Message = {details?:{ext?:string};
   id: string;
   body: string;
   sender: "office" | "client";
   sent_at: string;
   seen: boolean;
 };
-type RoomData = {
+type RoomData = {signal?:string;
   state: "closed" | "pending" | "open";
   key: string;
   expires?: string;
@@ -69,6 +70,7 @@ export default function Room({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const last = useRef({ id: "", body: "" });
+  const [file,attach]=useState<{name:string;data:string}>()
   const thread = useRef("");
   const sequence = useRef(0);
   const feed = useRef<HTMLDivElement>(null);
@@ -158,16 +160,20 @@ export default function Room({
     const refresh = () => {
       if (!document.hidden) void read();
     };
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(refresh, 10000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [read, login, busy, !!data]);
+  useEffect(()=>{
+    if(!data?.signal||login)return
+    return listen(data.signal,()=>{if(!document.hidden)void read()})
+  },[data?.signal,login,read]);
   useEffect(() => {
-    onDirty?.(!!draft || busy);
-  }, [draft, busy, onDirty]);
+    onDirty?.(!!draft || busy || !!file);
+  }, [draft, busy, onDirty,file]);
   useEffect(() => {
     const node = feed.current;
     if (node) node.scrollTop = node.scrollHeight;
@@ -205,6 +211,7 @@ export default function Room({
         setDraft("");
       }
       if (action === "send") {
+        attach(undefined)
         setDraft("");
         last.current = { id: "", body: "" };
       }
@@ -364,6 +371,7 @@ export default function Room({
                   {display(m.sent_at)}
                 </small>
                 <div>
+                  {memberId&&m.details?.ext&&<a href={'/api/room/file?member='+memberId+'&id='+m.id}>첨부파일 저장 ↓ </a>}
                   {m.body
                     .split(
                       /(https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}\b)/g,
@@ -381,14 +389,21 @@ export default function Room({
               </div>
             ))}
           </div>
+          {data.state!=="closed"&&memberId&&<label style={{display:'block',fontSize:13,margin:'12px 0',cursor:'pointer',color:'#546881'}}>＋ 파일 첨부 · PDF / JPG / PNG · 700KB
+          <input hidden type="file" disabled={busy} accept=".pdf,.png,.jpg,.jpeg" onChange={e=>{
+           const f=e.target.files?.[0];e.target.value='';if(!f)return
+           if(f.size>700000||!f.size){setError('700KB 이하 파일을 선택해 주세요.');return}
+           const reader=new FileReader();reader.onload=()=>{last.current={id:'',body:''};attach({name:f.name,data:String(reader.result).split(',')[1]})};reader.readAsDataURL(f)
+          }}/></label>}
+          {file&&<button type="button" disabled={busy} onClick={()=>{attach(undefined);last.current={id:'',body:''}}}>{file.name} ×</button>}
           {data.state !== "closed" && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!draft.trim()) return;
-                if (last.current.body !== draft)
+                if (!draft.trim()&&!file) return;
+                if (!last.current.id||last.current.body !== draft)
                   last.current = { id: crypto.randomUUID(), body: draft };
-                void perform("send", { ...last.current, key: data.key });
+                void perform("send", { ...last.current,body:draft.trim()||"파일",attachment:file?.data,key: data.key });
               }}
             >
               <textarea
@@ -400,7 +415,7 @@ export default function Room({
                 disabled={busy}
                 onChange={(e) => setDraft(e.target.value)}
               />
-              <button className="roomPrimary" disabled={busy || !draft.trim()}>
+              <button className="roomPrimary" disabled={busy || (!draft.trim()&&!file)}>
                 <Send size={15} />
                 보내기
               </button>
@@ -413,3 +428,4 @@ export default function Room({
     </section>
   );
 }
+

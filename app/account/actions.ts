@@ -22,7 +22,7 @@ export async function currentMember() {
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
-  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&select=id,name,phone,email,phone_verified_at,birth_date,gender,region&session_hash=eq." +
+  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&select=id,name,phone,email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 }

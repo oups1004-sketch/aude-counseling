@@ -1,0 +1,13 @@
+.officeFrame .threadPage{width:92%;max-width:1140px;margin:44px auto;color:#1c2b40}
+.threadPage h1{font-size:28px;letter-spacing:-.04em}
+.threadGrid{display:grid;grid-template-columns:32% minmax(0,1fr);border:1px solid #e6eaf0;border-radius:20px;overflow:hidden;background:white}
+.threadGrid aside{padding:14px;max-height:72vh;overflow:auto;border-right:1px solid #e6eaf0}
+.threadGrid aside input{box-sizing:border-box;width:100%;padding:13px;border:0;border-radius:12px;background:#f4f6fa;font:inherit}
+.threadGrid aside a{display:block;padding:15px 12px;border-radius:12px;margin-top:4px;text-decoration:none;color:inherit}
+.threadGrid aside a:is(:hover,[aria-current]){background:#eff5ff}
+.threadGrid aside span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:6px;font-size:14px;color:#627083}
+.threadGrid aside small{font-size:12px;color:#68768b}
+.threadGrid aside b{float:right;background:#2563eb;color:white;padding:2px 7px;border-radius:20px;font-size:12px}
+.threadPage .threadGrid>section{width:auto;min-width:0;padding:22px;margin:0;min-height:300px}
+.threadBack{display:none}
+@media(max-width:720px){.threadGrid{display:block}.threadGrid[data-open=true] aside,.threadGrid[data-open=false] section{display:none}.threadBack{display:inline;margin-right:18px}}

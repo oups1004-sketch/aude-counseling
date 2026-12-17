@@ -1,3 +1,4 @@
+import {notify,notifyOffice} from '../../forms/delivery'
 import { currentMember } from "../../account/actions";
 import { encodePassword, passwordMatches } from "../../lib/room-login";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -290,12 +291,13 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
         rows(
           table + "?" +
             thread +
-            "&select=id,sent_at,sender,body,seen&order=sent_at.desc,id.desc&limit=101" +
+            "&select=id,sent_at,sender,body,seen"+(preview?",details":"")+"&order=sent_at.desc,id.desc&limit=101" +
             cursor,
         ),
         preview || staff || cursor ? [] : appointments(id),
       ]);
       return reply({
+        signal:preview?(await rows('aude_members?select=room_signal&id=eq.'+id))[0]?.room_signal:undefined,
         messages: messages.slice(0, 100).reverse(),
         hasMore: messages.length > 100,
         configured: preview || !!room?.login_id,
@@ -335,17 +337,32 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
       input.body.length > 1500
     )
       return invalid();
+    let file={}
+    if(input.attachment){
+      const b=input.attachment
+      if(!preview||typeof b!=='string'||b.length>940000||!/^[a-z0-9+/]+=*$/i.test(b))return invalid()
+      const buf=Buffer.from(b,'base64')
+      const ext=buf.subarray(0,5).toString()==='%PDF-'?'pdf':buf.subarray(0,8).toString('hex')==='89504e470d0a1a0a'?'png':buf.subarray(0,3).toString('hex')==='ffd8ff'?'jpg':''
+      if(!ext||buf.length>700000)return invalid()
+      file={attachment:b,details:{ext}}
+    }
     const message = {
+      ...file,
       client_id: id,
       id: input.id,
       sender: staff ? "office" : "client",
       body: input.body.trim(),
     };
-    await rows(
+    const inserted=await rows(
       table + "?on_conflict=id",
       "POST",
       message,
       "resolution=ignore-duplicates,return=representation",
     );
+    if(preview&&inserted.length){
+      const recent=await rows(table+'?'+thread+'&sender=eq.'+message.sender+'&select=id&sent_at=gte.'+encodeURIComponent(new Date(Date.now()-300000).toISOString())+'&order=sent_at.asc,id.asc&limit=1').catch(()=>[])
+      if(recent[0]?.id===input.id)await (staff?notify(id,'MESSAGE',input.id):notifyOffice(id,input.id)).catch(()=>false)
+    }
     return reply({ ok: true });
 }
+

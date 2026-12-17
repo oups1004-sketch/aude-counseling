@@ -88,7 +88,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
       url: "/admin/calendar",
     },
     {
-      title: "신규 회원 신청",
+      title: "신규 신청",
       icon: Inbox,
       count: freshCount??(missing?null:applications.filter((e) => e.fresh).length),
       url: "/admin/members?tab=new",

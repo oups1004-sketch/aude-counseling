@@ -1,3 +1,6 @@
+import Preference from '../forms/Preference'
+import {trustedOperation} from '../lib/operations'
+import type {OperationRow} from '../lib/operations-model'
 import Attachment from '../Attachment'
 import {maskedContact} from "./contact";
 import Panel from "../forms/Panel";
@@ -13,7 +16,7 @@ import "./account.css";
 type Entry={purge_at?:string;seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
 export default async function Desk({section,intent,member,office=false,error,saved}:{
-  section?:string;intent?:string;member:{id:string;name:string;phone:string;email?:string|null;gender?:string;region?:string;birth_date?:string};office?:boolean;error?:string;saved?:string
+  section?:string;intent?:string;member:{linked_case?:string;id:string;name:string;phone:string;email?:string|null;gender?:string;region?:string;birth_date?:string};office?:boolean;error?:string;saved?:string
 }) {
   const id=member.id;
   const forms=office?[]:(await catalog()).filter(d=>linked.includes(d.key));
@@ -24,15 +27,21 @@ export default async function Desk({section,intent,member,office=false,error,sav
   const result=await supabaseAdminRequest(items+"?select=purge_at,seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
   const rows:Entry[]=await result.json();
   const requests=rows.filter(r=>r.kind==="request");
-  const bookings=rows.filter(r=>r.kind==="booking" && Date.parse(r.details.start)+3600000>Date.now())
-    .sort((a,b)=>a.details.start.localeCompare(b.details.start));
+  const caseId=!office&&member.linked_case
+  const operations:OperationRow[]=caseId?(await (await supabaseAdminRequest('/rest/v1/counseling_requests?select=id,data,created_at&data->>type=eq.aude-appointment&data->>clientId=eq.'+caseId)).json()).filter(trustedOperation):[]
+  const bookings=operations.filter(({data:d})=>d.status==='예약'&&!d.archived&&Date.parse(d.startAt!)+(d.duration||60)*60000>Date.now()).map(({id,data:d})=>({id,body:d.kind,details:{start:d.startAt!,amount:String(d.amount||0),link:d.meet||''}}))
+  if(!operations.length)for(const b of rows.filter(r=>r.kind==='booking'&&Date.parse(r.details.start)+3600000>Date.now()))bookings.push({id:b.id,body:b.body,details:{start:b.details.start,amount:b.details.amount,link:b.details.link}})
+  bookings.sort((a,b)=>a.details.start.localeCompare(b.details.start))
+  const shared:{id:string,testName:string,sharedPath?:string,resultFile?:{path:string},deletedAt?:string}[]=caseId?(await (await supabaseAdminRequest('/rest/v1/counseling_requests?select=records:data->assessments&id=eq.'+caseId)).json())[0]?.records||[]:[]
   const pending = rows.filter(row=>row.sender==="client" && row.kind==="file" && !row.seen).map(row=>row.id);
   const action=()=>save.bind(null,id,office,randomUUID());
   return <div className="memberDesk">
     {!section&&<div className="deskIdentity"><strong>{member.name} 님</strong><span>{maskedContact(member)}</span></div>}
+    {!office&&<Preference id={id} office={false}/>}
+    {shared.filter(r=>!r.deletedAt&&r.sharedPath&&r.sharedPath===r.resultFile?.path).map(r=><a key={r.id} href={'/account/result?id='+r.id}>{r.testName} · 결과 PDF 보기 ↗</a>)}
     {!section&&requests.length>0 && <nav aria-label="상담실 바로가기">
       <a href="#conversation">1:1 대화</a><a href="#requests">신청 내역</a>
-      <a href="#documents">서류함</a>{office && <a href="#booking">예약 등록</a>}
+      <a href="#documents">공유 파일</a>{office && <a href="#booking">예약 등록</a>}
     </nav>}
     {office && pending.length>0 && <form action={markReviewed.bind(null,id,pending)}>
       <button>서류 {pending.length}건 확인 완료</button>
@@ -41,7 +50,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
     {saved && <p role="status">{saved==="request"?"신청 완료 · 1:1 대화에서 일정을 조율해 주세요.":"저장했습니다."}</p>}
     {section!=="papers"&&bookings.map(b=><section className="deskBooking" key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
-      <a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a></section>)}
+      {b.details.link&&<a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a>}</section>)}
     {!section&&<Panel id={id} office={office}/>}
     {!office && <details className="application" open={!!intent||!requests.length}><summary>상담 · 심리검사 신청</summary>
       <form action={action()}>
@@ -57,28 +66,20 @@ export default async function Desk({section,intent,member,office=false,error,sav
       <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p>{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
     {(requests.length>0 || rows.some(r=>r.kind==="file"||r.kind==="booking")) && <>
       {!section&&<div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>}
-      {section==="registered" && office && requests.length>0 && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
-        <input type="hidden" name="kind" value="booking"/>
-        <label>예약할 신청서<select name="requestId" required defaultValue={requests.length===1?requests[0].id:""}><option value="" disabled>신청서 선택</option>{requests.map(r=><option key={r.id} value={r.id}>{r.body} · {date(r.sent_at)}</option>)}</select></label>
-        <select name="service" aria-label="예약 종류"><option>개인상담</option><option>심리검사</option><option>해석상담</option></select>
-        <label>일시 (한국 시간)<input type="datetime-local" required name="start"/></label>
-        <label>비용 (원)<input type="number" min="0" name="amount"/></label>
-        <label>Google Meet 링크<input type="url" required name="link" placeholder="https://meet.google.com/abc-defg-hij"/></label>
-        <button>예약 등록</button></form></details>}
-      {section!=="info"&&section!=="registered"&&<section id="documents"><h2>서류함</h2>
+      {section!=="info"&&section!=="registered"&&<section id="documents"><h2>공유 파일</h2>
         {rows.filter(r=>r.kind==="file" && r.details.category!=="학생 인증 완료").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
         {office && rows.filter(r=>r.kind==="file" && r.details.category==="재학증명서").map(r=><form key={r.id} action={action()}>
           <input type="hidden" name="kind" value="verifyStudent"/><input type="hidden" name="fileId" value={r.id}/>
           <label><input type="checkbox" required name="verified"/> {r.body} 확인 완료 · 원본 영구 파기</label>
           <button>학생 인증 및 원본 파기</button></form>)}
         {rows.some(r=>r.kind==="file" && r.details.category==="학생 인증 완료") && <p>재학증명서 확인 완료 · 원본 파기</p>}
-        <form action={action()}>
+        <details><summary>＋ 파일 보내기</summary><form action={action()}>
           <input type="hidden" name="kind" value="file"/>
           {!office && <label>자료 유형<select required name="category" defaultValue=""><option value="" disabled>선택</option><option>재학증명서</option><option>기타 제출 서류</option></select></label>}
-          {office && <select aria-label="자료 유형" name="category"><option>안내 서류</option><option>검사 결과</option></select>}
+          {office&&<input type="hidden" name="category" value="공유 자료"/>}
           <label><Attachment caption="파일 첨부" hint="PDF · JPG · PNG / 700KB" required name="file" accept=".pdf,.jpg,.jpeg,.png"/></label>
           <button>파일 보내기</button>
-        </form>
+        </form></details>
       </section>}
     </>}
   </div>;

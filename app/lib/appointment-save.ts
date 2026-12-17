@@ -1,3 +1,5 @@
+import {notify} from '../forms/delivery'
+import {defaults} from '../forms/model'
 import { createHash } from 'node:crypto';
 import { supabaseAdminRequest } from './supabase';
 import { addPayment, getOperation, newOperation, trustedOperation } from './operations';
@@ -68,5 +70,19 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   if (!trustedOperation(saved.appointment) || !trustedOperation(saved.charge)) {
     throw new Error('저장 결과를 확인하지 못했습니다. 같은 창에서 다시 시도해 주세요.');
   }
-  return { ...saved.appointment, linkedCharge: saved.charge };
+  let consentWarning=false
+  if(saved.appointment.data.kind==='개인상담'&&saved.appointment.data.status==='예약'){
+    try{
+      await supabaseAdminRequest('/rest/v1/rpc/aude_first_consent',{method:'POST',body:JSON.stringify({case_id:fields.clientId,doc:defaults.find(d=>d.key==='session')})})
+    }catch{consentWarning=true}
+  }
+  let notice=''
+  if(saved.appointment.data.status==='예약'&&(!old||old.data.startAt!==fields.startAt||old.data.status!=='예약')){
+    try{
+      const [m]=await (await supabaseAdminRequest('/rest/v1/aude_members?select=id&linked_case=eq.'+fields.clientId)).json()
+      if(m)notice=await notify(m.id,'BOOKING',id+'-'+saved.appointment.data.version)?'예약 알림 접수':'외부 알림 미발송'
+    }catch{notice='예약 알림 미확인'}
+  }
+  return { ...saved.appointment, linkedCharge: saved.charge,consentWarning,notice };
 }
+

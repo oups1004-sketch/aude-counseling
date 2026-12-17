@@ -41,14 +41,6 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
       const record=receipt(docs,answers,member.name,id,key)
       payload={body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),student:["대학생","대학원생"].includes(get("student")),studentType:get("student"),reason:answers[type+":reason"]?.[0]||""}}
     }catch{redirect(back+"&error=input")}
-  } else if (kind==="booking" && office) {
-    if(!validId(get("requestId"))) redirect(back+"&error=booking");
-    const match=await supabaseAdminRequest(items+"?select=id&client_id=eq."+id+"&kind=eq.request&id=eq."+get("requestId"));
-    if(!(await match.json()).length) redirect(back+"&error=booking");
-    const start = Date.parse(get("start")+":00+09:00");
-    const link = get("link");
-    if (!(start>Date.now()) || !/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)) redirect(back+"&error=booking");
-    payload = {body:get("service"),details:{requestId:get("requestId"),start:new Date(start).toISOString(),link,amount:get("amount")}};
   } else if(kind==="verifyStudent" && office && data.has("verified") && validId(get("fileId"))){
     const response=await supabaseAdminRequest(items+"?client_id=eq."+id+"&id=eq."+get("fileId")+"&kind=eq.file&sender=eq.client&details->>category=eq."+encodeURIComponent("재학증명서"),{
       method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({body:"재학 확인",attachment:null,seen:true,details:{category:"학생 인증 완료",verifiedAt:new Date().toISOString()}})});

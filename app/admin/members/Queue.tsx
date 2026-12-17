@@ -20,7 +20,7 @@ async function review(id:string,member:string,form:FormData){
  key=await response.json()
  }catch{redirect('/admin/members?tab=history&request='+id+'&error=decision')}
  if(decision==='등록'&&key&&validId(key))redirect('/admin/clients?client='+key)
- redirect('/admin/members?tab=history')
+ redirect('/admin/members')
 }
 const endpoint='/rest/v1/aude_request_queue?select=*'
 const stamp=(v:string)=>new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'})
@@ -38,7 +38,7 @@ function shortStamp(value:string){
 }
 export default async function Queue({fresh,request,error,page}:{fresh:boolean;request?:string;error?:string;page:number}){
  const url='/admin/members?tab='+(fresh?'new':'history')
- const back=url+'&page='+page
+ const back='/admin/members'
  const list:Entry[]=await (await db(endpoint+'&order=sent_at.desc,id.desc&limit=51&offset='+(page-1)*50+(fresh?'&state=eq.'+encodeURIComponent('신규'):''))).json()
  const r=request&&validId(request)?list.find(x=>x.id===request)||(await (await db(endpoint+'&id=eq.'+request)).json())[0] as Entry:undefined
  const original=r?await application(r.id,r.client_id,true):null
@@ -51,7 +51,7 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  </Link>)}
  {!list.length&&<p>{fresh?'신규 신청 없음':'신청 내역 없음'}</p>}
  </div>{(page>1||list.length>50)&&<div className="queuePages">{page>1&&<Link href={url+'&page='+(page-1)}>‹ 이전</Link>}{list.length>50&&<Link href={url+'&page='+(page+1)}>다음 ›</Link>}</div>}
- {r&&<Sheet key={r.id} back={back} title={r.name+' · '+(r.body.startsWith('개인상담')?'개인상담':'심리검사')}>
+ {r&&<Sheet requestId={r.state==='신규'?r.id:undefined} key={r.id} back={back} title={r.name+' · '+(r.body.startsWith('개인상담')?'개인상담':'심리검사')}>
  <div className="queueBody"><Link href={'/admin/members?member='+r.client_id}>{r.case_no} · 회원 정보 ↗</Link><p>{stamp(r.sent_at)} · {r.state}</p><strong>{r.body}</strong>
  {original?.receipt?<><div className="requestSummary">
  {['reason','days','time','specific','goal'].map((id,i)=>{
@@ -60,7 +60,7 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  })}</div>
  <details><summary>신청서 · 동의 내역 보기</summary><Fields docs={original.docs} record={original.receipt}/></details></>:<p>{legacy?.time}<br/>{legacy?.reason}</p>}
  {error==='decision'&&<p role="alert">처리 상태가 바뀌었습니다. 신청 내역을 확인해 주세요.</p>}</div>
- <form action={review.bind(null,r.id,r.client_id)}>
+ <form action={review.bind(null,r.id,r.client_id)}><Link href={'/admin/messages?member='+r.client_id}>1:1 대화</Link>
  {['등록','접수'].includes(r.state)?<Link href={r.linked_case?'/admin/clients?client='+r.linked_case:'/admin/members?member='+r.client_id}>기록 보기 ↗</Link>:<>
  <button name="decision" value="보류" disabled={r.state==='보류'}>보류</button><button name="decision" value="거절" disabled={r.state==='거절'}>거절</button>
  <button name="decision" value="등록">{r.linked_case?'추가 신청 접수':'내담자 등록'}</button></>}

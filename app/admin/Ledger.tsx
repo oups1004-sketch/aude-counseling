@@ -15,7 +15,7 @@ export function transactions(data:Operations,month:string,account:AccountFilter,
   const due=chargeTotals(d).due
   if(due&&(unpaid||account==='all'&&date.startsWith(month)))result.push({row,date,kind:'미수납',method:'—',amount:due,id:row.id,label})
   if(unpaid)continue
-  if(d.archived&&date.startsWith(month)&&account==='all')result.push({row,date,kind:'취소',method:'청구',amount:0,id:row.id,label})
+  if(d.archived&&d.archiveSource!=='appointment'&&date.startsWith(month)&&account==='all')result.push({row,date,kind:'취소',method:'청구',amount:0,id:row.id,label})
   for(const p of d.payments||[]){
    if(p.voided||!p.date.startsWith(month)||account!=='all'&&paymentAccount(p)!==account)continue
    result.push({row,date:p.date,kind:p.direction==='receipt'?'수납':'환불',amount:p.amount,method:paymentLabel(p),id:row.id+p.id,label})

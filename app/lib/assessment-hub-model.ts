@@ -9,7 +9,7 @@ export function linkInterpretation(entry:AssessmentEntry,appointments:OperationR
  const reserved=linked.filter(r=>r.data.status==='예약').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
  const interpretationDate=entry.manualInterpretationDate||(completed?.data.startAt?seoulDate(completed.data.startAt):'');
  const done=!!interpretationDate||!!entry.legacyCompleted;
- return {...entry,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||'',appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved?'해석 예약':'해석 대기'};
+ return {...entry,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||'',appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved?'해석 예약':['발송 전','검사 진행 중'].includes(entry.status)?entry.status:'해석 대기'};
 }
 export function stockSummary(movements:StockMovement[],entries:AssessmentEntry[],usage:Record<string,number>={}):StockItem[]{
  const items=new Map<string,StockItem>();

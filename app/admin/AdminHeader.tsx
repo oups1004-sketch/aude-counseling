@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  BookOpen, House, Files,
+  BookOpen, House, MessagesSquare,
   Contact,
   Inbox,
   Users,
@@ -33,7 +33,7 @@ const sections = [
     label: "심리검사",
     icon: ChartNoAxesColumn,
   },
-  { key:"forms",href:"/admin/forms",label:"서류 관리",icon:Files },
+  { key:"messages",href:"/admin/messages",label:"메시지",icon:MessagesSquare },
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
   { key:"stories",href:"/admin/stories",label:"사연 관리",icon:Inbox },
   { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
@@ -99,7 +99,7 @@ export default function AdminHeader() {
             aria-current={pathname === href || (key==="members" && pathname==="/admin/inbox") ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
-            {label}{key==="members"&&<Count key={pathname}/>}
+            {label}{key==="messages"&&<Count messages/>}{key==="members"&&<Count key={pathname}/>}
           </Link>
         ))}
       </nav>

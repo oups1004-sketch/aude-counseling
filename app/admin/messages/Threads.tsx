@@ -1,0 +1,33 @@
+'use client'
+import Room from '../../room/Room'
+import {useState,useEffect} from 'react'
+import Link from 'next/link'
+import {useRouter} from 'next/navigation'
+type Thread={id:string;name:string;case_no:string;last_body:string;updated_at:string;unread:number;linked_case:string}
+export default function Threads({selected}:{selected?:string}){
+ const [list,set]=useState<Thread[]>(),[error,warn]=useState(false),[draft,dirty]=useState(false),[q,search]=useState('')
+ const router=useRouter()
+ useEffect(()=>{
+ let live=true
+ async function refresh(){
+ if(document.hidden)return
+ try{const r=await fetch('/api/admin/threads',{cache:'no-store'});if(r.status===401){set([]);router.replace('/admin');return}
+ if(!r.ok)throw Error()
+ const rows=await r.json()
+ if(live){set(rows);warn(false)}}catch{if(live)warn(true)}}
+ refresh()
+ const timer=setInterval(refresh,10000)
+ window.addEventListener('focus',refresh)
+ return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',refresh)}
+ },[router,selected])
+ const active=list?.find(t=>t.id===selected)
+ return <main className="threadPage" data-office-dirty={draft}>
+ <h1>메시지</h1>{error&&<p role="alert">대화 목록을 다시 연결하고 있어요.</p>}
+ <div className="threadGrid" data-open={!!active}>
+ <aside><input type="search" value={q} onChange={e=>search(e.target.value)} placeholder="이름, 사례번호 검색" aria-label="대화 찾기"/>
+ {list?.filter(t=>(t.name+t.case_no).toLowerCase().includes(q.trim().toLowerCase())).map(t=><Link key={t.id} aria-current={active===t?'page':undefined} prefetch={false} href={'/admin/messages?member='+t.id} onClick={e=>{if(draft&&!confirm('작성 중인 메시지를 지울까요?'))e.preventDefault()}}>
+ <strong>{t.name}</strong> <small>{t.case_no}</small>{t.unread>0&&<b>{t.unread}</b>}<span>{t.last_body||'대화 시작하기'}</span></Link>)}
+ {!list?.length&&<p>{list?'신청한 회원이 없습니다.':'불러오는 중…'}</p>}</aside>
+ <section className="memberPreview">{active?<><Link href="/admin/messages" className="threadBack">‹ 목록</Link> <Link href={active.linked_case?'/admin/clients?client='+active.linked_case:'/admin/members?member='+active.id}>{active.name} ↗</Link>
+ <div className="memberDesk"><div id="conversation"><Room key={active.id} memberId={active.id} clientId={active.id} onDirty={dirty}/></div></div></>:<p>대화를 선택해 주세요.</p>}</section></div></main>
+}

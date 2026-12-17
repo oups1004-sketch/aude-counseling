@@ -17,6 +17,9 @@ export async function validateOperation(type:OperationType,input:Record<string,u
   const r=await supabaseAdminRequest(`/rest/v1/counseling_requests?id=eq.${input.clientId}&select=data&limit=1`);const c=(await r.json())[0]?.data;if(!isConfirmedClient(c))throw new Error('접수에서 확정한 내담자만 선택할 수 있습니다.');fields.clientId=String(input.clientId);fields.clientName=String(c.clientName||c.name||'내담자');
  }
  if(type==='aude-appointment'){
+  const meet=text(input.meet??old?.meet??'','Google Meet',160)
+  if(meet&&!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(meet))throw Error('Google Meet 주소를 확인해 주세요.')
+  fields.meet=meet
   const local=text(input.startAt,'예약 시간',16,true);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)||!validDate(local.slice(0,10))||Number(local.slice(11,13))>23||Number(local.slice(14,16))>59)throw new Error('예약 날짜와 시간을 확인해 주세요.');
   const duration=amount(input.duration,true);if(duration<10||duration>480)throw new Error('일정은 10~480분으로 입력해 주세요.');
   if(!appointmentKinds.includes(input.kind as never)||!appointmentStatuses.includes(input.status as never))throw new Error('일정 종류와 상태를 확인해 주세요.');
@@ -44,4 +47,5 @@ export async function insertOperation(type:OperationType,fields:Partial<Operatio
 }
 export async function updateOperation(row:OperationRow,data:Operation){const next={...data,version:row.data.version+1,updatedAt:new Date().toISOString()};const r=await supabaseAdminRequest(`/rest/v1/counseling_requests?id=eq.${row.id}&data->>version=eq.${row.data.version}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:next})});if(!(await r.json()).length)throw new Error('다른 변경사항이 저장되었습니다. 기록을 다시 열고 시도해 주세요.');return {...row,data:next};}
 export function addPayment(d:Operation,input:Record<string,unknown>){if(d.type!=='aude-charge'||d.archived)throw new Error('유효한 결제 항목을 선택해 주세요.');const id=String(input.paymentId||'');if(!validId(id))throw new Error('입출금 요청을 확인해 주세요.');if(d.payments?.some(p=>p.id===id))return d;if(!validDate(input.date))throw new Error('입출금 날짜를 확인해 주세요.');const n=amount(input.amount,true);if(!['receipt','refund'].includes(String(input.direction))||!paymentMethods.includes(input.method as never)||!evidenceStatuses.includes(input.evidence as never))throw new Error('입출금 항목을 확인해 주세요.');const refundReason=input.direction==='refund'?text(input.refundReason,'환불 사유',1000,true):undefined;const t=chargeTotals(d);if(input.direction==='refund'&&n>t.net)throw new Error('환불액은 현재 보유한 수납 금액을 넘을 수 없습니다.');if(input.direction==='receipt'&&n>t.due)throw new Error('입금액은 남은 미수납 금액을 넘을 수 없습니다.');if((d.payments||[]).length>=300)throw new Error('입출금 기록이 너무 많습니다.');return {...d,payments:[...(d.payments||[]),{id,date:input.date,amount:n,direction:input.direction as 'receipt'|'refund',method:String(input.method),account:paymentAccount({method:String(input.method)}),evidence:String(input.evidence),memo:text(input.memo??'','메모',1000),...(refundReason?{refundReason}:{})}]};}
+
 

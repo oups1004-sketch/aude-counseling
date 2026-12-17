@@ -20,7 +20,7 @@ export async function send(id:string,data:FormData){
  const back='/admin/clients?client='+linkedMember.linked_case+'&tab=papers'
  const mode=String(data.get('mode')),message=String(data.get('message')||'').trim()
  const m=await recipient(id)
- if(!['email','kakao','room'].includes(mode)||mode==='email'&&(!m.ready.email||!message||message.length>900)||mode==='kakao'&&!m.ready.kakao)redirect(back+'&error=input')
+ if(!['email','kakao','sms'].includes(mode)||mode==='sms'&&!m.ready.sms||mode==='email'&&(!m.ready.email||!message||message.length>900)||mode==='kakao'&&!m.ready.kakao)redirect(back+'&error=input')
  const retry=String(data.get('retry')||'')
  let ref=retry
  if(retry){
@@ -35,7 +35,7 @@ export async function send(id:string,data:FormData){
  }
  if(mode!=='room'){
  const ok=await deliver(m,mode,message,retry?crypto.randomUUID():ref).catch(()=>false)
- const delivery=(mode==='email'?'이메일':'알림톡')+(ok?' 발송 접수':' 발송 미확인 · 내 상담실 등록됨')
+ const delivery=(mode==='email'?'이메일':mode==='sms'?'문자':'알림톡')+(ok?' 발송 접수':' 발송 미확인 · 내 상담실 등록됨')
  await db(packets+'?client_id=eq.'+id+'&id=eq.'+ref+'&signed_at=is.null',{method:'PATCH',body:JSON.stringify({delivery})})
  }
  redirect(back+'#papers')

@@ -103,8 +103,12 @@ export async function GET(request: Request) {
       const completed=counseling.filter(r=>r.data.status==='완료').length
       const booked=counseling.some(r=>r.data.status==='예약'&&Date.parse(r.data.startAt!)>=Date.now())
       const tests=item.assessments.filter(a=>!a?.deletedAt).map(a=>text(a?.testName,80)).filter(Boolean)
-      const summary={id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests,studentVerification:studentVerification?{kind:studentVerification.kind}:null}
-      return {...(detail?item:summary),ledger, nextSessionAt: calendarClients.has(row.id) ? upcoming.find(r => r.data.clientId === row.id)?.data.startAt || null : item.nextSessionAt};
+      const next=upcoming.find(r=>r.data.clientId===id&&r.data.kind==='개인상담')
+      const interpretation=upcoming.find(r=>r.data.clientId===id&&r.data.kind==='해석상담')
+      const stages=item.assessments.filter(a=>a&&!a.deletedAt).map(a=>appointments.some(r=>r.data.clientId===id&&r.data.status==='완료'&&r.data.assessmentKeys?.includes('slot:'+a.id))?'해석 완료':a.status)
+      const examStage=['발송 전','검사 진행 중','해석 대기','해석 완료'].find(v=>stages.includes(v))
+      const summary={nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests,studentVerification:studentVerification?{kind:studentVerification.kind}:null}
+      return {...(detail?item:summary),ledger, nextSessionAt: calendarClients.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {
