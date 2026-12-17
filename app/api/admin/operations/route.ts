@@ -11,10 +11,12 @@ export async function POST(request:Request){if(!await admin())return NextRespons
 export async function PATCH(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json(),row=await getOperation(i.id);if(i.action==='payment'&&row.data.payments?.some(p=>p.id===i.paymentId))return NextResponse.json(row,{headers:privateHeaders});if(i.version!==row.data.version)throw new Error('다른 변경사항이 저장되었습니다. 기록을 다시 열고 시도해 주세요.');let data=row.data;
  if(i.action==='appointment-status'){
   if(data.type!=='aude-appointment'||!['완료','취소','불참'].includes(i.status)||data.status!=='예약')throw Error('예약 상태의 일정만 처리할 수 있습니다.');
-  const fields=await validateOperation(data.type,{...data,startAt:new Date(Date.parse(data.startAt!)+32400000).toISOString().slice(0,16),status:i.status},data);
+  const linked=data.chargeId?await getOperation(data.chargeId):undefined;
+  if(linked&&(linked.data.type!=='aude-charge'||linked.data.clientId!==data.clientId||linked.data.version!==i.chargeVersion))throw Error('수납 내역이 변경되었습니다. 다시 확인해 주세요.');
+  const fields=await validateOperation(data.type,{...data,amount:linked?.data.amount??data.amount??0,startAt:new Date(Date.parse(data.startAt!)+32400000).toISOString().slice(0,16),status:i.status},data);
   if(i.refund){
    if(i.status==='완료'||i.refund.confirmed!==true||!data.chargeId)throw Error('실제 환불을 먼저 확인해 주세요.');
-   const charge=await getOperation(data.chargeId);
+   const charge=linked!;
    if(charge.data.type!=='aude-charge'||charge.data.clientId!==data.clientId)throw Error('수납 정보 확인이 필요합니다.');
    if(!charge.data.payments?.some(p=>p.id===i.refund.paymentId))await updateOperation(charge,addPayment(charge.data,{...i.refund,direction:'refund',evidence:'해당 없음'}));
   }
@@ -36,3 +38,38 @@ export async function PATCH(request:Request){if(!await admin())return NextRespon
  else throw new Error('요청을 확인해 주세요.');return NextResponse.json(await updateOperation(row,data),{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
 
 
+
+export async function DELETE(request:Request){
+ if(!await admin()||request.headers.get('sec-fetch-site')==='cross-site')return new Response(null,{status:403})
+ try{
+ const {id,version,stock}=await request.json()
+ const db=(await import('../../../lib/supabase')).supabaseAdminRequest
+ const base='/rest/v1/counseling_requests?'
+ let filter=''
+ if(stock){
+  if(!validId(stock))throw Error('재고를 확인해 주세요.')
+  const all=await assessmentSources(),ops=await getOperations()
+  const item=stockSummary(await stockMovements(ops),all.entries,all.usage).find(s=>s.id===stock)
+  if(!item||item.used)throw Error('검사지 사용 기록이 있어 삭제할 수 없습니다.')
+  if(ops.some(r=>!r.data.archived&&r.data.stockPurchase?.itemId===stock))throw Error('수납·지출에서 연결된 구매를 먼저 취소하거나 삭제해 주세요.')
+  filter='data->>type=eq.aude-test-stock&data->movement->>itemId=eq.'+stock
+ }else{
+  const row=await getOperation(id),d=row.data
+  if(d.version!==version||d.type==='aude-appointment')throw Error('내역을 다시 확인해 주세요.')
+  if(d.attachments?.length)throw Error('영수증이 첨부된 내역은 취소로 처리해 주세요.')
+  const ops=await getOperations()
+  if(d.type==='aude-charge'){
+   if(ops.some(r=>r.data.chargeId===id))throw Error('일정에 연결된 청구입니다. 일정 상세에서 취소해 주세요.')
+   if((await assessmentSources(d.clientId)).entries.some(e=>e.chargeId===id))throw Error('검사와 연결된 청구입니다. 청구 취소 후 검사 기록을 먼저 정리해 주세요.')
+  }
+  if(d.stockPurchase&&!d.archived){
+   const all=await assessmentSources(),m=d.stockPurchase
+   if((stockSummary(await stockMovements(ops),all.entries,all.usage).find(s=>s.id===m.itemId)?.remaining??0)<m.quantity)throw Error('이미 사용한 검사지가 있습니다.')
+  }
+  filter='id=eq.'+id+'&data->>version=eq.'+version
+ }
+ const rows=await (await db(base+filter+'&select=id',{method:'DELETE',headers:{Prefer:'return=representation'}})).json()
+ if(!rows.length)throw Error('삭제할 기록이 없습니다.')
+ return Response.json({ok:true})
+ }catch(e){return Response.json({error:error(e)},{status:400})}
+}

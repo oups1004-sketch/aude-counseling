@@ -40,13 +40,14 @@ function shortStamp(value:string){
 export default async function Queue({fresh,request,error,page}:{fresh:boolean;request?:string;error?:string;page:number}){
  const url='/admin/applications?tab='+(fresh?'new':'all')
  const back=url+'&page='+page
- const list:Entry[]=await (await db(endpoint+'&order=sent_at.desc,id.desc&limit=51&offset='+(page-1)*50+(fresh?'&state=eq.'+encodeURIComponent('신규'):''))).json()
- const r=request&&validId(request)?list.find(x=>x.id===request)||(await (await db(endpoint+'&id=eq.'+request)).json())[0] as Entry:undefined
- const original=r?await application(r.id,r.client_id,true):null
- const legacy=r&&!original?(await (await db('/rest/v1/member_preview_items?select=details&id=eq.'+r.id+'&client_id=eq.'+r.client_id)).json())[0]?.details:null
+ const listPromise=db(endpoint+'&order=sent_at.desc,id.desc&limit=51&offset='+(page-1)*50+(fresh?'&state=eq.'+encodeURIComponent('신규') :'')).then(res=>res.json() as Promise<Entry[]>)
+ const [list,record]=await Promise.all([listPromise,request&&validId(request)?db(endpoint+'&id=eq.'+request).then(res=>res.json()):[]])
+ const r=record[0] as Entry|undefined
+ const legacy=r?(await (await db('/rest/v1/member_preview_items?select=details&id=eq.'+r.id+'&client_id=eq.'+r.client_id)).json())[0]?.details:null
+ const original=legacy?.docs?.length&&legacy?.receipt?.answers?legacy:null
  return <main className={styles.directory}>
  <h1 className={styles.title}>신청 관리</h1><nav className="memberTabs"><Link href="/admin/applications" aria-current={!fresh?"page":undefined}>전체 신청</Link><Link href="/admin/applications?tab=new" aria-current={fresh?"page":undefined}>신규 신청 <Count/></Link></nav>
- <div className="intakeList compactRequests">
+ {request&&!r&&<p role="alert">신청을 찾을 수 없습니다.</p>}<div className="intakeList compactRequests">
  {list.slice(0,50).map(row=><Link key={row.id} scroll={false} href={back+'&request='+row.id}>
  <span><strong>{row.name}</strong><small>{row.case_no}</small></span><span className="requestKind" data-test={!row.body.startsWith('개인상담')}>{serviceLabel(row.body)}</span><time dateTime={row.sent_at}>{shortStamp(row.sent_at)}</time><em data-state={row.state}>{row.state}</em>
  </Link>)}
@@ -56,7 +57,7 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  <div className="queueBody"><Link href={'/admin/members?member='+r.client_id}>{r.case_no} · 회원 정보 ↗</Link><p>{stamp(r.sent_at)} · {r.state==='신규'||r.state==='확인'?'검토 중':r.state}</p><strong>{r.body}</strong>
  {original?.receipt?<><div className="requestSummary">
  {['reason','days','time','specific','goal'].map((id,i)=>{
- const value=original.receipt?.answers[original.docs[0].key+':'+id]?.join(' · ')
+ const value=original.receipt?.answers[original.docs[0].key+':'+id]?.join?.(' · ')
  return value?<div key={id}><small>{['신청 이유','희망 요일','시간대','요청사항','상담 목표'][i]}</small><p>{value}</p></div>:null
  })}</div>
  <details><summary>신청서 · 동의 내역 보기</summary><Fields docs={original.docs} record={original.receipt}/></details></>:<p>{legacy?.time}<br/>{legacy?.reason}</p>}

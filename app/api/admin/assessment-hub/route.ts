@@ -10,10 +10,10 @@ export const runtime='nodejs';
 export async function GET(request:Request){
  if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401,headers:privateHeaders});
  try{const clientId=new URL(request.url).searchParams.get('clientId')||undefined;
- const [sources,operations]=await Promise.all([assessmentSources(clientId),getOperations()]);
+ const [sources,operations]=await Promise.all([assessmentSources(),getOperations()]);
  await Promise.all(sources.clients.filter(c=>c.data.assessmentFileCleanup?.length).map(c=>cleanupAssessmentFiles(c.id)));
- const all=clientId?await assessmentSources():sources;
- return NextResponse.json({entries:sources.entries.map(e=>linkInterpretation(e,operations)),stock:stockSummary(await stockMovements(operations),all.entries,all.usage)},{headers:privateHeaders});
+ const all=sources;
+ return NextResponse.json({entries:sources.entries.filter(e=>!clientId||e.clientId===clientId).map(e=>linkInterpretation(e,operations)),stock:stockSummary(await stockMovements(operations),all.entries,all.usage)},{headers:privateHeaders});
  }catch(e){return NextResponse.json({error:error(e)},{status:400,headers:privateHeaders});}
 }
 export async function POST(request:Request){

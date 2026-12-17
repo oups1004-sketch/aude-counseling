@@ -1,3 +1,4 @@
+import {Suspense} from 'react'
 import Directory from './Directory'
 import {admin,validId} from '../../lib/tat'
 import {supabaseAdminRequest as db} from '../../lib/supabase'
@@ -14,6 +15,6 @@ export default async function Clients({searchParams}:{searchParams:Promise<{clie
  if(!client||!validId(client))return <Directory/>
  const [m]=await (await db('/rest/v1/aude_members?select=id,name,phone,email,gender,region,birth_date,case_no&linked_case=eq.'+client)).json()
  return <Directory key={client} detail={client} initialTab={tab} member={m?.id} meta={m?[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join(' · '):''}
- papers={m&&<div className="auOffice casePapers">{error&&<p role="alert">발송 정보를 확인해 주세요.</p>}<Preference id={m.id} office/><Panel office id={m.id}/><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="papers"/></div></div>}
- requests={m&&<div className="auOffice casePapers"><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="registered"/></div></div>}/>
+ papers={m&&<Suspense fallback={null}><div className="auOffice casePapers">{error&&<p role="alert">발송 정보를 확인해 주세요.</p>}<Preference id={m.id} office/><Panel office id={m.id}/><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="papers"/></div></div></Suspense>}
+ requests={m&&<Suspense fallback={null}><div className="auOffice casePapers"><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="registered"/></div></div></Suspense>}/>
 }

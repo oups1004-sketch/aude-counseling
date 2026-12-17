@@ -81,6 +81,7 @@ export async function POST(request: Request) {
     }
 
     if (input.privacyVersion!=="aude-2026-12-v1") return NextResponse.json({error:"안내가 변경되었습니다. 작성 내용을 복사한 뒤 새로고침해 주세요."},{status:400});
+    if(input.sensitiveConsent!==true)return NextResponse.json({error:"건강정보 수집·이용 동의를 확인해 주세요."},{status:400});
     if (input.privacyConsent !== true) return NextResponse.json({error:"개인정보 수집·이용에 동의해 주세요."},{status:400});
     if (type === "story") {
       const email = String(input.email ?? "").trim();

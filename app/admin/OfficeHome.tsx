@@ -1,3 +1,5 @@
+import dynamic from 'next/dynamic'
+const Detail=dynamic(()=>import('./OperationsWorkspace').then(m=>m.OperationDetail))
 import { officeFetch } from "./officeData";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -41,6 +43,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
     return ()=>{live=false}
   },[])
   const entries=[...applications,...other.filter(x=>x.kind==="사연")].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
+  const [active,select]=useState(""),[saving,setSaving]=useState(false)
   const today = seoulDate();
   const [date, setDate] = useState(today);
   const [data, setData] = useState<Operations>();
@@ -87,6 +90,10 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   ];
   return (
     <section className="officeHome">
+      {data&&active&&data.appointments.filter(a=>a.id===active).map(row=><div key={row.id} className="opsWorkspace"><Detail row={row} data={data} busy={saving} onClose={()=>select('')} onEdit={()=>location.assign('/admin/calendar?appointment='+row.id)} onUpdated={()=>{}} onAction={async(action,fields)=>{
+        setSaving(true)
+        try{const res=await officeFetch('/api/admin/operations',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:row.id,version:row.data.version,action,...fields})});const x=await res.json();if(!res.ok)throw Error(x.error);setData({...data,appointments:data.appointments.map(a=>a.id===x.id?x:a),charges:data.charges.map(c=>c.id===x.linkedCharge?.id?x.linkedCharge:c)});select('')}finally{setSaving(false)}
+      }}/></div>)}
       <div className="officeTop">
         <div>
           <h1>오늘의 업무</h1>
@@ -113,7 +120,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
         <section>
           <div className="officeTop">
             <h2>{today === date ? "오늘의 일정" : date}</h2>
-            <Link href="/admin/calendar">일정관리 ↗</Link>
+            
           </div>
           {!data ? (
             <p>
@@ -130,7 +137,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
                 data-next={next?.id === id}
                 data-kind={a.kind}
                 key={id}
-                href={"/admin/calendar?appointment=" + encodeURIComponent(id)}
+                href={"/admin/calendar?appointment=" + encodeURIComponent(id)} onClick={e=>{e.preventDefault();select(id)}}
               >
                 <time>{seoulLocal(a.startAt!).slice(11)}</time>
                 <b>{a.clientName || a.title}</b>

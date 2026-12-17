@@ -2,7 +2,7 @@ import {redirect} from "next/navigation";
 import {admin} from "../../lib/tat";
 import {supabaseAdminRequest as db} from "../../lib/supabase";
 import {topics,Post,table,imageUrl,videoUrl} from "../../journal/data";
-import "../../journal/journal.css";
+import Cover from "./Cover"
 
 const home="/admin/journal";
 async function save(data:FormData){
@@ -27,8 +27,8 @@ export default async function Editor({searchParams}:{searchParams:Promise<{edit?
  const list:Post[]=await (await db(table+"?order=issue_date.desc")).json();
  const p=list.find(x=>x.id===q.edit);
  const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
- return <main className="journal journalAdmin">
-  <small>AUDE JOURNAL</small><h1>저널 관리</h1>
+ return <main className="journalAdmin">
+  <h1>저널 관리</h1>
   {q.saved && <p role="status">저장했습니다.</p>}
   {q.invalid && <p role="alert">저장하지 못했습니다. 글과 이미지·영상 주소를 확인해 주세요.</p>}
   <nav><a href={home}>새 글</a><a href="/journal">저널 보기 ↗</a></nav>
@@ -37,7 +37,7 @@ export default async function Editor({searchParams}:{searchParams:Promise<{edit?
    <label>제목<input name="title" required maxLength={150} defaultValue={p?.title}/></label>
    <label>주제<select name="topic" defaultValue={p?.topic}>{topics.map(t=><option key={t}>{t}</option>)}</select></label>
    <label>표시 날짜<input type="date" name="issue_date" required defaultValue={p?.issue_date||today}/></label>
-   <label>표지 이미지 주소<input type="url" pattern="https://.+" name="cover" defaultValue={p?.cover}/></label>
+   <Cover initial={p?.cover||""}/>
    <label>본문<textarea rows={14} name="body" required defaultValue={p?.body} placeholder="본문 이미지는 앞뒤로 한 줄씩 비우고 https 이미지 주소를 넣으세요."/></label>
    <label>유튜브 주소 · 선택<input name="video" type="url" defaultValue={p?.video}/></label>
    <div><button name="action" value="draft">{p?.published?"비공개로 저장":"초안 저장"}</button> <button name="action" value="publish">공개하기</button></div>
@@ -46,3 +46,4 @@ export default async function Editor({searchParams}:{searchParams:Promise<{edit?
   {list.map(x=><a key={x.id} className="journalRow" href={home+"?edit="+x.id}>{x.title}<span>{x.published?"공개":"초안"} · 조회 {x.views}</span></a>)}
  </main>
 }
+

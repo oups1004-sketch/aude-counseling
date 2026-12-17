@@ -9,7 +9,9 @@ import StudentVerification from "../StudentVerification";
 import type { StudentVerification as Verification } from "../../lib/student-verification";
 
 import Link from "next/link";
-import AssessmentRecords, { AssessmentRecord } from "../AssessmentRecords";
+import type {AssessmentRecord} from "../AssessmentRecords";
+import dynamic from "next/dynamic";
+const AssessmentRecords=dynamic(()=>import("../AssessmentRecords"))
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 type SessionRecord = { id: string; date: string; sessionNo: number; summary: string; nextPlan: string };
@@ -77,7 +79,7 @@ export default function Directory(ctx:Context) {
   if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
-  if(ctx.detail)return selected?<ClientModal ctx={ctx} key={selected.id} onVerificationChange={v=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,studentVerification:v}:c));setSelected(c=>c?{...c,studentVerification:v}:c);}} client={selected} busy={busy} setBusy={setBusy} onClose={() => router.push("/admin/clients")} onAssessmentsChange={records=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,assessments:records}:c));setSelected(c=>c?{...c,assessments:records}:c);}} onSaved={async () => { location.reload(); }} />:<main className="casePage">기록을 찾을 수 없습니다. <a href="/admin/clients">목록 보기</a></main>
+  if(ctx.detail)return selected?<ClientModal ctx={ctx} key={selected.id+":"+selected.sessions.length} onVerificationChange={v=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,studentVerification:v}:c));setSelected(c=>c?{...c,studentVerification:v}:c);}} client={selected} busy={busy} setBusy={setBusy} onClose={() => router.push("/admin/clients")} onAssessmentsChange={records=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,assessments:records}:c));setSelected(c=>c?{...c,assessments:records}:c);}} onSaved={async () => { await load(); }} />:<main className="casePage">기록을 찾을 수 없습니다. <a href="/admin/clients">목록 보기</a></main>
   return (
     <main className="casePage">
       <section>
@@ -86,7 +88,7 @@ export default function Directory(ctx:Context) {
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <div ref={box}>{filtered.map((client) => (
-            <Link className="caseEntry" key={client.id} href={"/admin/clients?client="+client.id} onPointerEnter={()=>void officeFetch("/api/admin/clients?client="+client.id).catch(()=>{})}>
+            <Link className="caseEntry" key={client.id} href={"/admin/clients?client="+client.id} onPointerDown={()=>void officeFetch("/api/admin/clients?client="+client.id).catch(()=>{})} onPointerEnter={()=>void officeFetch("/api/admin/clients?client="+client.id).catch(()=>{})}>
               <span className="caseWho"><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)}</small>
                 {client.studentVerification&&<em className="studentBadge">{client.studentVerification.kind}</em>}
                 {unread.includes(client.id)&&<small className="roomUnread">새 메시지</small>}
@@ -144,8 +146,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     {ctx.member&&<button className="sendDocs" onClick={()=>dirty?alert("작성 중인 내용을 먼저 저장해 주세요."):open(true)}>동의서</button>}</div></header>
     <nav>{['기본정보','상담기록','심리검사','1:1 대화'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab)show(t);else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</nav>
     <div className="caseSheet">
-    <div hidden={tab!=="기본정보"}><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}>{statuses.map((v) => <option key={v} value={v}>{v === "진행" ? "상담 중" : v}</option>)}</select></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label><label className="wide">상담 목표<textarea value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label><label className="wide">고정 메모<textarea rows={4} value={memo} onChange={(e) => setMemo(e.target.value)} /></label></div>
-    {client.sourceReason && <div className="sourceReason"><small>최초 신청 내용</small><p>{client.sourceReason}</p></div>}
+    <div hidden={tab!=="기본정보"}><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}>{statuses.map((v) => <option key={v} value={v}>{v === "진행" ? "상담 중" : v}</option>)}</select></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label><label className="wide">상담 목표<textarea value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label></div>
     <label style={{display:"grid",gap:8,margin:"20px 0"}}>주요 호소문제<textarea rows={3} maxLength={4000} value={complaint} onChange={e=>setComplaint(e.target.value)}/></label>
     <button className="sendDocs" disabled={busy} onClick={save}>저장</button>
     {ctx.requests}{!drawer&&ctx.papers}

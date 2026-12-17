@@ -84,20 +84,12 @@ export async function GET(request: Request) {
     }
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
-    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined)]);
+    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined,true)]);
     const appointments = operations.filter(r => r.data.type === "aude-appointment" && !r.data.archived);
     const calendarClients = new Set(appointments.map(r => r.data.clientId));
     const upcoming = appointments.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= Date.now()).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));
     const clients = rows.filter((row) => isConfirmedClient(row.data)).map(row => {
       const item = clientItem(row);
-      const ledger:{date:string;text:string}[]=[]
-      if(detail)for(const {data:d} of operations){
-        if(d.clientId!==detail||d.archived)continue
-        if(d.type==="aude-appointment"&&d.startAt)ledger.push({date:d.startAt,text:[d.kind,d.status].filter(Boolean).join(" · ")})
-        if(d.type==="aude-charge")for(const payment of d.payments||[]){
-          if(!payment.voided)ledger.push({date:payment.date,text:(payment.direction==="refund"?"환불":"수납")+" · "+payment.amount.toLocaleString("ko-KR")+"원"})
-        }
-      }
       const {id,name,contact,clientCode,status,service,sessionCount,studentVerification}=item
       const counseling=appointments.filter(r=>r.data.clientId===id&&r.data.kind==='개인상담')
       const completed=counseling.filter(r=>r.data.status==='완료').length
@@ -109,7 +101,7 @@ export async function GET(request: Request) {
       const examStage=['발송 전','검사 진행 중','해석 대기','해석 완료'].find(v=>stages.includes(v))
       const lastDate=counseling.filter(r=>r.data.status==='완료').map(r=>r.data.startAt!).sort().at(-1)
       const summary={lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests,studentVerification:studentVerification?{kind:studentVerification.kind}:null}
-      return {...(detail?item:summary),ledger, nextSessionAt: calendarClients.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
+      return {...(detail?item:summary), nextSessionAt: calendarClients.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {

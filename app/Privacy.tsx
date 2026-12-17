@@ -24,10 +24,11 @@ export type Scope=keyof typeof notices;
 export function Privacy({scope}:{scope:Scope}){
  return <div className="privacyCopy">
   {notices[scope].map(([label,body])=><p key={label}><strong>{label}</strong><span>{body}</span></p>)}
-  <p><strong>문의·철회</strong><span><a href="mailto:oups1004@gmail.com">oups1004@gmail.com</a></span></p>
+  {scope==="account"&&<p><strong>문의·철회</strong><span><a href="mailto:oups1004@gmail.com">oups1004@gmail.com</a></span></p>}
  </div>
 }
 export function Sensitive({story=false}:{story?:boolean}){
- return <label className="sensitiveChoice"><input type="checkbox" name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (선택)<small>{story?"사연 검토·각색을 위해 최대 1년":"신청 검토를 위해 미확정 시 최대 3개월"} · 동의하지 않으면 건강정보를 제외하고 작성해 주세요.</small></span></label>
+ return <label className="sensitiveChoice"><input type="checkbox" required name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (필수)<small>{story?"사연 검토·각색을 위해 최대 1년":"신청 검토를 위해 미확정 시 최대 3개월"} · 동의하지 않으면 제출할 수 없습니다.</small></span></label>
 }
+
 
