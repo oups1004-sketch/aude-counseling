@@ -28,3 +28,22 @@
 .officeFrame .requestSheet>form{flex-wrap:wrap;padding-bottom:max(18px,env(safe-area-inset-bottom))}
 .officeFrame .requestSheet .queueBody .auForms article{background:white}
 @media(max-width:420px){.officeFrame .requestSheet button{font-size:13px;padding:9px 12px}.officeFrame .memberTabs{gap:15px}}
+.officeFrame .compactRequests>a{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 130px 54px;grid-template-areas:"person service stamp state";gap:12px;padding:15px 22px;background:white;transition:background .18s;text-decoration:none}
+.officeFrame .compactRequests>a:is(:hover,:focus-visible){background:#f7f9fc}
+.compactRequests>a>span:first-child{grid-area:person;min-width:0}
+.compactRequests strong{font-size:16px;font-weight:650;letter-spacing:-.025em}
+.compactRequests small{font-size:12px;margin-top:4px}
+.officeFrame .compactRequests>a>.requestKind{grid-area:service;justify-self:start;padding:4px 10px;font-size:12px;line-height:1.45;font-weight:550;border:1px solid #bfd8fa;color:#225da6;background:#f6faff;border-radius:20px}
+.officeFrame .compactRequests .requestKind[data-test=true]{border-color:#d8cafa;color:#6848a4;background:#fbf9ff}
+.officeFrame .compactRequests time{grid-area:stamp;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.officeFrame .compactRequests em{grid-area:state;justify-self:end;padding:0;background:none;font-weight:550}
+.compactRequests em[data-state=보류]{color:#98621a}
+.queueBody .requestSummary{display:grid;gap:16px;padding:22px 0}
+.queueBody .requestSummary small{color:#69788c;font-size:13px}
+.queueBody .requestSummary p{white-space:pre-wrap;margin:4px 0;line-height:1.6}
+.queueBody details>summary{cursor:pointer;color:#235fb4;font-size:14px;border-top:1px solid #e7ecf2;padding:17px 0}
+@media(max-width:760px){
+.officeFrame .compactRequests>a{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"person service state" "person stamp stamp";gap:4px 10px;padding:13px 15px}
+.officeFrame .compactRequests time{font-size:11px}
+.officeFrame .compactRequests>a>.requestKind{justify-self:end}
+}

@@ -24,6 +24,18 @@ async function review(id:string,member:string,form:FormData){
 }
 const endpoint='/rest/v1/aude_request_queue?select=*'
 const stamp=(v:string)=>new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'})
+function serviceLabel(body:string){
+ if(body.startsWith('개인상담'))return '개인상담'
+ if(body.includes('패키지'))return '검사 패키지'
+ if(body.includes('맞춤'))return '맞춤형 검사'
+ const test=body.split('·')[1]?.trim()
+ return test&&!/상의|결정|원$|분$/.test(test)?test:'심리검사'
+}
+function shortStamp(value:string){
+ const d=new Date(value)
+ const date=d.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}).slice(2).replaceAll('-','.')
+ return date+' '+d.toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})
+}
 export default async function Queue({fresh,request,error,page}:{fresh:boolean;request?:string;error?:string;page:number}){
  const url='/admin/members?tab='+(fresh?'new':'history')
  const back=url+'&page='+page
@@ -33,15 +45,20 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  const legacy=r&&!original?(await (await db('/rest/v1/member_preview_items?select=details&id=eq.'+r.id+'&client_id=eq.'+r.client_id)).json())[0]?.details:null
  return <main className={styles.directory}>
  <h1 className={styles.title}>회원 관리</h1><Tabs tab={fresh?"new":"history"}/>
- <div className="intakeList">
+ <div className="intakeList compactRequests">
  {list.slice(0,50).map(row=><Link key={row.id} scroll={false} prefetch={false} href={back+'&request='+row.id}>
- <span><strong>{row.name}</strong><small>{row.case_no}</small></span><span>{row.body}</span><time>{stamp(row.sent_at)}</time><em data-state={row.state}>{row.state}</em>
+ <span><strong>{row.name}</strong><small>{row.case_no}</small></span><span className="requestKind" data-test={!row.body.startsWith('개인상담')}>{serviceLabel(row.body)}</span><time dateTime={row.sent_at}>{shortStamp(row.sent_at)}</time><em data-state={row.state}>{row.state}</em>
  </Link>)}
  {!list.length&&<p>{fresh?'신규 신청 없음':'신청 내역 없음'}</p>}
- </div><div className="queuePages">{page>1&&<Link href={url+'&page='+(page-1)}>‹ 이전</Link>}{list.length>50&&<Link href={url+'&page='+(page+1)}>다음 ›</Link>}</div>
+ </div>{(page>1||list.length>50)&&<div className="queuePages">{page>1&&<Link href={url+'&page='+(page-1)}>‹ 이전</Link>}{list.length>50&&<Link href={url+'&page='+(page+1)}>다음 ›</Link>}</div>}
  {r&&<Sheet key={r.id} back={back} title={r.name+' · '+(r.body.startsWith('개인상담')?'개인상담':'심리검사')}>
  <div className="queueBody"><Link href={'/admin/members?member='+r.client_id}>{r.case_no} · 회원 정보 ↗</Link><p>{stamp(r.sent_at)} · {r.state}</p><strong>{r.body}</strong>
- {original?<Fields docs={original.docs} record={original.receipt||undefined}/>:<p>{legacy?.time}<br/>{legacy?.reason}</p>}
+ {original?.receipt?<><div className="requestSummary">
+ {['reason','days','time','specific','goal'].map((id,i)=>{
+ const value=original.receipt?.answers[original.docs[0].key+':'+id]?.join(' · ')
+ return value?<div key={id}><small>{['신청 이유','희망 요일','시간대','요청사항','상담 목표'][i]}</small><p>{value}</p></div>:null
+ })}</div>
+ <details><summary>신청서 · 동의 내역 보기</summary><Fields docs={original.docs} record={original.receipt}/></details></>:<p>{legacy?.time}<br/>{legacy?.reason}</p>}
  {error==='decision'&&<p role="alert">처리 상태가 바뀌었습니다. 신청 내역을 확인해 주세요.</p>}</div>
  <form action={review.bind(null,r.id,r.client_id)}>
  {['등록','접수'].includes(r.state)?<Link href={r.linked_case?'/admin/clients?client='+r.linked_case:'/admin/members?member='+r.client_id}>기록 보기 ↗</Link>:<>
