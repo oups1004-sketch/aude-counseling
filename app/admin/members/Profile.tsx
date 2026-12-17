@@ -18,6 +18,7 @@ import {isConfirmedClient} from '../../lib/client-eligibility'
 import {redirect} from 'next/navigation'
 import Admit from './Admit'
 import Desk from '../../account/Desk'
+import {getOperations} from '../../lib/operations'
 import Room from '../../room/Room'
 import type {Member} from './page'
 import './profile.css'
@@ -58,9 +59,10 @@ export default async function Profile({m,tab,error,saved}:{m:Member,tab?:string,
  const choices:Case[]=found.map((row:Case['data']&{id:string,created_at:string})=>({id:row.id,created_at:row.created_at,data:row}))
  const clients=choices.filter(c=>isConfirmedClient(c.data)&&(c.data.type!=="member-case"||c.id===m.linked_case)),client=clients.find(c=>c.id===m.linked_case)
  const sessions=[...(client?.data.sessions||[])].sort((a,b)=>a.date.localeCompare(b.date))
- const next=rows.map(r=>r.details.start).concat(client?.data.nextSessionAt).filter((s):s is string=>!!s&&Date.parse(s)>Date.now()).sort()[0]
+ const calendar=client?(await getOperations()).filter(r=>r.data.type==='aude-appointment'&&r.data.clientId===client.id):[]
+ const next=calendar.length?calendar.filter(r=>!r.data.archived&&r.data.status==='예약'&&Date.parse(r.data.startAt!)>Date.now()).map(r=>r.data.startAt!).sort()[0]:rows.map(r=>r.details.start).concat(client?.data.nextSessionAt).filter((s):s is string=>!!s&&Date.parse(s)>Date.now()).sort()[0]
  const reason=rows.filter(r=>r.kind==='request').at(-1)?.details.reason
- const history=[...rows.map(r=>({when:r.sent_at,label:r.kind==='request'?'신청':r.kind==='booking'?'예약':'파일',body:r.body+(r.details.start?' · '+date(r.details.start):'')})),...sessions.map(s=>({when:s.date,label:s.sessionNo+'회기',body:s.summary})),...(await (await db('/rest/v1/aude_form_packets?client_id=eq.'+m.id+'&select=titles,created_at,signed_at,cancelled_at')).json()).flatMap((p:{titles:string;created_at:string;signed_at?:string;cancelled_at?:string})=>[{label:'서류 요청',when:p.created_at,body:p.titles},...(p.signed_at||p.cancelled_at?[{label:p.cancelled_at?'요청 취소':'서류 제출',when:p.signed_at||p.cancelled_at,body:p.titles}]:[])])].sort((a,b)=>b.when.localeCompare(a.when))
+ const history=[...calendar.filter(r=>!r.data.archived).map(r=>({when:r.data.startAt!,label:r.data.kind||'예약',body:r.data.status})),...rows.filter(r=>!calendar.length||r.kind!=='booking').map(r=>({when:r.sent_at,label:r.kind==='request'?'신청':r.kind==='booking'?'예약':'파일',body:r.body+(r.details.start?' · '+date(r.details.start):'')})),...sessions.map(s=>({when:s.date,label:s.sessionNo+'회기',body:s.summary})),...(await (await db('/rest/v1/aude_form_packets?client_id=eq.'+m.id+'&select=titles,created_at,signed_at,cancelled_at')).json()).flatMap((p:{titles:string;created_at:string;signed_at?:string;cancelled_at?:string})=>[{label:'서류 요청',when:p.created_at,body:p.titles},...(p.signed_at||p.cancelled_at?[{label:p.cancelled_at?'요청 취소':'서류 제출',when:p.signed_at||p.cancelled_at,body:p.titles}]:[])])].sort((a,b)=>b.when.localeCompare(a.when))
  return <main className="auOffice profile"><Link href="/admin/members">‹ 회원 목록</Link>
  <header><div><h1>{m.name} <em>{m.stage}</em></h1><small>{[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join('　·　')}</small></div>
  {m.preview&&<form action={openDemo.bind(null,m.id)}><button type="submit">테스트 회원으로 보기</button></form>}
@@ -73,7 +75,7 @@ export default async function Profile({m,tab,error,saved}:{m:Member,tab?:string,
  </>}
  {(client||m.application)&&active==="info"&&client?.data.type!=="member-case"&&<details><summary>{client?'연결된 내담자 · '+(client.data.clientName||client.data.name):'기존 내담자 기록 연결'}</summary><form action={match.bind(null,m.id,m.linked_case||'')}>{client?<button>연결 해제</button>:<><select name="case" required defaultValue=""><option value="" disabled>내담자 선택</option>{clients.map(c=><option key={c.id} value={c.id}>{c.data.clientCode||'C-'+c.created_at.slice(0,4)+'-'+c.id.slice(0,5).toUpperCase()} · {c.data.clientName||c.data.name}</option>)}</select><label><input name="checked" type="checkbox" required/> 동일인임을 확인했습니다.</label><button>연결</button></>}</form></details>}
  {active==='history'&&<section>{history.length===0&&<p>등록된 내역이 없습니다.</p>}{history.map((h,i)=><div className="event" key={i}><small>{date(h.when)}</small><div><strong>{h.label}</strong><p>{h.body}</p></div></div>)}</section>}
- {active==='chat'&&<div className="memberPreview"><div className="memberDesk"><div id="conversation"><Room memberId={m.id} clientId={m.id}/></div></div></div>}
+ {active==='chat'&&!m.application&&<p>신청 후 대화를 시작할 수 있습니다.</p>}{active==='chat'&&m.application&&<div className="memberPreview"><div className="memberDesk"><div id="conversation"><Room memberId={m.id} clientId={m.id}/></div></div></div>}
  {error==='admission'&&<p role='alert'>신청서를 다시 확인해 주세요. 등록하지 못했습니다.</p>}
  {active!=='chat'&&active!=='history'&&<div className="memberPreview"><Desk member={m} office error={error} saved={saved} section='info'/></div>}
  </div><aside><h2>회원 정보</h2><dl>{[['휴대전화',m.phone],['이메일',m.email],['생년월일',m.birth_date],['거주지역',m.region],['가입일',date(m.created_at).split(' 오후')[0].split(' 오전')[0]]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>

@@ -19,9 +19,9 @@ export async function deliver(m:Awaited<ReturnType<typeof recipient>>,mode:strin
  }
  if(mode==='kakao'&&m.ready.kakao||mode==='sms'&&m.ready.sms){
  const sender=env.SOLAPI_SENDER?.replace(/-/g,'')
- const sms={from:sender,text:'[아우데] 내 상담실에 새 안내가 있습니다. audecounseling.com/account'}
+ const sms={from:sender,text:'[아우데] 새 안내 https://audecounseling.com/account'}
  const date=new Date().toISOString(),salt=randomUUID(),signature=createHmac('sha256',env.SOLAPI_API_SECRET!).update(date+salt).digest('hex')
- const r=await fetch('https://api.solapi.com/messages/v4/send-many/detail',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'HMAC-SHA256 apiKey='+env.SOLAPI_API_KEY+', date='+date+', salt='+salt+', signature='+signature},body:JSON.stringify({messages:[{to:m.phone,...(mode==='sms'?{...sms,type:'LMS'}:{...(m.ready.sms?sms:{}),type:'ATA',kakaoOptions:{pfId:env.SOLAPI_PF_ID,templateId:m.template,disableSms:!m.ready.sms,variables:{}}})}]})})
+ const r=await fetch('https://api.solapi.com/messages/v4/send-many/detail',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'HMAC-SHA256 apiKey='+env.SOLAPI_API_KEY+', date='+date+', salt='+salt+', signature='+signature},body:JSON.stringify({messages:[{to:m.phone,...(mode==='sms'?{...sms,type:'SMS'}:{...(m.ready.sms?sms:{}),type:'ATA',kakaoOptions:{pfId:env.SOLAPI_PF_ID,templateId:m.template,disableSms:!m.ready.sms,variables:{}}})}]})})
  const result=await r.json()
  return r.ok&&!!result.groupInfo?.groupId&&!result.failedMessageList?.length&&!result.groupInfo?.count?.registeredFailed
  }

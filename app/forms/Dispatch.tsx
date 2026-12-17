@@ -13,7 +13,7 @@ export default function Dispatch({preferred,docs,ready,action,name,retry}:{docs:
  <strong>알림 방법</strong><div className="bar">{[['kakao','카카오 알림톡'],['sms','문자'],['email','이메일']].map(([key,label])=><label key={key}><input type="radio" name="mode" checked={mode===key} value={key} onChange={()=>set(key)}/>{label}</label>)}</div>
  {mode==='email'&&<textarea aria-label="이메일 안내 문구" name="message" maxLength={900} rows={4} value={message} onChange={e=>write(e.target.value)}/>}
  {mode!=='room'&&<><small>{mode==='kakao'?'알림톡 예시 · 승인 템플릿에 따라 달라질 수 있습니다.':mode==='sms'?'문자 미리보기':'이메일 미리보기'}</small>
- <div className={'mock '+mode}><div><strong>아우데</strong>{'\n'+(mode==='email'?message:'내 상담실에 작성할 서류가 도착했습니다. 로그인 후 확인해 주세요.')}<b>내 상담실 열기</b></div></div>
+ <div className={'mock '+mode}><div><strong>아우데</strong>{'\n'+(mode==='email'?message:mode==='sms'?'내 상담실에 새 안내가 있습니다.':'내 상담실에 작성할 서류가 도착했습니다. 로그인 후 확인해 주세요.')}<b>내 상담실 열기</b></div></div>
  {!ready[mode as 'email'|'kakao'|'sms']&&<small role="status">{mode==='email'?'이메일 발송 설정과 인증된 이메일이 필요합니다.':mode==='sms'?'문자 발송 설정과 인증된 휴대전화가 필요합니다.':'서류용 승인 템플릿과 인증된 휴대전화가 필요합니다.'} 미리보기만 가능합니다.</small>}</>}
  <Submit disabled={(mode==='sms'&&!ready.sms)||(!retry&&!count)||(mode==='email'&&(!ready.email||!message.trim()))||(mode==='kakao'&&!ready.kakao)}/>
  </form></details>

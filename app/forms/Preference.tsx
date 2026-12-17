@@ -15,6 +15,6 @@ export default async function Preference({id,office}:{id:string;office:boolean})
  if(!m.phone&&!m.email)return null
  return <details><summary>알림 방식 · {m.mode==='email'?'이메일':m.mode==='sms'?'문자':'카카오 알림톡'}</summary>
  <form action={update.bind(null,id,office)}><select name="via" aria-label="알림 방식" defaultValue={m.mode}>
- {m.phone&&<><option value="kakao">카카오 알림톡 · 실패 시 문자</option><option value="sms">문자</option></>}
+ {m.phone&&<><option value="kakao">카카오 알림톡{m.ready.sms?" · 실패 시 문자":""}</option><option value="sms">문자</option></>}
  {m.email&&<option value="email">이메일</option>}</select><button>저장</button></form></details>
 }

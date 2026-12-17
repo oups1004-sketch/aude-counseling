@@ -52,7 +52,7 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  {!list.length&&<p>{fresh?'신규 신청 없음':'신청 내역 없음'}</p>}
  </div>{(page>1||list.length>50)&&<div className="queuePages">{page>1&&<Link href={url+'&page='+(page-1)}>‹ 이전</Link>}{list.length>50&&<Link href={url+'&page='+(page+1)}>다음 ›</Link>}</div>}
  {r&&<Sheet requestId={r.state==='신규'?r.id:undefined} key={r.id} back={back} title={r.name+' · '+(r.body.startsWith('개인상담')?'개인상담':'심리검사')}>
- <div className="queueBody"><Link href={'/admin/members?member='+r.client_id}>{r.case_no} · 회원 정보 ↗</Link><p>{stamp(r.sent_at)} · {r.state}</p><strong>{r.body}</strong>
+ <div className="queueBody"><Link href={'/admin/members?member='+r.client_id}>{r.case_no} · 회원 정보 ↗</Link><p>{stamp(r.sent_at)} · {r.state==='신규'||r.state==='확인'?'검토 중':r.state}</p><strong>{r.body}</strong>
  {original?.receipt?<><div className="requestSummary">
  {['reason','days','time','specific','goal'].map((id,i)=>{
  const value=original.receipt?.answers[original.docs[0].key+':'+id]?.join(' · ')

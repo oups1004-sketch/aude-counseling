@@ -13,10 +13,7 @@ export default async function Clients({searchParams}:{searchParams:Promise<{clie
  const {client,tab,error,saved}=await searchParams
  if(!client||!validId(client))return <Directory/>
  const [m]=await (await db('/rest/v1/aude_members?select=id,name,phone,email,gender,region,birth_date,case_no&linked_case=eq.'+client)).json()
- const events:{body:string;sent_at:string}[]=m?await (await db('/rest/v1/member_preview_items?select=body,sent_at&kind=in.(request,booking,file)&client_id=eq.'+m.id+'&order=sent_at.desc')).json():[]
- const packets:{titles:string;created_at:string;signed_at:string}[]=m?await (await db('/rest/v1/aude_form_packets?select=titles,created_at,signed_at&cancelled_at=is.null&client_id=eq.'+m.id)).json():[]
- const history=[...events.map(e=>({date:e.sent_at,text:e.body})),...packets.flatMap(p=>[{date:p.created_at,text:'서류 요청 · '+p.titles},...(p.signed_at?[{date:p.signed_at,text:'제출 완료 · '+p.titles}]:[])])]
- return <Directory key={client} detail={client} initialTab={tab} member={m?.id} meta={m?[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join(' · '):''} history={history}
+ return <Directory key={client} detail={client} initialTab={tab} member={m?.id} meta={m?[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join(' · '):''}
  papers={m&&<div className="auOffice casePapers">{error&&<p role="alert">발송 정보를 확인해 주세요.</p>}<Preference id={m.id} office/><Panel office id={m.id}/><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="papers"/></div></div>}
  requests={m&&<div className="auOffice casePapers"><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="registered"/></div></div>}/>
 }

@@ -31,7 +31,7 @@ type Client = {
   assessments: AssessmentRecord[];
   sessions: SessionRecord[];
   sessionCount: number;
-  nextNo?:number; examStage?:string;examDate?:string;completed?:number; booked?:boolean; tests?:string[];
+  nextNo?:number; lastDate?:string;examStage?:string;examDate?:string;completed?:number; booked?:boolean; tests?:string[];
   sourceReason: string | null;
 };
 
@@ -120,7 +120,6 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   const [sessionOpen, setSessionOpen] = useState(false);
 
   const dirty=roomDirty||assessmentDirty||studentDirty||sessionDirty||name!==client.name||contact!==(client.contact||"")||status!==client.status||memo!==(client.memo||"")||goal!==(client.goal||"")||complaint!==(client.complaint||"")
-  const timeline=[...(ctx.history||[]),...(client.ledger||[]),...client.sessions.map(v=>({date:v.date,text:v.sessionNo+"회기 · "+v.summary}))].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
   async function patch(payload: Record<string, unknown>) {
     setBusy(true);
     const response = await officeFetch("/api/admin/clients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: client.id, ...payload }) });
@@ -178,8 +177,8 @@ function CaseTags({client:c}:{client:Client}){
  const count=c.completed??0
  const active=c.status==='진행'
  const visit=c.nextSessionAt?shortDate(c.nextSessionAt):''
- const progress=c.booked?(c.nextNo||count+1)+'회기 · '+visit:count?count+'회기 완료':visit||'일정 미정'
- const exam=c.examDate?shortDate(c.examDate):c.examStage||'발송 전'
+ const progress=c.booked?(c.nextNo||count+1)+'회기 · '+visit:count?count+'회기 · '+(c.lastDate?shortDate(c.lastDate):'완료'):visit||'일정 미정'
+ const exam=c.examDate?'해석 '+shortDate(c.examDate):c.examStage||'발송 전'
  return <span className="caseTags">
  {(!assessment||count>0||c.booked)&&<span>개인상담<small>{progress}</small></span>}
  {names.size>0&&<span className="caseTest">심리검사<small>{Array.from(names).join(', ')} · {exam}</small></span>}
