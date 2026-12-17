@@ -38,3 +38,28 @@
 .casePage .caseSheet .sourceReason{margin-top:20px;background:#f6f8fc;color:#45546b;border-radius:12px;padding:16px}
 .casePage .caseSheet .sourceReason p{margin:6px 0 0;white-space:pre-wrap}
 .casePage .caseSheet .sessionHeading button,.casePage .caseSheet .workspacePrimary{background:var(--admin-brand);border:none;border-radius:10px;color:white;padding:10px 16px;cursor:pointer}
+
+.officeFrame .casePage button.caseEntry{width:100%;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 145px;grid-template-areas:"who tags date" "phone tags date";gap:4px 20px;padding:16px 22px;text-align:left;color:#182333;background:white;border:0;border-radius:0;box-sizing:border-box;font:inherit;letter-spacing:-.025em;cursor:pointer;transition:background .18s}
+.officeFrame .casePage .caseEntry+.caseEntry{border-top:1px solid #edf0f5}
+.officeFrame .casePage .caseEntry:is(:hover,:focus-visible){background:#f7f9fc}
+.caseEntry:focus-visible{outline:2px solid #4681d5;outline-offset:-3px}
+.caseEntry>*{min-width:0;overflow-wrap:anywhere}
+.caseEntry .caseWho,.caseEntry .caseTags{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px}
+.caseEntry .caseWho{grid-area:who}
+.officeFrame .caseEntry .caseWho strong{font-size:16px;font-weight:650;line-height:1.45}
+.officeFrame .caseEntry .caseWho small:not(.roomUnread){font-size:12px;font-weight:400;color:#687486}
+.officeFrame .caseEntry .casePhone,.officeFrame .caseEntry time{font-size:13px;line-height:1.5;font-weight:400;font-variant-numeric:tabular-nums;color:#526175}
+.caseEntry .casePhone{grid-area:phone}
+.caseEntry time{grid-area:date;text-align:right}
+.caseEntry .caseTags{grid-area:tags;gap:5px}
+.officeFrame .caseEntry .caseTags>span{padding:4px 10px;font-size:12px;font-weight:550;line-height:1.45;border-radius:20px;border:1px solid #bfd8fa;color:#225da6;background:#f6faff;max-width:100%;box-sizing:border-box}
+.officeFrame .caseEntry .caseTags .caseTest{border-color:#d8cafa;color:#6848a4;background:#fbf9ff}
+.officeFrame .caseEntry .caseTags .caseState{border-color:#dce1e8;color:#596472;background:#fafafa}
+@media(max-width:760px){
+.officeFrame .casePage button.caseEntry{grid-template-columns:minmax(0,1fr) minmax(0,42%);grid-template-areas:"who tags" "phone date";gap:5px 6px;padding:13px clamp(12px,3vw,20px)}
+.caseEntry .caseTags{justify-content:flex-end}
+.officeFrame .caseEntry time{font-size:12px}
+.caseEntry .caseWho{gap:2px 6px}
+}
+@media(max-width:420px){.caseEntry .caseWho small:not(.roomUnread){flex-basis:100%}.officeFrame .caseEntry time{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.officeFrame .casePage button.caseEntry{transition:none}}

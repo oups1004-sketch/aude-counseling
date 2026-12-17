@@ -85,7 +85,7 @@ export async function GET(request: Request) {
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
     const [rows, operations] = await Promise.all([getRows(detail), getOperations()]);
-    const appointments = operations.filter(r => r.data.type === "aude-appointment");
+    const appointments = operations.filter(r => r.data.type === "aude-appointment" && !r.data.archived);
     const calendarClients = new Set(appointments.map(r => r.data.clientId));
     const upcoming = appointments.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= Date.now()).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));
     const clients = rows.filter((row) => isConfirmedClient(row.data)).map(row => {
@@ -99,7 +99,11 @@ export async function GET(request: Request) {
         }
       }
       const {id,name,contact,clientCode,status,service,sessionCount,studentVerification}=item
-      const summary={id,name,contact,clientCode,status,service,sessionCount,studentVerification:studentVerification?{kind:studentVerification.kind}:null}
+      const counseling=appointments.filter(r=>r.data.clientId===id&&r.data.kind==='개인상담')
+      const completed=counseling.filter(r=>r.data.status==='완료').length
+      const booked=counseling.some(r=>r.data.status==='예약'&&Date.parse(r.data.startAt!)>=Date.now())
+      const tests=item.assessments.filter(a=>!a?.deletedAt).map(a=>text(a?.testName,80)).filter(Boolean)
+      const summary={id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests,studentVerification:studentVerification?{kind:studentVerification.kind}:null}
       return {...(detail?item:summary),ledger, nextSessionAt: calendarClients.has(row.id) ? upcoming.find(r => r.data.clientId === row.id)?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);

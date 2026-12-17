@@ -31,6 +31,7 @@ type Client = {
   assessments: AssessmentRecord[];
   sessions: SessionRecord[];
   sessionCount: number;
+  completed?:number; booked?:boolean; tests?:string[];
   sourceReason: string | null;
 };
 
@@ -83,14 +84,16 @@ export default function Directory(ctx:Context) {
         <header><h1>내담자 관리 <small className="peopleCount" aria-live="polite">{filtered.length}명</small></h1>
         <div className="peopleTools"><select aria-label="상담 상태" value={filter} onChange={e=>setFilter(e.target.value)}>{['전체',...statuses].map(v=><option value={v} key={v}>{v==='진행'?'상담 중':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
         <div className="clientTable">
-          <div className="clientTableHead"><span>내담자</span><span>상태</span><span>최근 회기</span><span>다음 상담</span></div>
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <div ref={box}>{filtered.map((client) => (
-            <button className="clientRow" key={client.id} onClick={() => router.push("/admin/clients?client="+client.id)}>
-              <span className="clientIdentity"><b>{hit(client.name,query)}</b>{client.studentVerification && <em className="studentBadge">{client.studentVerification.kind}</em>}{unread.includes(client.id) && <small className="roomUnread">새 메시지</small>}<small>{hit(client.clientCode,query)}{client.service ? ` · ${client.service}` : ""}</small><small>{hit(displayPhone(client.contact),query)}</small></span>
-              <span><em className={`clientStatus status-${client.status}`}>{client.status === "진행" ? "상담 중" : client.status}</em></span>
-              <span>{client.sessionCount ? `${client.sessionCount}회기` : "기록 없음"}</span>
-              <span className="clientStudentCell"><span>{client.nextSessionAt ? formatDateTime(client.nextSessionAt) : "미정"}</span></span>
+            <button className="caseEntry" key={client.id} onClick={() => router.push("/admin/clients?client="+client.id)}>
+              <span className="caseWho"><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)}</small>
+                {client.studentVerification&&<em className="studentBadge">{client.studentVerification.kind}</em>}
+                {unread.includes(client.id)&&<small className="roomUnread">새 메시지</small>}
+              </span>
+              <span className="casePhone">{hit(displayPhone(client.contact),query)}</span>
+              <CaseTags client={client}/>
+              {client.nextSessionAt&&<time dateTime={client.nextSessionAt}>{shortDate(client.nextSessionAt)}</time>}
             </button>
           ))}</div>
         </div>
@@ -165,3 +168,26 @@ function formatDateTime(value: string | null) { if (!value) return "미정"; con
 
 
 
+
+function CaseTags({client:c}:{client:Client}){
+ const service=c.service||''
+ const assessment=/검사/.test(service)&&!service.includes('개인상담')
+ const names=new Set(c.tests||[])
+ const requested=service.split(/\s*·\s*/).slice(1).find(v=>v&&!/[0-9](원|분)|상의|결정/.test(v))
+ if(assessment&&requested)names.add(requested)
+ if(assessment&&!names.size)names.add(service.includes('패키지')?'MMPI-2 + TCI + SCT':service.includes('맞춤')?'맞춤형 검사':'심리검사')
+ const count=c.completed??c.sessionCount
+ const active=c.status==='진행'
+ return <span className="caseTags">
+ {(!assessment||count>0||c.booked)&&<span>{count?'개인상담 · '+count+'회기':!active?'개인상담':c.booked?'첫 상담 예정':'상담 대기'}</span>}
+ {Array.from(names).map(name=><span key={name} className="caseTest">{name}</span>)}
+ {!active&&<span className="caseState">{c.status}</span>}
+ </span>
+}
+function shortDate(value:string){
+ const date=new Date(value)
+ if(!Number.isFinite(date.getTime()))return value
+ const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date)
+ const v=(key:string)=>parts.find(x=>x.type===key)?.value
+ return v('month')+'.'+v('day')+' ('+v('weekday')+') '+v('hour')+':'+v('minute')
+}
