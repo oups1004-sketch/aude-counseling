@@ -1,3 +1,4 @@
+import {Fields} from "../forms/Fields"
 import Preference from '../forms/Preference'
 import {trustedOperation} from '../lib/operations'
 import {chargeTotals,chargeStatus} from '../lib/operations-model'
@@ -65,19 +66,13 @@ export default async function Desk({section,intent,member,office=false,error,sav
     {section!=="papers"&&<section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역 없음</p>}
       {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}{office && r.purge_at && Date.parse(r.purge_at)-Date.now()<=30*86400000 && " · 파기 임박"}</summary>
       {office && r.purge_at && <p>미확정 시 파기 예정 · {date(r.purge_at)}</p>}
-      <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p>{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
+      {office&&section==="registered"&&Array.isArray(r.details.docs)&&typeof r.details.receipt==="object"&&r.details.receipt?<Fields docs={r.details.docs} record={r.details.receipt}/>:<><p>{r.details.age} · {r.details.time}</p><p>{r.details.reason}</p></>}{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
     {(requests.length>0 || rows.some(r=>r.kind==="file"||r.kind==="booking")) && <>
       {!section&&<div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>}
       {section!=="info"&&section!=="registered"&&<section id="documents"><h2>공유 파일</h2>
-        {rows.filter(r=>r.kind==="file" && r.details.category!=="학생 인증 완료").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
-        {office && rows.filter(r=>r.kind==="file" && r.details.category==="재학증명서").map(r=><form key={r.id} action={action()}>
-          <input type="hidden" name="kind" value="verifyStudent"/><input type="hidden" name="fileId" value={r.id}/>
-          <label><input type="checkbox" required name="verified"/> {r.body} 확인 완료 · 원본 영구 파기</label>
-          <button>학생 인증 및 원본 파기</button></form>)}
-        {rows.some(r=>r.kind==="file" && r.details.category==="학생 인증 완료") && <p>재학증명서 확인 완료 · 원본 파기</p>}
+        {rows.filter(r=>r.kind==="file" && r.details.category!=="학생 인증 완료" && r.details.category!=="재학증명서").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
         <details><summary>＋ 파일 보내기</summary><form action={action()}>
           <input type="hidden" name="kind" value="file"/>
-          {!office && <label>자료 유형<select required name="category" defaultValue=""><option value="" disabled>선택</option><option>재학증명서</option><option>기타 제출 서류</option></select></label>}
           {office&&<input type="hidden" name="category" value="공유 자료"/>}
           <label><Attachment caption="파일 첨부" hint="PDF · JPG · PNG / 700KB" required name="file" accept=".pdf,.jpg,.jpeg,.png"/></label>
           <button>파일 보내기</button>

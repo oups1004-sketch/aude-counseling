@@ -56,8 +56,10 @@ export async function roomRequest(
 export default function Room({
   memberId,
   clientId,
+  active=true,
   onDirty,
 }: {
+  active?:boolean;
   memberId?: string;
   clientId?: string;
   onDirty?: (dirty: boolean) => void;
@@ -150,13 +152,14 @@ export default function Room({
     }
   }, [clientId,request]);
   useEffect(() => {
+    if(!active)return;
     void read();
     return () => {
       sequence.current++;
     };
-  }, [read]);
+  }, [read,active]);
   useEffect(() => {
-    if (!data || login || busy) return;
+    if (!active || !data || login || busy) return;
     const refresh = () => {
       if (!document.hidden) void read();
     };
@@ -166,11 +169,11 @@ export default function Room({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [read, login, busy, !!data]);
+  }, [read, login, busy, !!data,active]);
   useEffect(()=>{
-    if(!data?.signal||login)return
+    if(!active||!data?.signal||login)return
     return listen(data.signal,()=>{if(!document.hidden)void read()})
-  },[data?.signal,login,read]);
+  },[data?.signal,login,read,active]);
   useEffect(() => {
     onDirty?.(!!draft || busy || !!file);
   }, [draft, busy, onDirty,file]);

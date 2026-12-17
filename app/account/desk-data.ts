@@ -30,26 +30,21 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
     if(member?.id!==id)redirect("/account")
     const type=get("service")==="개인상담 · 60분"?"counseling":"assessment"
     if(!['개인상담 · 60분','단일 심리검사','심리검사 패키지','맞춤형 검사'].includes(get('service'))||
-       (get('service')==='단일 심리검사'?!['상담자와 상의 후 결정',...singleAssessmentTests.map(([n,p])=>n+' · '+p)].includes(get('test')):!!get('test'))||
-       (type==='counseling'&&!['일반','대학생','대학원생'].includes(get('student'))))redirect(back+'&error=input')
+       (get('service')==='단일 심리검사'?!['상담자와 상의 후 결정',...singleAssessmentTests.map(([n,p])=>n+' · '+p)].includes(get('test')):!!get('test'))
+       )redirect(back+'&error=input')
     const all=await catalog()
     const docs=[all.find(d=>d.key===type)!,all.find(d=>d.key==="privacy")!]
     if(get("versions")!==docs.map(d=>d.rev).join(","))redirect(back+"&error=changed")
     try{
       const answers=readAnswers(docs,data)
-      docs[0]={...docs[0],fields:[{id:'selection',type:'안내문',label:[get('service'),type==='counseling'?get('student'):get('test')].filter(Boolean).join(' · ')},...docs[0].fields]}
+      docs[0]={...docs[0],fields:[{id:'selection',type:'안내문',label:[get('service'),get('test')].filter(Boolean).join(' · ')},...docs[0].fields]}
       const record=receipt(docs,answers,member.name,id,key)
-      payload={body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),student:["대학생","대학원생"].includes(get("student")),studentType:get("student"),reason:answers[type+":reason"]?.[0]||""}}
+      payload={body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),reason:answers[type+":reason"]?.[0]||""}}
     }catch{redirect(back+"&error=input")}
-  } else if(kind==="verifyStudent" && office && data.has("verified") && validId(get("fileId"))){
-    const response=await supabaseAdminRequest(items+"?client_id=eq."+id+"&id=eq."+get("fileId")+"&kind=eq.file&sender=eq.client&details->>category=eq."+encodeURIComponent("재학증명서"),{
-      method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({body:"재학 확인",attachment:null,seen:true,details:{category:"학생 인증 완료",verifiedAt:new Date().toISOString()}})});
-    if(!(await response.json()).length) redirect(back+"&error=file");
-    redirect(back+"&saved=verified");
   } else if (kind==="file") {
     const file = data.get("file");
     if (!(file instanceof File) || !file.size || file.size>700000 || !/\.(pdf|jpe?g|png)$/i.test(file.name)) redirect(back+"&error=file");
-    payload = {body:file.name,details:{category:office?get("category"):get("category")==="재학증명서"?"재학증명서":"제출 서류"},attachment:Buffer.from(await file.arrayBuffer()).toString("base64")};
+    payload = {body:file.name,details:{category:office?get("category"):"제출 서류"},attachment:Buffer.from(await file.arrayBuffer()).toString("base64")};
   } else redirect(back+"&error=input");
   try {
     await supabaseAdminRequest(items+"?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates"},body:JSON.stringify({...entry,...payload})});

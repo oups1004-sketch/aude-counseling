@@ -17,7 +17,7 @@ export function clearOfficeData() {
 
 export async function officeFetch(url: string, init: RequestInit = {}) {
   const write = init.method && init.method !== "GET";
-  if (write || !shared.has(url)&&!/^\/api\/admin\/clients\?client=[a-f0-9-]{36}$/.test(url)) {
+  if (write || !shared.has(url)&&!/^\/api\/admin\/(?:clients\?client|assessment-hub\?clientId)=[a-f0-9-]{36}$/.test(url)) {
     const response = await fetch(url, init);
     if (response.status === 401) clearOfficeData();
     if (write && response.ok) {

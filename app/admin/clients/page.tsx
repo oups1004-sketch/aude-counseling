@@ -14,7 +14,7 @@ export default async function Clients({searchParams}:{searchParams:Promise<{clie
  const {client,tab,error,saved}=await searchParams
  if(!client||!validId(client))return <Directory/>
  const [m]=await (await db('/rest/v1/aude_members?select=id,name,phone,email,gender,region,birth_date,case_no&linked_case=eq.'+client)).json()
- return <Directory key={client} detail={client} initialTab={tab} member={m?.id} meta={m?[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join(' · '):''}
- papers={m&&<Suspense fallback={null}><div className="auOffice casePapers">{error&&<p role="alert">발송 정보를 확인해 주세요.</p>}<Preference id={m.id} office/><Panel office id={m.id}/><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="papers"/></div></div></Suspense>}
- requests={m&&<Suspense fallback={null}><div className="auOffice casePapers"><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="registered"/></div></div></Suspense>}/>
+ return <Directory key={client} detail={client} initialTab={tab} member={m?.id} meta={m?[m.case_no,m.gender,ageLabel(m.birth_date),m.region]:[]}
+ papers={m&&<Suspense fallback={<p>불러오는 중…</p>}><div className="auOffice casePapers">{error&&<p role="alert">발송 정보를 확인해 주세요.</p>}<Preference id={m.id} office/><Panel office id={m.id}/><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="papers"/></div></div></Suspense>}
+ requests={m&&<Suspense fallback={<p>불러오는 중…</p>}><div className="auOffice casePapers"><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="registered"/></div></div></Suspense>}/>
 }

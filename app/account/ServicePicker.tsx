@@ -16,8 +16,6 @@ export default function ServicePicker({intent,forms}:{intent?:string,forms?:Doc[
     {service==="개인상담 · 60분" && <div>
       <strong>60분 · 80,000원</strong>
       <p>3회기 이상 진행 시 심리검사비가 무료입니다.</p>
-      <p>대학생·대학원생은 상담 전 유효한 재학증명서 제출 시 70,000원입니다.</p>
-      <div className="applyRates">{["일반","대학생","대학원생"].map((v,i)=><label key={v}><input name="student" type="radio" value={v} defaultChecked={!i}/>{v}</label>)}</div>
     </div>}
     {service==="단일 심리검사" && <label>검사 선택 · 해석상담 40분 포함
       <select name="test" defaultValue="" required>

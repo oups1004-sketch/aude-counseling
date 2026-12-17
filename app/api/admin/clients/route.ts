@@ -1,4 +1,4 @@
-import { studentVerification } from '../../../lib/student-verification';
+import {chargeTotals,chargeStatus} from "../../../lib/operations-model"
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { supabaseAdminRequest, verifyAdminSession } from "../../../lib/supabase";
@@ -55,7 +55,6 @@ function clientItem(row: DbRow) {
     goal:text(data.counselingGoal,2000),
     complaint:text(data.primaryComplaint,4000),
     memo: text(data.clientMemo, 5000) || null,
-    studentVerification: studentVerification(data.studentVerification),
     assessments: Array.isArray(data.assessments) ? data.assessments : [],
     sessions,
     sessionCount: sessions.length,
@@ -78,19 +77,19 @@ export async function GET(request: Request) {
     if (request?.url && new URL(request.url).searchParams.get("view") === "schedule") {
       const rows = await getRows();
       return NextResponse.json(rows.filter(row => isConfirmedClient(row.data)).map(row => {
-        const {id, name, status, clientCode, studentVerification,sessions} = clientItem(row);
-        return {id, name, status, clientCode, studentVerification,lastSessionNo:Math.max(0,...sessions.map((s:SessionRecord)=>Number(s.sessionNo)||0))};
+        const {id, name, status, clientCode,sessions} = clientItem(row);
+        return {id, name, status, clientCode,lastSessionNo:Math.max(0,...sessions.map((s:SessionRecord)=>Number(s.sessionNo)||0))};
       }));
     }
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
-    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined,true)]);
+    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined,!detail)]);
     const appointments = operations.filter(r => r.data.type === "aude-appointment" && !r.data.archived);
     const calendarClients = new Set(appointments.map(r => r.data.clientId));
     const upcoming = appointments.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= Date.now()).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));
     const clients = rows.filter((row) => isConfirmedClient(row.data)).map(row => {
       const item = clientItem(row);
-      const {id,name,contact,clientCode,status,service,sessionCount,studentVerification}=item
+      const {id,name,contact,clientCode,status,service,sessionCount}=item
       const counseling=appointments.filter(r=>r.data.clientId===id&&r.data.kind==='개인상담')
       const completed=counseling.filter(r=>r.data.status==='완료').length
       const booked=counseling.some(r=>r.data.status==='예약'&&Date.parse(r.data.startAt!)>=Date.now())
@@ -100,8 +99,8 @@ export async function GET(request: Request) {
       const stages=item.assessments.filter(a=>a&&!a.deletedAt).map(a=>appointments.some(r=>r.data.clientId===id&&r.data.status==='완료'&&r.data.assessmentKeys?.includes('slot:'+a.id))?'해석 완료':a.status)
       const examStage=['발송 전','검사 진행 중','해석 대기','해석 완료'].find(v=>stages.includes(v))
       const lastDate=counseling.filter(r=>r.data.status==='완료').map(r=>r.data.startAt!).sort().at(-1)
-      const summary={lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests,studentVerification:studentVerification?{kind:studentVerification.kind}:null}
-      return {...(detail?item:summary), nextSessionAt: calendarClients.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
+      const summary={lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
+      return {...(detail?{...item,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: calendarClients.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {

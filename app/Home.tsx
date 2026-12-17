@@ -309,7 +309,6 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <h3>개인상담 <em>(비대면)</em></h3>
 
             <strong>60분 · 80,000원</strong>
-            <p>대학생·대학원생 재학증명서 제출 시 70,000원</p>
             <p>3회기 이상 진행 시 심리검사비 무료</p>
             <p>대면상담은 신청 후 개별 문의</p>
             <button className="testModalTrigger" type="button" onClick={()=>guide.current?.showModal()}>상담 진행 방식 살펴보기 <ArrowIcon /></button>
@@ -485,7 +484,6 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       <section id="support" className="audeSupport">
         <h2>자주 묻는 질문</h2>
         <details><summary>신청하면 바로 예약되나요?</summary><p>일정과 비용을 함께 확인한 뒤 예약이 확정됩니다.</p></details>
-        <details><summary>대학생·대학원생 할인은 어떻게 받나요?</summary><p>상담 시작 전 유효한 재학증명서를 확인하면 개인상담 60분에 7만 원이 적용됩니다.</p></details>
         <details><summary>사연을 보내면 개인상담도 신청되나요?</summary><p>사연은 익명 콘텐츠 접수용입니다. 개인상담은 <a href="#counseling">상담 안내</a>에서 신청해 주세요.</p></details>
         <details><summary>사연을 보내면 답장을 받을 수 있나요?</summary><p>이메일을 남겨 주시면 답장을 드릴 수 있습니다. 모든 사연에 답변드리기는 어렵습니다.</p></details>
         <a href={`mailto:${contactEmail}`}>이메일로 문의하기 ↗</a>
