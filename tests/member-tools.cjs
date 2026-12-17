@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('fs'),{PGlite}=require('@electric-sql/pglite')
+async function run(){
+ const db=new PGlite()
+ await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create table aude_members(id uuid primary key default gen_random_uuid());create table counseling_requests(id uuid primary key default gen_random_uuid(),data jsonb);create table member_preview_items(client_id uuid,kind text,details jsonb);insert into aude_members default values;")
+ for(const name of ['20261217070000_aude_forms','20261217083000_office_member_tools'])await db.exec(fs.readFileSync('supabase/migrations/'+name+'.sql','utf8'))
+ const stage=async()=> (await db.query("select stage from aude_member_progress")).rows[0].stage
+ assert.equal(await stage(),'가입')
+ await db.exec("insert into member_preview_items select id,'request','{}' from aude_members")
+ assert.equal(await stage(),'신청')
+ await db.exec("insert into member_preview_items select id,'booking','{\"start\":\"2099-01-01T00:00:00Z\"}' from aude_members")
+ assert.equal(await stage(),'예약 확정')
+ await db.exec("insert into counseling_requests(data) values('{\"sessions\":[{}]}');update aude_members set linked_case=(select id from counseling_requests)")
+ assert.equal(await stage(),'상담 중')
+ await db.exec("insert into aude_form_packets (client_id,titles,docs) select id,'test','[]' from aude_members;set role service_role;update aude_form_packets set cancelled_at=now()")
+ await assert.rejects(db.exec("update aude_form_packets set receipt='{}',signed_at=now()"))
+ for(let i=1;i<=11;i++)assert.equal((await db.query("select aude_signin_attempt('sample') as ok")).rows[0].ok,i<=10)
+ await db.exec('reset role; set role anon')
+ await assert.rejects(db.exec('select * from aude_member_progress'))
+ await db.close();console.log('member tools OK')
+}
+run().catch(err=>{console.error(err);process.exit(1)})

@@ -1,3 +1,4 @@
+import {recipient,deliver} from "./delivery"
 import {supabaseAdminRequest as db} from '../lib/supabase'
 import {admin,digest,validId} from '../lib/tat'
 import {access,items} from '../account/desk-data'
@@ -19,23 +20,46 @@ export async function publish(doc:Doc){
  await db(versions,{method:'POST',body:JSON.stringify({key:doc.key,rev:next.rev,doc:next})})
  return next
 }
-export type Packet={id:string,client_id:string,created_at:string,titles:string,signed_at:string|null,docs:Doc[],receipt:Receipt|null}
+export type Packet={delivery?:string;id:string,client_id:string,created_at:string,titles:string,signed_at:string|null,docs:Doc[],receipt:Receipt|null}
 export async function listPackets(id?:string):Promise<Packet[]>{
  if(!id&&!await admin())return []
- return (await db(packets+'?select=id,client_id,titles,created_at,signed_at&order=created_at.desc'+(id?'&client_id=eq.'+id:'&limit=200'))).json()
+ return (await db(packets+'?select=id,client_id,titles,created_at,signed_at,delivery&cancelled_at=is.null&order=created_at.desc'+(id?'&client_id=eq.'+id:'&limit=200'))).json()
 }
 export async function send(id:string,data:FormData){
  'use server'
  if(!await access(id,true))throw Error()
+ const back='/admin/members?member='+id+'&tab=papers'
+ const mode=String(data.get('mode')),message=String(data.get('message')||'').trim()
+ const m=await recipient(id)
+ if(!['email','kakao','room'].includes(mode)||mode==='email'&&(!m.ready.email||!message||message.length>900)||mode==='kakao'&&!m.ready.kakao)redirect(back+'&error=input')
+ const retry=String(data.get('retry')||'')
+ let ref=retry
+ if(retry){
+ const p=await packet(retry,id,true)
+ if(!p||p.signed_at||mode==='room')redirect(back+'&error=input')
+ }else{
  const chosen=data.getAll('forms')
  const docs=(await catalog()).filter(d=>!linked.includes(d.key)&&chosen.includes(d.key)).map(d=>({...d,fields:d.fields.filter(f=>!f.video||data.has('video'))}))
- if(!docs.length||docs.some(d=>!d.fields.length))redirect('/admin/members?member='+id+'&error=input')
- await db(packets,{method:'POST',body:JSON.stringify({client_id:id,docs,titles:docs.map(d=>d.title).join(' · ')})})
- redirect('/admin/members?member='+id+'&saved=forms#papers')
+ if(!docs.length||docs.some(d=>!d.fields.length))redirect(back+'&error=input')
+ ref=crypto.randomUUID()
+ await db(packets,{method:'POST',body:JSON.stringify({id:ref,client_id:id,docs,titles:docs.map(d=>d.title).join(' · ')})})
+ }
+ if(mode!=='room'){
+ const ok=await deliver(m,mode,message,retry?crypto.randomUUID():ref).catch(()=>false)
+ const delivery=(mode==='email'?'이메일':'알림톡')+(ok?' 발송 접수':' 발송 미확인 · 내 상담실 등록됨')
+ await db(packets+'?client_id=eq.'+id+'&id=eq.'+ref+'&signed_at=is.null',{method:'PATCH',body:JSON.stringify({delivery})})
+ }
+ redirect(back+'#papers')
+}
+export async function cancel(id:string,ref:string){
+ 'use server'
+ if(!validId(ref)||!await access(id,true))throw Error()
+ await db(packets+'?client_id=eq.'+id+'&id=eq.'+ref+'&signed_at=is.null&cancelled_at=is.null',{method:'PATCH',body:JSON.stringify({cancelled_at:new Date().toISOString()})})
+ redirect('/admin/members?member='+id+'&tab=papers')
 }
 export async function packet(id:string,client:string,office:boolean){
  if(!id||!client||!validId(id)||!await access(client,office))return null
- const rows:Packet[]=await (await db(packets+'?id=eq.'+id+'&client_id=eq.'+client)).json()
+ const rows:Packet[]=await (await db(packets+'?cancelled_at=is.null&id=eq.'+id+'&client_id=eq.'+client)).json()
  return rows[0]
 }
 export async function application(id:string,client:string,office:boolean):Promise<Packet|null>{
@@ -56,7 +80,7 @@ export async function complete(id:string,data:FormData){
  const ink=String(data.get('ink')||'')
  if(p.docs.some(d=>d.sign)&&(!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(ink)||ink.length<400||ink.length>160000||!data.has('confirm')))throw Error('서명을 확인하세요.')
  const r=receipt(p.docs,readAnswers(p.docs,data),member.name,member.id,id,ink)
- const saved=await db(packets+'?id=eq.'+id+'&client_id=eq.'+member.id+'&signed_at=is.null',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({receipt:r,signed_at:r.at})})
+ const saved=await db(packets+'?cancelled_at=is.null&id=eq.'+id+'&client_id=eq.'+member.id+'&signed_at=is.null',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({receipt:r,signed_at:r.at})})
  if(!(await saved.json()).length)redirect('/account#papers')
  redirect('/forms?id='+id+'&member='+member.id)
 }

@@ -2,6 +2,7 @@
 import {useState,useRef,useEffect} from 'react'
 import {type Doc,type Answers,type Receipt,visible,fieldKey,options} from './model'
 import './forms.css'
+import {prose} from './Prose'
 export function upload(file:File|undefined,cb:(s:string)=>void,img=false){
  cb('')
  if(!file)return
@@ -21,6 +22,7 @@ export function Fields({docs,record}:{docs:Doc[],record?:Receipt}){
  {visible(d,a).map(f=>{
  const k=fieldKey(d,f),values=a[k]||[],choice=f.type.includes('선택')||f.type==='동의'
  const title=<span style={{fontWeight:f.bold?750:undefined,textDecoration:f.underline?'underline':undefined}}>{f.label}</span>
+ if(f.rich&&['제목','안내문'].includes(f.type))return <div key={k} className="paperBody">{prose(f.rich)}</div>
  if(f.type==='제목')return <h3 key={k}>{title}</h3>
  if(f.type==='안내문')return <p key={k}>{title}</p>
  if(f.type==='이미지')return <img key={k} src={f.image} alt={f.label}/>

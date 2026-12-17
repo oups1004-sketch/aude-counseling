@@ -8,7 +8,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{id:stri
  const p=await (app?application:packet)(id,member,office==='1')
  if(!p)notFound()
  const r=p.receipt
- return <main className="auForms auPage"><a className="auNoPrint" href={office==='1'?'/admin/members?member='+member:'/account#papers'}>← 상담실</a>
+ return <main className="auForms auPage"><a className="auNoPrint" href={office==='1'?'/admin/members?member='+member+'&tab=papers':'/account#papers'}>← 상담실</a>
  <h1>{r?'제출한 서류':'서류 작성'}</h1>
  {r?<><Fields docs={p.docs} record={r}/><article><strong>{p.titles} · {r.name} 님 · {r.ink?'전자서명 완료':'제출 완료'}</strong>
  <p>{new Date(r.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} KST</p>

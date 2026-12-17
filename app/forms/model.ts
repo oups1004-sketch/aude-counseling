@@ -1,5 +1,5 @@
 export const kinds=['안내문','제목','단답형','장문형','단일 선택','복수 선택','날짜','파일','동의','이미지']
-export type Field={id:string,label:string,type:string,choices?:string,required?:boolean,max?:number,when?:string,equals?:string,bold?:boolean,underline?:boolean,video?:boolean,image?:string}
+export type Field={rich?:import('./Prose').Part[];id:string,label:string,type:string,choices?:string,required?:boolean,max?:number,when?:string,equals?:string,bold?:boolean,underline?:boolean,video?:boolean,image?:string}
 export type Doc={key:string,rev:number,title:string,fields:Field[],sign:boolean,hidden?:boolean,group?:string}
 export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}

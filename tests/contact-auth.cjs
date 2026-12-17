@@ -36,7 +36,7 @@ async function send(url,options){
   last=m.kakaoOptions.variables["#{인증번호}"];
   return Response.json({groupInfo:{groupId:"id"},failedMessageList:reject?[{}]:[]});
 }
-for(const name of ["contact","phone","actions"]){
+for(const name of ["contact","regions","phone","actions"]){
   const out=ts.transpileModule(fs.readFileSync("app/account/"+name+".ts","utf8"),
     {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
   const exports=mock["./"+name]={};
@@ -56,10 +56,14 @@ async function form(channel,action){
   assert.equal(await requestCode("email","a@b.com\nCc:bad"),"");
   reject=true; assert.equal(await requestCode("kakao",phone),"");reject=false;
   const f=await form("email","signup");
+  f.set("password","1234567");f.set("confirm","1234567");await assert.rejects(submitAccount(f),/error=input/);
+  f.set("password","12345678");f.set("confirm","12345678");
+  f.set("province","충북");f.set("city","청주시");f.set("regionConsent","on");
   f.delete("phone");await assert.rejects(submitAccount(f),/error=input/);
   f.set("phone",phone);f.set("action","reset");await assert.rejects(submitAccount(f),/error=code/);
   f.set("action","signup");f.set("email","other@example.com");await assert.rejects(submitAccount(f),/error=code/);
   f.set("email",email);await assert.rejects(submitAccount(f),/^Error: \/account$/);
+  assert.equal(created[0].region,"충북 청주시");
   assert.equal(created[0].email,email.toLowerCase());assert.equal(created[0].phone,phone);assert.equal(created[0].phone_verified_at,null);
   await assert.rejects(submitAccount(f),/error=code/);
   await assert.rejects(submitAccount(await form("kakao","signup")),/^Error: \/account$/);

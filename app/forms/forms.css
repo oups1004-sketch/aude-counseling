@@ -23,3 +23,8 @@
 .auForms footer.auRow{position:sticky;bottom:0;background:#f6f6f1;padding:14px;justify-content:flex-end;border-radius:15px;margin-top:18px}
 @media print{.auNoPrint,body:has(.auPage) header,body:has(.auPage) nav,body:has(.auPage) footer{display:none!important}.auForms.auPage{padding:0}.auForms article{border:none;padding:0}.auForms .auField,.auForms img{break-inside:avoid}}
 .auForms .auField input.auGuard{position:absolute;width:1px;height:1px;opacity:0;padding:0}
+.paperBody{line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere}
+.paperBody table{width:100%;border-collapse:collapse}
+.paperBody td{border:1px solid #d9e0ea;padding:8px}
+.paperBody ul{list-style:disc;padding-left:28px}.paperBody ol{list-style:decimal;padding-left:28px}
+.paperBody a{color:#2465df;text-decoration:underline}

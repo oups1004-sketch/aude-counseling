@@ -1,3 +1,4 @@
+import Region from "./Region";
 import {Privacy} from "../Privacy";
 import Desk from "./Desk";
 import PhoneField from "./PhoneField";
@@ -7,6 +8,7 @@ import { currentMember, submitAccount } from "./actions";
 import "./account.css";
 
 const errors: Record<string,string> = {
+  limited:"로그인 시도가 많습니다. 10분 후 다시 시도해 주세요.",
   missing:"이 연락처로 가입한 계정이 없습니다.",
   code:"인증번호를 확인할 수 없습니다. 새 인증번호를 받아 주세요.",
   birth:"생년월일을 확인해 주세요. 만 14세부터 가입할 수 있습니다.",
@@ -47,10 +49,11 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
             {["여성","남성","기타"].map(g=><label key={g}><input type="radio" name="gender" value={g} required/><span>{g}</span></label>)}
           </div></fieldset>
         </>}
+        {signup&&<Region/>}
         <PhoneField login={!reset&&!signup} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} preview={preview}/>
-        <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="12자 이상"/></label>
+        <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="8자 이상"/></label>
         {(signup||reset) && <>
-          <label>비밀번호 확인<input name="confirm" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label>
+          <label>비밀번호 확인<input name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password"/></label>
           {signup && <details className="accountPolicy"><summary>회원가입 개인정보 처리 안내</summary><Privacy scope="account"/></details>}
           {signup && <label className="ageCheck"><input name="privacy" type="checkbox" required/> 개인정보 수집·이용에 동의합니다. (필수)</label>}
           {signup && <label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}
@@ -66,4 +69,5 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
     {preview && <a href="/admin/members">관리자 · 회원 명단 ↗</a>}
   </main>;
 }
+
 

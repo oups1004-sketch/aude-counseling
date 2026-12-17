@@ -11,8 +11,8 @@ import "./account.css";
 
 type Entry={purge_at?:string;seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
 const date=(s:string)=>new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"});
-export default async function Desk({intent,member,office=false,error,saved}:{
-  intent?:string;member:{id:string;name:string;phone:string;email?:string|null;birth_date?:string};office?:boolean;error?:string;saved?:string
+export default async function Desk({section,intent,member,office=false,error,saved}:{
+  section?:string;intent?:string;member:{id:string;name:string;phone:string;email?:string|null;birth_date?:string};office?:boolean;error?:string;saved?:string
 }) {
   const id=member.id;
   const forms=office?[]:(await catalog()).filter(d=>linked.includes(d.key));
@@ -28,8 +28,8 @@ export default async function Desk({intent,member,office=false,error,saved}:{
   const pending = rows.filter(row=>row.sender==="client" && !row.seen).map(row=>row.id);
   const action=()=>save.bind(null,id,office,randomUUID());
   return <div className="memberDesk">
-    <div className="deskIdentity"><strong>{member.name} 님</strong><span>{maskedContact(member)}</span></div>
-    {requests.length>0 && <nav aria-label="상담실 바로가기">
+    {!section&&<div className="deskIdentity"><strong>{member.name} 님</strong><span>{maskedContact(member)}</span></div>}
+    {!section&&requests.length>0 && <nav aria-label="상담실 바로가기">
       <a href="#conversation">1:1 대화</a><a href="#requests">신청 내역</a>
       <a href="#documents">서류함</a>{office && <a href="#booking">예약 등록</a>}
     </nav>}
@@ -38,10 +38,10 @@ export default async function Desk({intent,member,office=false,error,saved}:{
     </form>}
     {error && <p role="alert">{error==="changed"?"양식이 변경되었습니다. 새 양식을 확인하고 다시 제출해 주세요.":error==="booking"?"예정된 날짜와 Google Meet 주소를 확인해 주세요.":error==="file"?"700KB 이하의 PDF, JPG, PNG를 선택해 주세요.":"저장하지 못했어요. 입력 내용을 확인해 주세요."}</p>}
     {saved && <p role="status">{saved==="request"?"신청이 접수되었습니다. 아래 대화창에서 일정을 조율하세요.":"저장했습니다."}</p>}
-    {bookings.map(b=><section className="deskBooking" key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
+    {section!=="papers"&&bookings.map(b=><section className="deskBooking" key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
       <a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a></section>)}
-    <Panel id={id} office={office}/>
+    {!section&&<Panel id={id} office={office}/>}
     {!office && <details open={!!intent||!requests.length}><summary>상담 · 심리검사 신청</summary>
       <form action={action()}>
         <input type="hidden" name="kind" value="request"/>
@@ -49,13 +49,13 @@ export default async function Desk({intent,member,office=false,error,saved}:{
         <ServicePicker intent={intent} forms={forms}/>
         <button>신청하기</button>
       </form></details>}
-    <section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역이 없습니다.</p>}
+    {section!=="papers"&&<section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역이 없습니다.</p>}
       {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}{office && r.purge_at && Date.parse(r.purge_at)-Date.now()<=30*86400000 && " · 파기 임박"}</summary>
       {office && r.purge_at && <p>미확정 시 파기 예정 · {date(r.purge_at)}</p>}
-      <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p>{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>
+      <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p>{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
     {(requests.length>0 || rows.some(r=>r.kind==="file"||r.kind==="booking")) && <>
-      <div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>
-      {office && requests.length>0 && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
+      {!section&&<div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>}
+      {section!=="papers" && office && requests.length>0 && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
         <input type="hidden" name="kind" value="booking"/>
         <label>예약할 신청서<select name="requestId" required defaultValue={requests.length===1?requests[0].id:""}><option value="" disabled>신청서 선택</option>{requests.map(r=><option key={r.id} value={r.id}>{r.body} · {date(r.sent_at)}</option>)}</select></label>
         <select name="service" aria-label="예약 종류"><option>개인상담</option><option>심리검사</option><option>해석상담</option></select>
@@ -63,7 +63,7 @@ export default async function Desk({intent,member,office=false,error,saved}:{
         <label>비용 (원)<input type="number" min="0" name="amount"/></label>
         <label>Google Meet 링크<input type="url" required name="link" placeholder="https://meet.google.com/abc-defg-hij"/></label>
         <button>예약 등록</button></form></details>}
-      <section id="documents"><h2>서류함</h2>
+      {section!=="info"&&<section id="documents"><h2>서류함</h2>
         {rows.filter(r=>r.kind==="file" && r.details.category!=="학생 인증 완료").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
         {office && rows.filter(r=>r.kind==="file" && r.details.category==="재학증명서").map(r=><form key={r.id} action={action()}>
           <input type="hidden" name="kind" value="verifyStudent"/><input type="hidden" name="fileId" value={r.id}/>
@@ -77,7 +77,7 @@ export default async function Desk({intent,member,office=false,error,saved}:{
           <label>PDF, JPG, PNG (700KB 이하)<input type="file" required name="file" accept=".pdf,.jpg,.jpeg,.png"/></label>
           <button>파일 보내기</button>
         </form>
-      </section>
+      </section>}
     </>}
   </div>;
 }

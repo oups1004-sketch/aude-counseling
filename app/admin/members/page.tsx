@@ -1,13 +1,14 @@
 import {maskedContact} from "../../account/contact";
 import { ArrowUpRight, ChevronRight, Contact, Search, SearchX, RotateCw, UserRoundPlus } from "lucide-react";
 import styles from "./directory.module.css";
-import Desk from "../../account/Desk";
+import Profile,{ageLabel} from "./Profile";
+import Row from "./Row";
 import { redirect } from "next/navigation";
 import { admin } from "../../lib/tat";
 import { supabaseAdminRequest } from "../../lib/supabase";
 
-type Member = {gender?:string;case_no:string; id:string; name:string; phone:string;phone_verified_at?:string|null;email?:string|null; created_at:string; preview:boolean};
-export default async function Members({searchParams}:{searchParams:Promise<{q?:string;member?:string;error?:string;saved?:string}>}) {
+export type Member = {linked_case?:string;stage?:string;birth_date?:string;region?:string;gender?:string;case_no:string; id:string; name:string; phone:string;phone_verified_at?:string|null;email?:string|null; created_at:string; preview:boolean};
+export default async function Members({searchParams}:{searchParams:Promise<{tab?:string;q?:string;member?:string;error?:string;saved?:string}>}) {
   const query=await searchParams;
   const term = typeof query.q === "string" ? query.q.trim().toUpperCase() : "";
   if (!(await admin())) redirect("/admin");
@@ -15,25 +16,26 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
   let members:Member[] | null = null;
   try {
     const filter=query.member && /^[a-f0-9-]{36}$/.test(query.member)?"&id=eq."+query.member:term?"&case_no=eq."+encodeURIComponent(term):"";
-    const response = await supabaseAdminRequest("/rest/v1/aude_members?select=id,name,phone,email,phone_verified_at,created_at,preview,case_no,gender&order=created_at.desc&limit=100"+filter);
+    const response = await supabaseAdminRequest("/rest/v1/aude_members?select=id,name,phone,email,phone_verified_at,created_at,preview,case_no,gender,birth_date,region,linked_case&order=created_at.desc&limit=100"+filter);
     const alerts = await supabaseAdminRequest("/rest/v1/member_preview_items?select=client_id&sender=eq.client&seen=is.false&order=sent_at.desc");
     for (const row of await alerts.json()) {
       unread.set(row.client_id, (unread.get(row.client_id) ?? 0) + 1);
     }
     const list:Member[] = await response.json();
+    if(list.length){
+      const status=await (await supabaseAdminRequest("/rest/v1/aude_member_progress?select=id,stage&id=in.("+list.map(m=>m.id).join(",")+")")).json()
+      for(const m of list)m.stage=status.find((r:{id:string})=>r.id===m.id)?.stage
+    }
     members = list.sort((a,b)=>Number(unread.has(b.id))-Number(unread.has(a.id)));
   } catch {
     // Keep the preview link accessible before the migration is installed.
   }
   const selected = members?.find(m=>m.id===query.member);
-  if (selected) return <main className="adminDashboard memberPreview hasDesk">
-    <a href="/admin/members">← 회원 목록</a>　<a href="/admin/forms">서류 관리</a><h1 className={styles.title}>{selected.case_no} · 상담실</h1>{selected.gender && <p>성별 · {selected.gender}</p>}
-    <Desk member={selected} office error={query.error} saved={query.saved}/>
-  </main>;
+  if (selected) return <Profile m={selected} tab={query.tab} error={query.error} saved={query.saved}/>
   const EmptyIcon = !members ? RotateCw : term ? SearchX : Contact;
   return <main className={styles.directory}>
     <div className={styles.top}>
-      <h1 className={styles.title}>회원 관리</h1><a href="/admin/forms">서류 관리 →</a>
+      <h1 className={styles.title}>회원 관리</h1>
       <nav aria-label="회원 화면 바로가기">
         <a href="/account?mode=signup"><UserRoundPlus size={16}/>회원가입 미리보기</a>
         <a href="/account">내 상담실 <ArrowUpRight size={16}/></a>
@@ -52,7 +54,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
         </form>
       </div>
       <div className={styles.labels} aria-hidden="true">
-        <span>회원명</span><span>사례번호</span><span>휴대전화</span><span>가입일</span><span>상담실</span>
+        <span>회원명</span><span>사례번호</span><span>성별 · 나이</span><span>거주지역</span><span>상담 현황</span>
       </div>
       {!members?.length ? <div className={styles.empty}>
         <div><EmptyIcon size={29} strokeWidth={1.6}/></div>
@@ -60,16 +62,16 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
         {!members ? <a href={term ? "/admin/members?q="+encodeURIComponent(term) : "/admin/members"}>다시 시도</a>
           : term ? <a href="/admin/members">회원 목록 보기</a>
           : <p>첫 회원이 가입하면 여기에 표시됩니다.</p>}
-      </div> : members.map(member => <a className={styles.row} key={member.id} href={"/admin/members?member="+member.id}>
-        <strong><i aria-hidden="true">{member.name.slice(0,1)}</i>{member.name}</strong>
+      </div> : members.map(member => <Row style={styles.row} key={member.id} href={"/admin/members?member="+member.id}>
+        <a href={"/admin/members?member="+member.id}><strong><i aria-hidden="true">{member.name.slice(0,1)}</i>{member.name}</strong></a>
         <span>{member.case_no}</span>
-        <span>{maskedContact(member)}{member.email && !member.phone_verified_at && " · 번호 미인증"}</span>
-        <time dateTime={member.created_at}>{new Date(member.created_at).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"})}</time>
-        <span>{unread.has(member.id) ? <b>새 소식 {unread.get(member.id)}</b> : "상담실"} <ChevronRight size={16}/></span>
-      </a>)}
+        <span>{member.gender} · {ageLabel(member.birth_date)}</span><span>{member.region||"—"}</span>
+        <span><a href={"/admin/members?member="+member.id}>{unread.has(member.id) ? <b>새 소식 {unread.get(member.id)}</b> : member.stage} <ChevronRight size={16}/></a></span>
+      </Row>)}
     </section>
     {members && members.length > 0 && <p className={styles.note}>{!term && members.length === 100 && "최근 가입 100명 · "}새 소식이 있는 회원부터 표시합니다.</p>}
   </main>;
 }
+
 
 

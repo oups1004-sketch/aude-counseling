@@ -115,3 +115,6 @@ main h1.title {
   .directory button,.directory nav a,.directory form a {padding-inline: 10px}
   .empty {padding-block: 58px}
 }
+
+.row{cursor:pointer}
+.row span:last-child a{display:flex;align-items:center;gap:6px}

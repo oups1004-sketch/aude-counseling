@@ -22,6 +22,7 @@ type Client = {
   status: string;
   startedAt: string;
   nextSessionAt: string | null;
+  complaint?:string;
   memo: string | null;
   assessments: AssessmentRecord[];
   sessions: SessionRecord[];
@@ -132,6 +133,7 @@ function ClientModal({ client, busy, setBusy, onClose, onSaved, onAssessmentsCha
   const [contact, setContact] = useState(client.contact || "");
   const [status, setStatus] = useState(client.status);
   const [nextSessionAt, setNextSessionAt] = useState(toLocalInput(client.nextSessionAt));
+  const [complaint,setComplaint]=useState(client.complaint||"");
   const [memo, setMemo] = useState(client.memo || "");
   const [roomDirty, setRoomDirty] = useState(false);
   const [assessmentDirty, setAssessmentDirty] = useState(false);
@@ -147,18 +149,19 @@ function ClientModal({ client, busy, setBusy, onClose, onSaved, onAssessmentsCha
     return true;
   }
 
-  async function save() { if (assessmentDirty || studentDirty) { alert("작성 중인 검사·인증 내용을 먼저 저장하거나 취소해 주세요."); return; } if (await patch({ name, contact, status, nextSessionAt, memo })) onSaved(); }
+  async function save() { if (assessmentDirty || studentDirty) { alert("작성 중인 검사·인증 내용을 먼저 저장하거나 취소해 주세요."); return; } if (await patch({ name, contact, status, nextSessionAt, memo, complaint })) onSaved(); }
 
   async function addSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (assessmentDirty || studentDirty) { alert("작성 중인 검사·인증 내용을 먼저 저장하거나 취소해 주세요."); return; }
     const data = Object.fromEntries(new FormData(event.currentTarget));
-    if (await patch({ session: data })) onSaved();
+    if (await patch({ session: data, complaint })) onSaved();
   }
 
   return <div className="adminModalBackdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}><section className="adminModal clientModal"><button className="adminModalClose" onClick={close}>×</button><p className="sectionNumber">{client.clientCode}</p><h2>{client.name}</h2><div style={{display:"flex",gap:16,margin:"16px 0"}}><Link href={`/admin/calendar?client=${client.id}`}>상담 일정 ↗</Link><Link href={`/admin/finance?client=${client.id}`}>수납 내역 ↗</Link></div><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}>{statuses.map((v) => <option key={v} value={v}>{v === "진행" ? "상담 중" : v}</option>)}</select></label><label>다음 상담 · 일정에서 관리<input readOnly type="datetime-local" value={nextSessionAt} onChange={(e) => setNextSessionAt(e.target.value)} /></label><label className="wide">내담자 메모<textarea rows={4} value={memo} onChange={(e) => setMemo(e.target.value)} /></label></div>
     <Room clientId={client.id} onDirty={setRoomDirty} />
     {client.sourceReason && <div className="sourceReason"><small>최초 신청 내용</small><p>{client.sourceReason}</p></div>}
+    <label style={{display:"grid",gap:8,margin:"20px 0"}}>주요 호소문제 · 상담자 전용<textarea rows={3} maxLength={4000} value={complaint} onChange={e=>setComplaint(e.target.value)} placeholder="상담에서 확인한 주요 어려움을 정리해 주세요."/></label>
     <div className="sessionSection"><div className="sessionHeading"><h3>회기 기록 <span>{client.sessionCount}</span></h3><button onClick={() => setSessionOpen((v) => !v)}>+ 회기 기록</button></div>{sessionOpen && <form className="sessionForm" onSubmit={addSession}><label>회기<input name="sessionNo" type="number" min="1" defaultValue={client.sessionCount + 1} /></label><label>상담일<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} /></label><label className="wide">회기 요약<textarea name="summary" rows={5} required placeholder="주요 호소, 상담 내용, 관찰 등을 기록" /></label><label className="wide">다음 회기 계획<textarea name="nextPlan" rows={3} /></label><button className="workspacePrimary wide" disabled={busy}>{busy ? "저장 중…" : "회기 저장"}</button></form>}
       <div className="sessionList">{[...client.sessions].reverse().map((session) => <article key={session.id}><div><b>{session.sessionNo}회기</b><span>{session.date}</span></div><p>{session.summary || "요약 없음"}</p>{session.nextPlan && <small>다음 계획 · {session.nextPlan}</small>}</article>)}{client.sessions.length === 0 && <p className="sessionEmpty">아직 회기 기록이 없습니다.</p>}</div></div>
     <AssessmentRecords onRecordsChange={onAssessmentsChange} clientName={client.name} clientId={client.id} initial={client.assessments || []} onDirty={setAssessmentDirty} />
@@ -168,6 +171,7 @@ function ClientModal({ client, busy, setBusy, onClose, onSaved, onAssessmentsCha
 
 function toLocalInput(value: string | null) { return value ? value.slice(0, 16) : ""; }
 function formatDateTime(value: string | null) { if (!value) return "미정"; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" }); }
+
 
 
 

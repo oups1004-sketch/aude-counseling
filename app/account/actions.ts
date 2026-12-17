@@ -1,5 +1,6 @@
 "use server";
 
+import {regionValue} from "./regions";
 import {contactValue,type Channel} from "./contact";
 import {smsReady,sendCode,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
@@ -57,7 +58,7 @@ export async function submitAccount(form: FormData) {
   const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
   const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(intent?intent+"&":"")+"error=";
   if (signup && !validBirth(birth)) redirect(back+"birth");
-  if (!contact || (signup && !phone) || (!signup && !reset && action!=="login") || password.length < 12 || password.length > 128 ||
+  if (!contact || (signup && !phone) || (!signup && !reset && action!=="login") || password.length < 8 || password.length > 128 ||
       (reset && (!smsReady || password!==form.get("confirm"))) ||
       (signup && (!["남성","여성","기타"].includes(gender) || !name || name.length > 40 || !form.has("age") || !form.has("privacy") || password !== form.get("confirm"))))
     redirect(back + "input");
@@ -79,17 +80,21 @@ export async function submitAccount(form: FormData) {
   try {
     if (signup) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
-        name, phone, email:column==="email"?contact:null,
+        name, phone, region:regionValue(form), email:column==="email"?contact:null,
         phone_verified_at:!preview && column==="phone"?new Date().toISOString():null,
         preview, gender, privacy_version:"aude-contact-v2", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
     } else {
 
+      const allow=await supabaseAdminRequest("/rest/v1/rpc/aude_signin_attempt",{method:"POST",body:JSON.stringify({tag:digest("login:"+contact)})})
+      if(!await allow.json())failure="limited"
+      else {
       const [member] = await (await supabaseAdminRequest(target + "&select=password_digest")).json();
       if (await passwordMatches(password,member?.password_digest))
         await supabaseAdminRequest(target,{method:"PATCH",body:JSON.stringify(session)});
       else failure = "login";
+      }
     }
   } catch (error) {
     failure = error instanceof Error && error.message.includes("23505") ? "duplicate" : "storage";
@@ -98,4 +103,5 @@ export async function submitAccount(form: FormData) {
   jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
   redirect(intent?"/account?"+intent:"/account");
 }
+
 

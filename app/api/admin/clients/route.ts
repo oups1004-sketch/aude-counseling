@@ -52,6 +52,7 @@ function clientItem(row: DbRow) {
     status: text(data.clientStatus || row.status, 30) || "진행",
     startedAt: text(data.startedAt, 20) || row.created_at.slice(0, 10),
     nextSessionAt: text(data.nextSessionAt, 40) || null,
+    complaint:text(data.primaryComplaint,4000),
     memo: text(data.clientMemo, 5000) || null,
     studentVerification: studentVerification(data.studentVerification),
     assessments: Array.isArray(data.assessments) ? data.assessments : [],
@@ -143,6 +144,7 @@ export async function PATCH(request: Request) {
       clientStatus: status,
       startedAt: input.startedAt === undefined ? text(data.startedAt, 20) : text(input.startedAt, 20),
       nextSessionAt: input.nextSessionAt === undefined ? text(data.nextSessionAt, 40) : text(input.nextSessionAt, 40),
+      primaryComplaint: input.complaint===undefined?text(data.primaryComplaint,4000):text(input.complaint,4000),
       clientMemo: input.memo === undefined ? text(data.clientMemo, 5000) : text(input.memo, 5000),
       sessions,
     };
@@ -160,5 +162,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "내담자 정보를 저장하지 못했습니다." }, { status: 500 });
   }
 }
+
 
 

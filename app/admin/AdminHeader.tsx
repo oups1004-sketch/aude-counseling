@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  BookOpen, House,
+  BookOpen, House, Files,
   Contact,
   Inbox,
   Users,
@@ -23,7 +23,7 @@ const sections = [
     label: "일정관리",
     icon: CalendarDays,
   },
-  { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
+
   { key: "members", href: "/admin/members", label: "회원", icon: Contact },
   { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
@@ -32,7 +32,9 @@ const sections = [
     label: "심리검사",
     icon: ChartNoAxesColumn,
   },
+  { key:"forms",href:"/admin/forms",label:"서류 관리",icon:Files },
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
+  { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
 ] as const;
 
 function canLeave() {
@@ -103,3 +105,4 @@ export default function AdminHeader() {
     </header>
   );
 }
+

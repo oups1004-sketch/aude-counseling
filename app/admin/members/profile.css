@@ -1,0 +1,42 @@
+.auOffice,.officeFrame .auForms.auPage{margin:auto;width:91%;max-width:1220px;padding:46px 0 80px;font:inherit;font-size:14px;color:var(--admin-ink);letter-spacing:-.02em}
+.auOffice a{color:var(--admin-muted);text-decoration:none}
+.auOffice header,.auOffice h2,.auOffice .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.auOffice header{margin:20px 0 32px}
+.auOffice h1,.officeFrame .auForms.auPage h1{font:700 30px/1.4 inherit;font-size:30px;font-weight:700;letter-spacing:-.045em;margin:0 0 5px}
+.auOffice small,.auOffice dt{color:var(--admin-muted);font-size:13px}
+.auOffice em{display:inline-block;vertical-align:middle;font:600 12px/24px system-ui;letter-spacing:0;padding:0 10px;background:var(--admin-soft);color:var(--admin-brand);border-radius:20px}
+.profileGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,29%);gap:6%;align-items:start}
+.auOffice nav{display:flex;gap:26px;border-bottom:1px solid var(--admin-line);overflow:auto}
+.auOffice nav a{padding:13px 0;white-space:nowrap;font-weight:600;border-bottom:2px solid transparent}
+.auOffice nav a[aria-current]{border-color:var(--admin-brand);color:var(--admin-brand)}
+.auOffice aside{border:1px solid var(--admin-line);border-radius:18px;padding:24px}
+.auOffice h2,.officeFrame .auOffice .memberDesk h2{font-size:17px;font-weight:650;margin:0 0 20px;letter-spacing:-.03em}
+.auOffice section+section,.auOffice hr{border:0;border-top:1px solid var(--admin-line)}
+.auOffice section{padding:27px 0}
+.auOffice p{white-space:pre-wrap;line-height:1.75;overflow-wrap:anywhere;margin:6px 0 22px}
+.auOffice dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px;margin:0}
+.auOffice aside dl{grid-template-columns:1fr}
+.auOffice dl div{display:grid;grid-template-columns:76px 1fr;gap:6px}
+.auOffice dd{margin:0;overflow-wrap:anywhere}
+.auOffice .event{display:grid;grid-template-columns:160px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--admin-line)}
+.auOffice summary{cursor:pointer;font-weight:600;padding:12px 0}
+.auOffice h2 a,.auOffice aside a{color:var(--admin-brand);font-size:13px;font-weight:550}
+.auOffice form{display:grid;gap:14px;margin-block:14px}
+.auOffice .memberPreview{width:100%;max-width:none;margin:0;padding:0;box-shadow:none;background:none;border:0}
+.auOffice .memberDesk section,.auOffice .memberDesk details{border:0;border-top:1px solid var(--admin-line);border-radius:0;background:none;padding:16px 0}
+.auOffice button,.auOffice select,.auOffice textarea,.auOffice a.blue,.officeFrame .auForms button{font:inherit;font-size:14px;border:1px solid var(--admin-line);border-radius:10px;padding:10px 15px;background:white;color:var(--admin-ink);cursor:pointer}
+.auOffice a.blue,.auOffice .blue,.officeFrame .auForms button.primary,.auOffice .memberDesk button{background:var(--admin-brand);color:white;border-color:transparent;font-weight:600}
+.auOffice button:disabled{opacity:.45}
+.auOffice textarea{width:100%;cursor:text;resize:vertical;box-sizing:border-box}
+.auOffice .memberDesk{font:inherit;color:inherit}
+.auOffice .memberDesk button{width:fit-content}
+.auOffice hr{margin:22px 0}
+.auOffice .dispatch{padding:20px;border-radius:16px;background:#f6f9fd}
+.dispatch label{display:flex;gap:8px;align-items:center}
+.dispatch input{accent-color:var(--admin-brand)}
+.auOffice .mock{padding:18px;border-radius:12px;background:#e9eef5}
+.auOffice .mock.kakao{background:#c4d6e5}
+.auOffice .mock div{max-width:360px;background:white;border-radius:12px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.auOffice .mock b{display:block;background:#f3f5f8;padding:9px;text-align:center;margin-top:12px;border-radius:7px}
+.auOffice .kakao strong{border-top:5px solid #fee500;display:block;padding-top:10px}
+@media(max-width:900px){.profileGrid{grid-template-columns:100%;gap:24px}.auOffice dl{grid-template-columns:1fr}.auOffice nav{gap:16px}.auOffice .event{grid-template-columns:1fr}.auOffice{padding-top:24px}}

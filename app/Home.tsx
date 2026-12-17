@@ -690,8 +690,9 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <p style={{ margin: 0 }}>사업장 소재지: 충청북도 청주시 흥덕구 오송읍 오송생명5로 202</p>
           <p style={{ margin: 0 }}><a href="tel:01028491732" style={{ color: "inherit" }}>전화 010-2849-1732</a> | <a href={`mailto:${contactEmail}`} style={{ color: "inherit" }}>이메일 {contactEmail}</a></p>
         </div>
-        <div style={{ gridColumn: "1 / -1" }}><p>© {new Date().getFullYear()} AUDE COUNSELING</p><p>본 사이트의 내용은 의료적 진단이나 치료를 대체하지 않습니다.</p></div>
+        <div style={{ gridColumn: "1 / -1" }}><p>© {new Date().getFullYear()} AUDE COUNSELING</p></div>
       </footer>
     </main>
   );
 }
+

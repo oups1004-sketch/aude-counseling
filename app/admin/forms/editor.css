@@ -1,0 +1,25 @@
+.officeFrame .auForms.auPage{width:91%;max-width:1220px;margin:auto;padding:46px 0 80px;color:var(--admin-ink);font:inherit;font-size:14px;letter-spacing:-.02em}
+.officeFrame .auForms.auPage h1{font:inherit;font-weight:700;font-size:30px;letter-spacing:-.045em;margin:0 0 22px}
+.officeFrame .auForms article{background:white;border:1px solid var(--admin-line);border-radius:18px;padding:22px 26px}
+.officeFrame .auForms h2{font-size:17px;margin:0 0 15px}
+.officeFrame .auForms button,.officeFrame .auForms select{background:#f5f7fb;color:#43526a;border:0;font:inherit;min-height:36px;padding:8px 13px;cursor:pointer}
+.officeFrame .auForms button:hover{background:var(--admin-soft);color:var(--admin-brand)}
+.officeFrame .auForms button.primary{background:var(--admin-brand);color:white}
+.officeFrame .auForms small{color:var(--admin-muted)}
+.officeFrame .auForms .auLine{border-color:var(--admin-line);padding:13px 0}
+.officeFrame .auForms footer.auRow{background:#fffffff5;border-top:1px solid var(--admin-line);border-radius:0;z-index:2}
+.officeFrame .auForms .paperOptions{margin:15px 0}
+.paperShell{border:1px solid var(--admin-line);border-radius:16px;background:white}
+.paperTools{position:sticky;top:0;display:flex;align-items:center;gap:3px;flex-wrap:wrap;background:#f8fafe;padding:10px;border-radius:16px 16px 0 0;border-bottom:1px solid var(--admin-line);z-index:2}
+.officeFrame .auForms .paperTools button{background:none;min-width:34px;padding:5px 9px}
+.officeFrame .auForms .paperTools select{margin-left:auto;color:var(--admin-brand)}
+.paperSheet{max-width:840px;margin:auto;padding:clamp(18px,5vw,66px);min-height:52vh}
+.officeFrame .auForms .paperSheet input.paperTitle{border:0;border-radius:0;border-bottom:1px solid var(--admin-line);font-size:25px;font-weight:700;letter-spacing:-.04em;padding:0 0 20px;color:inherit;margin-bottom:20px}
+.paperSheet .paperBody{outline:0;font-size:16px;min-height:50px}
+.paperSheet .paperBody:empty:before{content:'여기에 내용을 입력하거나 붙여넣으세요.';color:#8591a5;pointer-events:none}
+.paperPart{margin-bottom:14px}
+.paperPart summary{padding:14px 12px;cursor:pointer;background:#f6f9fe;border-radius:9px}
+.paperPart .paperBody+details summary{background:none;font-size:12px;padding:5px 0;color:#77859b}
+.officeFrame .paperPart article{border:none;background:#f8fafe;padding:15px}
+@media(max-width:760px){.paperTools{position:static}.officeFrame .auForms article{padding:16px}.officeFrame .auForms.auPage{padding-top:24px}}
+@media print{.officeFrame .auPage>h1,.officeFrame .auPage>.auRow,.officeFrame .auPage>footer{display:none!important}.officeFrame:has(.auPage){padding:0!important}}
