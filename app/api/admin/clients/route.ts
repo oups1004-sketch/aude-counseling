@@ -98,7 +98,9 @@ export async function GET(request: Request) {
           if(!payment.voided)ledger.push({date:payment.date,text:(payment.direction==="refund"?"환불":"수납")+" · "+payment.amount.toLocaleString("ko-KR")+"원"})
         }
       }
-      return {...item,ledger, nextSessionAt: calendarClients.has(row.id) ? upcoming.find(r => r.data.clientId === row.id)?.data.startAt || null : item.nextSessionAt};
+      const {id,name,contact,clientCode,status,service,sessionCount,studentVerification}=item
+      const summary={id,name,contact,clientCode,status,service,sessionCount,studentVerification:studentVerification?{kind:studentVerification.kind}:null}
+      return {...(detail?item:summary),ledger, nextSessionAt: calendarClients.has(row.id) ? upcoming.find(r => r.data.clientId === row.id)?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {

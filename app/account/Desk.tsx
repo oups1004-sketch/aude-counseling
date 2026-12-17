@@ -37,7 +37,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
       <button>신청·서류 {pending.length}건 확인 완료</button>
     </form>}
     {error && <p role="alert">{error==="changed"?"양식이 변경되었습니다. 새 양식을 확인하고 다시 제출해 주세요.":error==="booking"?"예정된 날짜와 Google Meet 주소를 확인해 주세요.":error==="file"?"700KB 이하의 PDF, JPG, PNG를 선택해 주세요.":"저장하지 못했어요. 입력 내용을 확인해 주세요."}</p>}
-    {saved && <p role="status">{saved==="request"?"신청이 접수되었습니다. 아래 대화창에서 일정을 조율하세요.":"저장했습니다."}</p>}
+    {saved && <p role="status">{saved==="request"?"신청 완료 · 1:1 대화에서 일정을 조율해 주세요.":"저장했습니다."}</p>}
     {section!=="papers"&&bookings.map(b=><section className="deskBooking" key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
       <a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a></section>)}
@@ -49,7 +49,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
         <ServicePicker intent={intent} forms={forms}/>
         <button>신청하기</button>
       </form></details>}
-    {section!=="papers"&&<section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역이 없습니다.</p>}
+    {section!=="papers"&&<section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역 없음</p>}
       {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}{office && r.purge_at && Date.parse(r.purge_at)-Date.now()<=30*86400000 && " · 파기 임박"}</summary>
       {office && r.purge_at && <p>미확정 시 파기 예정 · {date(r.purge_at)}</p>}
       <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p>{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}

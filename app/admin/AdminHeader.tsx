@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import {forgetPeople} from "./PeopleSearch";
+import { useEffect, useState } from "react";
 import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
@@ -45,6 +46,10 @@ function canLeave() {
 
 export default function AdminHeader() {
   const pathname = usePathname();
+  const [pending,setPending]=useState("")
+  useEffect(()=>{setPending("")},[pathname])
+  useEffect(()=>{if(pending){const id=setTimeout(()=>setPending(""),4000);return ()=>clearTimeout(id)}},[pending])
+  useEffect(()=>{window.addEventListener('pagehide',forgetPeople);return ()=>{forgetPeople();window.removeEventListener('pagehide',forgetPeople)}},[])
   useEffect(watchOfficeSession, []);
 
   async function onLogout() {
@@ -52,7 +57,7 @@ export default function AdminHeader() {
     try {
       const response = await fetch("/api/admin/logout", { method: "POST" });
       if (!response.ok) throw Error();
-      clearOfficeData();
+      forgetPeople();clearOfficeData();
       notifyTabs("logout");
       window.location.replace("/admin");
     } catch {
@@ -61,7 +66,7 @@ export default function AdminHeader() {
   }
 
   function warm(href: string) {
-    if (!document.querySelector(".adminDashboard, .officeHome")) return;
+    if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage")) return;
     const resources: Record<string,string[]> = {
       "/admin": ["submissions","operations"],
       "/admin/inbox": ["submissions","counseling-status"],
@@ -86,6 +91,9 @@ export default function AdminHeader() {
           <Link
             key={key}
             onPointerEnter={() => warm(href)}
+            onTouchStart={()=>warm(href)}
+            onClick={e=>{if(!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&pathname!==href)setPending(href)}}
+            data-pending={pending===href||undefined}
             href={href}
             aria-current={pathname === href || (key==="members" && pathname==="/admin/inbox") ? "page" : undefined}
           >

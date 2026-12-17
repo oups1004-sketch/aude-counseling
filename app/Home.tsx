@@ -331,7 +331,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <div className="heroCopy">
             <p className="eyebrow">AUDE · 용기를 내다</p>
             <h1>용기는,<br />내 이야기를 꺼내는 데서<br />시작됩니다.</h1>
-            <p className="heroText">관계와 감정, 진로에 관한 고민을 온라인으로 나눕니다.</p>
+            <p className="heroText">관계, 감정, 진로를 위한 온라인 심리상담</p>
             <div className="heroActions">
               <a className="primaryButton heroChoice" href="#story">
                 <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
@@ -359,9 +359,9 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <p className="sectionNumber">01 / ABOUT AUDE</p>
           <h2 id="aboutTitle">새로운 선택, 그리고 용기.</h2>
           <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’는 뜻입니다.</em></p>
-          <p>아우데는 심리학을 바탕으로 사람과 마음, 그리고 삶을 탐구하는 공간입니다.</p>
-          <p>전문적인 심리상담과 심리검사부터 마음과 삶에 관한 다양한 콘텐츠까지, 심리학이 우리의 일상 속에서 의미 있게 쓰일 수 있는 방법을 고민합니다.</p>
-          <p>우리는 자신을 이해하는 일이 새로운 선택의 시작이 될 수 있다고 믿습니다. 그리고 그 선택에 아우데가 작은 용기를 더할 수 있기를 바랍니다.</p>
+          <p>사람과 마음, 삶을 탐구하는 심리상담 공간입니다.</p>
+
+
         </div>
       </section>
 
@@ -375,7 +375,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <article>
             <span>01</span>
             <h3>개인상담 <em>(비대면)</em></h3>
-            <p>관계에서 되풀이되는 어려움과 그때마다 드는 감정을 함께 살펴봅니다. 비슷한 순간이 다시 찾아오면 어떻게 하고 싶은지도 이야기합니다.</p>
+
             <strong>60분 · 80,000원</strong>
             <p>대학생·대학원생 재학증명서 제출 시 70,000원</p>
             <p>3회기 이상 진행 시 심리검사비 무료</p>
@@ -385,7 +385,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <article id="assessment" className="assessmentService">
             <span>02</span>
             <h3>심리검사·해석상담</h3>
-            <p>성격이나 진로 등 궁금한 주제에 맞춰 검사를 선택합니다. 해석상담에서는 검사 결과를 일상에서 겪은 경험과 연결해 봅니다.</p>
+
             <strong>단일 검사 · {singleAssessmentTests[0][1]}~</strong>
             <p className="testDuration">검사 1종당 해석상담 <b>40분</b></p>
             <p>요약 해석본 제공</p>
@@ -499,7 +499,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <button className="testModalClose" type="button" onClick={() => setCounselingModalOpen(false)} aria-label="상담 신청 안내 닫기">×</button>
             {applicationType === "choice" ? (
               <>
-                <p className="testModalEyebrow">START WITH AUDE</p>
+
                 <h2 id="counseling-modal-title">상담·심리검사 신청</h2>
                 <div className="applicationChoices">
                   <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { if(access!=="fallback") return window.location.assign("/account?mode=login&apply=counseling"); setApplicationType("counseling"); setCounselingStatus("idle"); }}>

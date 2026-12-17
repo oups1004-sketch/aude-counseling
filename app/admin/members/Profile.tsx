@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import {cookies} from 'next/headers'
 import {randomBytes} from 'node:crypto'
 import {digest} from '../../lib/tat'
@@ -61,10 +62,10 @@ export default async function Profile({m,tab,error,saved}:{m:Member,tab?:string,
  const next=rows.map(r=>r.details.start).concat(client?.data.nextSessionAt).filter((s):s is string=>!!s&&Date.parse(s)>Date.now()).sort()[0]
  const reason=rows.filter(r=>r.kind==='request').at(-1)?.details.reason
  const history=[...rows.map(r=>({when:r.sent_at,label:r.kind==='request'?'신청':r.kind==='booking'?'예약':'파일',body:r.body+(r.details.start?' · '+date(r.details.start):'')})),...sessions.map(s=>({when:s.date,label:s.sessionNo+'회기',body:s.summary})),...(await (await db('/rest/v1/aude_form_packets?client_id=eq.'+m.id+'&select=titles,created_at,signed_at,cancelled_at')).json()).flatMap((p:{titles:string;created_at:string;signed_at?:string;cancelled_at?:string})=>[{label:'서류 요청',when:p.created_at,body:p.titles},...(p.signed_at||p.cancelled_at?[{label:p.cancelled_at?'요청 취소':'서류 제출',when:p.signed_at||p.cancelled_at,body:p.titles}]:[])])].sort((a,b)=>b.when.localeCompare(a.when))
- return <main className="auOffice profile"><a href="/admin/members">‹ 회원 목록</a>
+ return <main className="auOffice profile"><Link href="/admin/members">‹ 회원 목록</Link>
  <header><div><h1>{m.name} <em>{m.stage}</em></h1><small>{[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join('　·　')}</small></div>
  {m.preview&&m.id===demoId&&<form action={openDemo}><button type="submit">테스트 회원으로 보기</button></form>}
- {client?<a className="blue" href={'/admin/clients?client='+client.id}>내담자 보기 ↗</a>:m.application&&<Admit member={m.id} request={m.application.id}/>}</header>
+ {client?<Link className="blue" href={'/admin/clients?client='+client.id}>내담자 보기 ↗</Link>:m.application&&<Admit member={m.id} request={m.application.id}/>}</header>
  <div className="profileGrid"><div><nav>{[['info','상세정보'],['history','내역'],['chat','1:1 메시지']].map(([key,title])=><a key={key} aria-current={active===key?'page':undefined} href={base+'&tab='+key}>{title}</a>)}</nav>
  {error==='link'&&<p role="alert">이미 연결된 사례이거나 정보가 변경되었습니다. 사례번호를 확인하세요.</p>}
  {active==='info'&&client&&<><section><h2>상담 현황</h2><dl>{[['진행 회기',client?sessions.length+'회기':'—'],['다음 예약',date(next)],['첫 상담',date(sessions[0]?.date)],['최근 상담',date(sessions.at(-1)?.date)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>

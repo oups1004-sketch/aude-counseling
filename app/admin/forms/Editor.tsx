@@ -1,7 +1,7 @@
 'use client'
 import Paper,{combine} from './Paper'
 import {FileText,PenLine,Globe,X} from 'lucide-react'
-import {useState,useRef} from 'react'
+import {useState,useRef,useEffect} from 'react'
 import {type Doc,type Field,linked,kinds,options,validate} from '../../forms/model'
 import {saveTemplate as publish} from './actions'
 import {type Packet} from '../../forms/server'
@@ -10,6 +10,8 @@ const uid=()=>crypto.randomUUID()
 export default function Editor({initial,packets}:{initial:Doc[],packets:Packet[]}){
  const [docs,list]=useState(initial),[d,edit]=useState<Doc>(),[view,tab]=useState('서류 양식'),[msg,tell]=useState(''),[busy,wait]=useState(false)
  const draft='aude-form-draft'
+ const [stored,hasDraft]=useState(false)
+ useEffect(()=>{try{hasDraft(!!localStorage.getItem(draft))}catch{}},[d])
  function start(doc:Doc){edit(combine(doc));tab('편집');tell('')}
  async function save(doc:Doc){
  try{wait(true);doc={...doc,fields:doc.fields.filter(f=>f.type!=="안내문"||f.label.trim())};validate(doc);const result=await publish(doc)
@@ -22,16 +24,16 @@ export default function Editor({initial,packets}:{initial:Doc[],packets:Packet[]
  const [selected,pick]=useState<Doc>(),[filter,setFilter]=useState('전체')
  const history=packets.filter(p=>filter==='전체'||!!p.signed_at===(filter==='제출 완료'))
  if(!d)return <>
- <div className="auRow shelfTools"><button onClick={()=>{const s=localStorage.getItem(draft);if(s)start(JSON.parse(s));else tell('이 브라우저에 임시저장한 양식이 없습니다.')}}>임시저장 불러오기</button>
+ <div className="auRow shelfTools">{stored&&<button onClick={()=>{const s=localStorage.getItem(draft);if(s)start(JSON.parse(s));else tell('이 브라우저에 임시저장한 양식이 없습니다.')}}>임시저장 불러오기</button>}
  <button className="primary" onClick={()=>start({key:uid(),rev:0,title:'',fields:[{id:uid(),type:'안내문',label:''}],sign:false})}>＋ 새 서류</button></div>{status}
- <div className="docGroups">{['홈페이지 연결','전자서명 서류','일반 서류'].map((g,i)=>{
+ <div className="docGroups">{['신청서','동의서·서약서','기타 서류'].map((g,i)=>{
  const group=docs.filter(x=>i===(linked.includes(x.key)?0:x.sign?1:2))
  const Icon=[Globe,PenLine,FileText][i]
  return group.length?<section className="docShelf" style={{flexGrow:Math.min(3,group.length),flexBasis:Math.min(3,group.length)*164-14}} key={g}><h2>{g} <small>{group.length}</small></h2><div>
  {group.map(x=><button key={x.key} className="docTile" onClick={()=>{pick(x);drawer.current?.showModal()}}>
  <Icon size={21} strokeWidth={1.7}/><strong>{x.title}</strong></button>)}</div></section>:null})}</div>
  <article className="docLog"><div className="auRow"><h2>요청 내역</h2>{['전체','작성 대기','제출 완료'].map(t=><button key={t} aria-pressed={filter===t} className={filter===t?'primary':''} onClick={()=>setFilter(t)}>{t}</button>)}</div>
- {!history.length&&<p>해당하는 요청이 없습니다.</p>}{history.map(p=><a className="auLine" key={p.id} href={'/admin/members?member='+p.client_id+'&tab=papers#papers'}>{p.titles}<small>{new Date(p.created_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} · {p.signed_at?'제출 완료':'작성 대기'}</small></a>)}</article>
+ {!history.length&&<p>내역 없음</p>}{history.map(p=><a className="auLine" key={p.id} href={'/admin/members?member='+p.client_id+'&tab=papers#papers'}>{p.titles}<small>{new Date(p.created_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} · {p.signed_at?'제출 완료':'작성 대기'}</small></a>)}</article>
  <dialog className="docDrawer" aria-label="서류 미리보기" ref={drawer} onClose={()=>pick(undefined)} onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close()}}>
  <div><div className="auRow"><strong>서류 미리보기</strong><button aria-label="닫기" onClick={()=>drawer.current?.close()}><X size={18}/></button></div>
  {selected&&<><div className="docBody"><Fields key={selected.key} docs={[selected]}/>{selected.sign&&<p>제출 시 전자서명 1회</p>}</div>

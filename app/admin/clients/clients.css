@@ -9,7 +9,7 @@
 .casePage .caseTools{padding:20px 24px;background:white;border:1px solid var(--admin-line);border-radius:18px 18px 0 0}
 .caseTools strong{font-size:17px}
 .caseTools input{width:min(320px,100%);border:1px solid var(--admin-line);border-radius:10px;font:inherit;padding:10px 14px;background:#fafbfe}
-.officeFrame .casePage .clientTable{border:1px solid var(--admin-line);border-radius:0 0 18px 18px;box-shadow:none;border-top:0;overflow:hidden;background:white}
+.officeFrame .casePage .clientTable{border:1px solid var(--admin-line);border-radius:18px;box-shadow:none;overflow:hidden;background:white}
 .officeFrame .casePage .clientRow{background:white;border:0;border-top:1px solid #edf1f6;width:100%;padding:20px 24px;text-align:left;color:#23344c;transition:background .16s;cursor:pointer;font:inherit}
 .officeFrame .casePage .clientRow:hover,.casePage header a:hover{background:#f3f7ff;color:var(--admin-brand)}
 .casePage .clientIdentity b{font-size:16px}

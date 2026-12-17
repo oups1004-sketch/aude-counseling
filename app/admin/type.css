@@ -8,3 +8,49 @@
 .adminShell.adminDesign.officeFrame .hubHeading p {font-size:14px;letter-spacing:-.02em}
 .officeFrame .opsDay:has(.opsDayNumber){cursor:pointer}
 .officeFrame .opsDay:has(.opsDayNumber):hover{box-shadow:inset 0 0 0 2px #bcd6ff}
+.officeFrame .peopleTools,.officeFrame .peopleSearch{display:flex;align-items:center;gap:10px;min-width:0}
+.officeFrame .peopleSearch,.officeFrame .peopleTools select{box-sizing:border-box;border:1px solid #dce3ee;border-radius:12px;background:white;padding:0 14px;height:46px;color:#60718a;font-size:14px;transition:border-color .16s,box-shadow .16s}
+.officeFrame .peopleSearch{width:min(100%,348px)}
+.officeFrame .peopleSearch:focus-within{border-color:#6496ed;box-shadow:0 0 0 3px #2870e816}
+.officeFrame .peopleSearch svg{flex:none}
+.adminShell.officeFrame .peopleSearch input,.adminShell.officeFrame .peopleSearch input:focus-visible{appearance:none;outline:0!important;border:none!important;box-shadow:none!important;background:none;padding:0;margin:0;height:100%;width:0;min-width:0;flex:1;font:inherit;color:var(--admin-ink)}
+.officeFrame .peopleSearch button{padding:0;border:none;border-radius:50%;background:#eff3f9;color:#455776;display:grid;place-items:center;width:27px;height:27px;cursor:pointer}
+.officeFrame .peopleSearch button:hover{background:#dae8fc}
+.officeFrame h1 small.peopleCount{display:inline-block;font-size:13px;letter-spacing:0;font-weight:600;background:#edf4ff;color:#205ac6;border-radius:16px;padding:4px 10px;vertical-align:middle}
+.officeFrame .peoplePhone{display:block;font-weight:400;font-size:12px;color:#75849b}
+.officeFrame main mark{background:#e8f1ff;color:#155acb;border-radius:3px}
+.officeFrame .officeNav a[data-pending]{background:#e9f2ff;color:#185bcb}
+.officeFrame .slimTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.officeFrame .slimTools .opsTabs{margin:0}
+.officeFrame .slimTools>button:last-child{padding:10px;display:grid;place-items:center}
+.officeFrame .opsFinanceStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.officeFrame .opsFinanceStats strong{font-weight:600;letter-spacing:-.04em}
+@media(max-width:850px){.officeFrame .opsFinanceStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .officeFrame .peopleTools,.officeFrame .peopleSearch{width:100%}
+ .officeFrame .peopleTools{flex-wrap:wrap}.officeFrame .peopleTools select{height:38px}
+ .officeFrame .peopleSearch input{font-size:16px}
+ .officeFrame .opsWorkspace .slimTools{display:flex;gap:6px}
+ .officeFrame .slimTools .opsMonth{flex:1 0 100%;display:flex;gap:5px}
+ .officeFrame .slimTools .opsMonth input{min-width:0;flex:1}
+ .officeFrame .slimTools>select{flex:1;min-width:100px;width:0}
+ .officeFrame .slimTools button{width:auto;padding:8px;font-size:13px}
+}
+.officeFrame .opsWorkspace .opsHeading{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.officeFrame .opsWorkspace .opsHeading>button{width:auto;white-space:nowrap}
+.officeFrame .peopleTools{flex-wrap:nowrap}
+.officeFrame .peopleTools select{flex:none;height:46px}
+.officeFrame .peopleSearch input::placeholder{color:#728198;font-size:14px}
+.officeFrame .peopleSearch input:focus{box-shadow:none}
+.officeFrame .officeNav nav:has([data-pending]) a[aria-current]{background:transparent;color:var(--admin-muted)}
+.officeFrame .officeNav nav a[data-pending]{background:var(--admin-soft);color:var(--admin-brand)}
+@media(max-width:420px){.officeFrame .peopleTools select{padding:0 6px}.officeFrame .peopleSearch{padding:0 10px;gap:6px}.officeFrame .peopleTools .peopleSearch input::placeholder{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+ .officeFrame .officeSkeleton i{animation:softPulse 1.25s ease-in-out infinite alternate}
+ @keyframes softPulse{from{opacity:.55}to{opacity:1}}
+}
+@media(max-width:850px){
+ .officeFrame .opsWorkspace .opsFinanceStats>div:first-child{grid-column:auto}
+ .officeFrame .opsWorkspace .opsFinanceStats>div{min-height:96px;padding:14px;min-width:0}
+ .officeFrame .opsWorkspace .opsFinanceStats>div strong{font-size:clamp(16px,4vw,21px);white-space:normal;overflow-wrap:anywhere}
+}
