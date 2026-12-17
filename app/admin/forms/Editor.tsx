@@ -1,6 +1,7 @@
 'use client'
 import Paper,{combine} from './Paper'
-import {useState} from 'react'
+import {FileText,PenLine,Globe,X} from 'lucide-react'
+import {useState,useRef} from 'react'
 import {type Doc,type Field,linked,kinds,options,validate} from '../../forms/model'
 import {saveTemplate as publish} from './actions'
 import {type Packet} from '../../forms/server'
@@ -17,12 +18,25 @@ export default function Editor({initial,packets}:{initial:Doc[],packets:Packet[]
  catch(e){tell(e instanceof Error&&!e.message.includes('Server Components')?e.message:'저장 실패 · 새로고침 후 버전을 확인해 주세요.')}finally{wait(false)}
  }
  const status=<p role="status">{msg}</p>
- if(!d)return <><div className="auRow">{['서류 양식','요청 현황'].map(t=><button key={t} className={view===t?'primary':''} onClick={()=>tab(t)}>{t}</button>)}<button onClick={()=>start({key:uid(),rev:0,title:'',fields:[{id:uid(),type:'안내문',label:''}],sign:false})}>＋ 새 서류</button>
- <button onClick={()=>{const s=localStorage.getItem(draft);if(s)start(JSON.parse(s));else tell('이 브라우저에 임시저장한 양식이 없습니다.')}}>임시저장 불러오기</button></div>{status}
- {view==='요청 현황'?<article><h2>최근 요청</h2>{!packets.length&&'요청한 서류가 없습니다.'}{packets.map(p=><a className="auLine" key={p.id} href={'/admin/members?member='+p.client_id+'&tab=papers#papers'}>{p.titles}<small>{p.created_at.slice(0,10)} · {p.signed_at?'제출 완료':'작성 대기'}</small></a>)}</article>:
- ['홈페이지 연결','동의서','기타 서류'].map((g,i)=><article key={g}><h2>{g}</h2>{docs.filter(x=>i===(linked.includes(x.key)?0:x.sign?1:2)).map(x=><div className="auLine" key={x.key}><strong>{x.title}</strong><div className="auRow">
- <button onClick={()=>start(x)}>편집</button><button onClick={()=>start({...x,key:uid(),rev:0,title:x.title+' 사본'})}>복제</button>
- {i>0&&<button disabled={busy} onClick={()=>{if(confirm('양식만 삭제할까요? 이미 요청한 서류는 유지됩니다.'))save({...x,hidden:true})}}>삭제</button>}</div></div>)}</article>)}</>
+ const drawer=useRef<HTMLDialogElement>(null)
+ const [selected,pick]=useState<Doc>(),[filter,setFilter]=useState('전체')
+ const history=packets.filter(p=>filter==='전체'||!!p.signed_at===(filter==='제출 완료'))
+ if(!d)return <>
+ <div className="auRow shelfTools"><button onClick={()=>{const s=localStorage.getItem(draft);if(s)start(JSON.parse(s));else tell('이 브라우저에 임시저장한 양식이 없습니다.')}}>임시저장 불러오기</button>
+ <button className="primary" onClick={()=>start({key:uid(),rev:0,title:'',fields:[{id:uid(),type:'안내문',label:''}],sign:false})}>＋ 새 서류</button></div>{status}
+ {['홈페이지 신청서','전자서명 서류','일반 서류'].map((g,i)=>{
+ const group=docs.filter(x=>i===(linked.includes(x.key)?0:x.sign?1:2))
+ const Icon=[Globe,PenLine,FileText][i]
+ return group.length?<section className="docShelf" key={g}><h2>{g} <small>{group.length}</small></h2><div>
+ {group.map(x=><button key={x.key} className="docTile" onClick={()=>{pick(x);drawer.current?.showModal()}}>
+ <Icon size={21} strokeWidth={1.7}/><strong>{x.title}</strong></button>)}</div></section>:null})}
+ <article className="docLog"><div className="auRow"><h2>요청 내역</h2>{['전체','작성 대기','제출 완료'].map(t=><button key={t} aria-pressed={filter===t} className={filter===t?'primary':''} onClick={()=>setFilter(t)}>{t}</button>)}</div>
+ {!history.length&&<p>해당하는 요청이 없습니다.</p>}{history.map(p=><a className="auLine" key={p.id} href={'/admin/members?member='+p.client_id+'&tab=papers#papers'}>{p.titles}<small>{new Date(p.created_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} · {p.signed_at?'제출 완료':'작성 대기'}</small></a>)}</article>
+ <dialog className="docDrawer" aria-label="서류 미리보기" ref={drawer} onClose={()=>pick(undefined)} onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close()}}>
+ <div><div className="auRow"><strong>서류 미리보기</strong><button aria-label="닫기" onClick={()=>drawer.current?.close()}><X size={18}/></button></div>
+ {selected&&<><div className="docBody"><Fields key={selected.key} docs={[selected]}/>{selected.sign&&<p>제출 시 전자서명 1회</p>}</div>
+ <div className="auRow">{!linked.includes(selected.key)&&<button disabled={busy} onClick={()=>{if(confirm('양식만 삭제할까요? 이미 요청한 서류는 유지됩니다.')){drawer.current?.close();save({...selected,hidden:true})}}}>삭제</button>}
+ <button onClick={()=>start({...selected,key:uid(),rev:0,title:selected.title+' 사본'})}>복제</button><button className="primary" onClick={()=>start(selected)}>편집하기</button></div></>}</div></dialog></>
  const locked=linked.includes(d.key)
  function patch(v:Partial<Doc>){edit({...d!,...v})}
  function move(from:number,to:number){const a=d!.fields.slice();if(from<0||from>=a.length||to<0||to>=a.length)return; a.splice(to,0,...a.splice(from,1));patch({fields:a})}

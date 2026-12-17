@@ -66,7 +66,6 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
       </nav>
       {(!preview||reset) && !smsReady && <section className="signupNotice">{!signup && !reset && <p>연락처 인증 준비 중입니다.</p>}<a href={"/?guest=1"+suffix+"#counseling"}>비회원 신청하기 →</a></section>}
     </>}
-    {preview && <a href="/admin/members">관리자 · 회원 명단 ↗</a>}
   </main>;
 }
 

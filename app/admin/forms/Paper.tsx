@@ -52,7 +52,7 @@ export default function Paper({doc,patch,settings}:{doc:Doc,patch:(v:Partial<Doc
  <div className="paperSheet"><input className="paperTitle" placeholder="서류 제목" aria-label="서류 제목" value={doc.title} onChange={e=>patch({title:e.target.value})}/>
  {doc.fields.map((f,i)=><div id={f.id} key={f.id} className="paperPart" onFocus={()=>select(f.id)} onClick={e=>{if(!(e.target as HTMLElement).closest('summary'))select(f.id)}}>
  {text(f)?<><Body f={f} focus={e=>active.current=e} update={v=>patch({fields:doc.fields.map(x=>x.id===f.id?{...x,...v}:x)})}/>
- <details><summary>{f.video?'화상 전용 · ':''}문단 설정</summary>{settings(f,i)}</details></>:<details open={selected===f.id} onToggle={e=>{if(e.currentTarget.open)select(f.id);else select(old=>old===f.id?'':old)}}><summary><small>{f.type}{f.required?' · 필수':''}</small>　{f.label||'질문 입력'}</summary>{settings(f,i)}</details>}</div>)}
+ {f.video&&<small>화상 전용</small>}{f.when&&<small>조건부 표시</small>}</>:<details open={selected===f.id} onToggle={e=>{if(e.currentTarget.open)select(f.id);else select(old=>old===f.id?'':old)}}><summary><small>{f.type}{f.required?' · 필수':''}</small>　{f.label||'질문 입력'}</summary>{settings(f,i)}</details>}</div>)}
  <button onClick={()=>insert('안내문')}>＋ 본문</button> <button onClick={()=>insert('단답형')}>＋ 질문</button>
  </div></div>
 }

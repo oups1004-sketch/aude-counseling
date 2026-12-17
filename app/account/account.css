@@ -100,3 +100,11 @@ main.memberPreview.authCard{
 .authCard .phoneRow input{min-width:0}
 .authCard form:has(input[name=code]:disabled) button[name=action]{pointer-events:none;opacity:.5}
 @media(max-width:430px){.authCard .phoneRow:has(input[type=email]){grid-template-columns:minmax(0,1fr)}}
+
+.authCard fieldset.residence{display:block;border:none;padding:0;margin:0;min-width:0;width:100%}
+.authCard .residence legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:500}
+.authCard .regionPair{display:flex;gap:10px}
+.authCard .residence select{flex:1 1 0;min-width:0;height:50px;padding:0 32px 0 14px;border:1px solid #dcd6cd;border-radius:10px;color:inherit;font:inherit;font-size:16px;appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23696158' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 14px center}
+.authCard .residence .ageCheck{align-items:flex-start;margin-top:12px;font-size:14px}
+.authCard .residence .ageCheck input{flex:none;margin:3px 0 0}
+.authCard .residence small{display:block;margin-top:4px;color:#70695f;font-size:12px;line-height:1.6;word-break:keep-all}

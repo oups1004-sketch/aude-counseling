@@ -1,3 +1,17 @@
+import {cookies} from 'next/headers'
+import {randomBytes} from 'node:crypto'
+import {digest} from '../../lib/tat'
+const demoId='417ede70-83b1-4dcd-8d2b-5351ec4c5f84'
+async function openDemo(){
+ 'use server'
+ if(!await admin())redirect('/admin')
+ const token=randomBytes(32).toString('hex')
+ const r=await db('/rest/v1/aude_members?select=id&id=eq.'+demoId+'&preview=is.true&privacy_version=eq.admin-test-v1',{
+ method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({session_hash:digest(token),session_until:new Date(Date.now()+3600000).toISOString()})})
+ if(!r.ok||(await r.json()).length!==1)redirect('/admin/members')
+ ;(await cookies()).set('aude_member_preview',token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:3600})
+ redirect('/account')
+}
 import {supabaseAdminRequest as db} from '../../lib/supabase'
 import {admin,validId} from '../../lib/tat'
 import {isConfirmedClient} from '../../lib/client-eligibility'
@@ -43,6 +57,7 @@ export default async function Profile({m,tab,error,saved}:{m:Member,tab?:string,
  const history=[...rows.map(r=>({when:r.sent_at,label:r.kind==='request'?'신청':r.kind==='booking'?'예약':'파일',body:r.body+(r.details.start?' · '+date(r.details.start):'')})),...sessions.map(s=>({when:s.date,label:s.sessionNo+'회기',body:s.summary})),...(await (await db('/rest/v1/aude_form_packets?client_id=eq.'+m.id+'&select=titles,created_at,signed_at,cancelled_at')).json()).flatMap((p:{titles:string;created_at:string;signed_at?:string;cancelled_at?:string})=>[{label:'서류 요청',when:p.created_at,body:p.titles},...(p.signed_at||p.cancelled_at?[{label:p.cancelled_at?'요청 취소':'서류 제출',when:p.signed_at||p.cancelled_at,body:p.titles}]:[])])].sort((a,b)=>b.when.localeCompare(a.when))
  return <main className="auOffice profile"><a href="/admin/members">‹ 회원 목록</a>
  <header><div><h1>{m.name} <em>{m.stage}</em></h1><small>{[m.case_no,m.gender,ageLabel(m.birth_date),m.region].filter(Boolean).join('　·　')}</small></div>
+ {m.preview&&m.id===demoId&&<form action={openDemo}><button type="submit">테스트 회원으로 보기</button></form>}
  <a className="blue" href={base+'&tab=papers&new=1#papers'}>＋ 서류 발송</a></header>
  <div className="profileGrid"><div><nav>{[['info','상세정보'],['history','내역'],['chat','1:1 메시지'],['papers','서류']].map(([key,title])=><a key={key} aria-current={active===key?'page':undefined} href={base+'&tab='+key}>{title}</a>)}</nav>
  {error==='link'&&<p role="alert">이미 연결된 사례이거나 정보가 변경되었습니다. 사례번호를 확인하세요.</p>}

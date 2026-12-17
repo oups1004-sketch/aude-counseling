@@ -63,7 +63,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{tab?
           : term ? <a href="/admin/members">회원 목록 보기</a>
           : <p>첫 회원이 가입하면 여기에 표시됩니다.</p>}
       </div> : members.map(member => <Row style={styles.row} key={member.id} href={"/admin/members?member="+member.id}>
-        <a href={"/admin/members?member="+member.id}><strong><i aria-hidden="true">{member.name.slice(0,1)}</i>{member.name}</strong></a>
+        <a href={"/admin/members?member="+member.id}><strong><i aria-hidden="true">{member.name.slice(0,1)}</i>{member.name}{member.preview&&<small>테스트</small>}</strong></a>
         <span>{member.case_no}</span>
         <span>{member.gender} · {ageLabel(member.birth_date)}</span><span>{member.region||"—"}</span>
         <span><a href={"/admin/members?member="+member.id}>{unread.has(member.id) ? <b>새 소식 {unread.get(member.id)}</b> : member.stage} <ChevronRight size={16}/></a></span>
