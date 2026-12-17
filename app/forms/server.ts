@@ -28,7 +28,9 @@ export async function listPackets(id?:string):Promise<Packet[]>{
 export async function send(id:string,data:FormData){
  'use server'
  if(!await access(id,true))throw Error()
- const back='/admin/members?member='+id+'&tab=papers'
+ const [linkedMember]=await (await db('/rest/v1/aude_members?select=linked_case&id=eq.'+id+'&linked_case=not.is.null')).json()
+ if(!linkedMember)redirect('/admin/members?member='+id)
+ const back='/admin/clients?client='+linkedMember.linked_case+'&tab=papers'
  const mode=String(data.get('mode')),message=String(data.get('message')||'').trim()
  const m=await recipient(id)
  if(!['email','kakao','room'].includes(mode)||mode==='email'&&(!m.ready.email||!message||message.length>900)||mode==='kakao'&&!m.ready.kakao)redirect(back+'&error=input')

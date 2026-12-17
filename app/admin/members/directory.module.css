@@ -74,7 +74,7 @@ main h1.title {
 .directory button:hover {background: #194eb3}
 .labels,.row {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1.2fr 1fr 110px;
+  grid-template-columns: 1.4fr 1fr 1.2fr 1fr 238px;
   align-items: center;
   gap: 14px;
   padding: 16px 26px;
@@ -118,3 +118,9 @@ main h1.title {
 
 .row{cursor:pointer}
 .row span:last-child a{display:flex;align-items:center;gap:6px}
+.directory nav,.row .admission{flex-wrap:wrap}
+.row .admission form{width:auto}
+.row .admission button{padding:7px 12px;background:#edf4ff;color:#205acc;border:none}
+.row .admission button:hover{background:#2465df;color:white}
+.row strong small{color:#687991;font-weight:500}
+@media(max-width:650px){.row .admission:last-child{grid-column:1/-1;grid-row:auto;justify-content:flex-start}}

@@ -1,0 +1,40 @@
+.officeFrame .casePage{width:91%;max-width:1220px;margin:auto;padding:46px 0 90px;font-size:14px;color:var(--admin-ink);letter-spacing:-.02em}
+.casePage>header,.casePage>section>header,.caseTools,.caseActions,.casePage>nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.casePage header,.caseTools{justify-content:space-between}
+.casePage header{margin-bottom:26px}
+.casePage h1{margin:0;letter-spacing:-.04em}
+.casePage header a,.casePage .return,.casePage>nav button,.casePage .sendDocs,.caseTools button{font:inherit;font-weight:600;cursor:pointer;color:#53637c;border:0;padding:10px 16px;border-radius:10px;background:#f1f5fa}
+.casePage .return{padding:0;background:none;margin-bottom:18px}
+.casePage button.sendDocs{background:var(--admin-brand);color:white}
+.casePage .caseTools{padding:20px 24px;background:white;border:1px solid var(--admin-line);border-radius:18px 18px 0 0}
+.caseTools strong{font-size:17px}
+.caseTools input{width:min(320px,100%);border:1px solid var(--admin-line);border-radius:10px;font:inherit;padding:10px 14px;background:#fafbfe}
+.officeFrame .casePage .clientTable{border:1px solid var(--admin-line);border-radius:0 0 18px 18px;box-shadow:none;border-top:0;overflow:hidden;background:white}
+.officeFrame .casePage .clientRow{background:white;border:0;border-top:1px solid #edf1f6;width:100%;padding:20px 24px;text-align:left;color:#23344c;transition:background .16s;cursor:pointer;font:inherit}
+.officeFrame .casePage .clientRow:hover,.casePage header a:hover{background:#f3f7ff;color:var(--admin-brand)}
+.casePage .clientIdentity b{font-size:16px}
+.casePage .clientIdentity small,.casePage header small{display:block;color:#68768b;font-size:13px;margin-top:4px}
+.casePage header em{font-size:12px;color:#205dcc;letter-spacing:0;background:#eaf2ff;padding:5px 10px;border-radius:20px;vertical-align:middle;font-style:normal}
+.casePage>nav{flex-wrap:nowrap;overflow:auto;gap:25px;border-bottom:1px solid var(--admin-line)}
+.casePage>nav button{white-space:nowrap;background:none;padding:14px 0;border-radius:0;border-bottom:2px solid transparent}
+.casePage>nav button[aria-pressed=true]{border-color:var(--admin-brand);color:var(--admin-brand)}
+.caseSheet{background:white;border:1px solid var(--admin-line);border-radius:18px;margin-top:22px;padding:28px}
+.caseSheet>[hidden]{display:none!important}
+.caseSheet textarea,.caseSheet input,.caseSheet select{font:inherit;max-width:100%}
+.caseSheet label>textarea{border:1px solid #dbe2ed;border-radius:10px;padding:12px;width:100%;resize:vertical}
+.caseEvent{display:flex;gap:22px;padding:16px 0;border-bottom:1px solid var(--admin-line);white-space:pre-wrap;overflow-wrap:anywhere}
+.caseEvent time{flex:none;color:#66768c}
+.officeFrame .casePage .casePapers{padding:0;width:100%}
+.officeFrame .casePage .casePapers .memberPreview{width:100%;padding:0;margin:0}
+.caseDrawer{margin:0 0 0 auto;inset:0;border:0;width:min(100%,510px);max-width:100%;height:100dvh;max-height:100dvh;padding:24px;color:var(--admin-ink)}
+.caseDrawer::backdrop{background:#11213d50}
+.caseDrawer .caseTools{border:0;padding:0}
+.caseDrawer #papers>div,.caseDrawer .memberPreview{display:none}
+@media(min-width:761px){.officeFrame .casePage :is(.clientRow,.clientTableHead){display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;align-items:center;padding-inline:24px;gap:12px}}
+@media(max-width:760px){.casePage .clientTableHead{display:none}.officeFrame .casePage .clientRow{display:grid;grid-template-columns:1fr auto;gap:10px;padding:16px}.caseSheet{padding:16px}.caseActions{gap:5px}.casePage .caseActions>*{padding:9px;font-size:13px}.casePage>nav{gap:18px}.casePage .caseTools{padding:16px}}
+.caseDrawer #papers>details>summary{display:none}
+.caseDrawer #papers{padding:0}
+.caseDrawer .caseTools{margin-bottom:18px}
+.casePage .caseSheet .sourceReason{margin-top:20px;background:#f6f8fc;color:#45546b;border-radius:12px;padding:16px}
+.casePage .caseSheet .sourceReason p{margin:6px 0 0;white-space:pre-wrap}
+.casePage .caseSheet .sessionHeading button,.casePage .caseSheet .workspacePrimary{background:var(--admin-brand);border:none;border-radius:10px;color:white;padding:10px 16px;cursor:pointer}

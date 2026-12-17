@@ -42,7 +42,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
       <a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a></section>)}
     {!section&&<Panel id={id} office={office}/>}
-    {!office && <details open={!!intent||!requests.length}><summary>상담 · 심리검사 신청</summary>
+    {!office && <details className="application" open={!!intent||!requests.length}><summary>상담 · 심리검사 신청</summary>
       <form action={action()}>
         <input type="hidden" name="kind" value="request"/>
         {birth?<input type="hidden" name="age" value={ageGroup}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{["10대","20대","30대","40대","50대 이상"].map(a=><option key={a}>{a}</option>)}</select></label>}
@@ -55,7 +55,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
       <p>{r.details.age} · {r.details.time} {r.details.student && "· 학생 할인 신청"}</p><p>{r.details.reason}</p>{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
     {(requests.length>0 || rows.some(r=>r.kind==="file"||r.kind==="booking")) && <>
       {!section&&<div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>}
-      {section!=="papers" && office && requests.length>0 && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
+      {section==="registered" && office && requests.length>0 && <details id="booking"><summary>예약 및 Google Meet 등록</summary><form action={action()}>
         <input type="hidden" name="kind" value="booking"/>
         <label>예약할 신청서<select name="requestId" required defaultValue={requests.length===1?requests[0].id:""}><option value="" disabled>신청서 선택</option>{requests.map(r=><option key={r.id} value={r.id}>{r.body} · {date(r.sent_at)}</option>)}</select></label>
         <select name="service" aria-label="예약 종류"><option>개인상담</option><option>심리검사</option><option>해석상담</option></select>
@@ -63,7 +63,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
         <label>비용 (원)<input type="number" min="0" name="amount"/></label>
         <label>Google Meet 링크<input type="url" required name="link" placeholder="https://meet.google.com/abc-defg-hij"/></label>
         <button>예약 등록</button></form></details>}
-      {section!=="info"&&<section id="documents"><h2>서류함</h2>
+      {section!=="info"&&section!=="registered"&&<section id="documents"><h2>서류함</h2>
         {rows.filter(r=>r.kind==="file" && r.details.category!=="학생 인증 완료").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
         {office && rows.filter(r=>r.kind==="file" && r.details.category==="재학증명서").map(r=><form key={r.id} action={action()}>
           <input type="hidden" name="kind" value="verifyStudent"/><input type="hidden" name="fileId" value={r.id}/>

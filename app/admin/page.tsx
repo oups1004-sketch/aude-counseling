@@ -61,9 +61,10 @@ function displayName(item: Submission) {
 
 export default function AdminPage() {
   const pathname = usePathname();
+  const stories=pathname==="/admin/stories";
   const [items, setItems] = useState<Submission[]>([]);
   const [auth, setAuth] = useState<"checking" | "login" | "ready">("checking");
-  const [activeTab, setActiveTab] = useState<"all" | Kind>("all");
+  const [activeTab, setActiveTab] = useState<"all" | Kind>(stories?"story":"all");
   const [query, setQuery] = useState("");
   const [loginError, setLoginError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -126,7 +127,8 @@ export default function AdminPage() {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.detail || result.error || "목록을 불러오지 못했습니다.");
     }
-    setItems(await response.json());
+    const loaded:Submission[]=await response.json();
+    setItems(home?loaded:loaded.filter(item=>(item.kind==="story")===(window.location.pathname==="/admin/stories")));
     const params = new URLSearchParams(window.location.search);
     setQuery(params.get("find") || "");
     setOnlyNew(params.has("new"));
@@ -240,7 +242,7 @@ export default function AdminPage() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return items.filter((item) => {
-      if (activeTab !== "story" && onlyNew && !isNew(item)) return false;
+      if (onlyNew && !isNew(item)) return false;
       if (activeTab === "story" && ((onlyImportant && !item.important) || (storyFilter !== "전체" && item.status !== storyFilter))) return false;
       if (activeTab !== "story" && decisionFilter !== "전체" && (item.kind === "story" || item.status !== decisionFilter)) return false;
       if (activeTab !== "all" && item.kind !== activeTab) return false;
@@ -376,13 +378,13 @@ export default function AdminPage() {
 
       <section className="adminDashboard">
         <div className="adminTitle intakeTitle">
-          <div><h1>접수 관리</h1><button className={`intakeUnread ${onlyNew ? "active" : ""}`} onClick={() => { setActiveTab("all"); setDecisionFilter("전체"); setOnlyNew(!onlyNew); }} aria-pressed={onlyNew}>아직 확인하지 않은 접수 <strong>{items.filter(isNew).length}건</strong></button></div>
-          <div className="intakeStatusToggles"><button className={counselingOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("counseling")}><i />상담 {counselingOpen ? "받는 중" : "중지"}</button><button className={assessmentOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("assessment")}><i />검사 {assessmentOpen ? "받는 중" : "중지"}</button></div>
+          <div><h1>{stories?"사연 관리":"비회원 신청"}</h1><button className={`intakeUnread ${onlyNew ? "active" : ""}`} onClick={() => { setActiveTab(stories?"story":"all"); setDecisionFilter("전체"); setOnlyNew(!onlyNew); }} aria-pressed={onlyNew}>아직 확인하지 않은 접수 <strong>{items.filter(isNew).length}건</strong></button></div>
+          <div hidden={stories}><div className="intakeStatusToggles"><button className={counselingOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("counseling")}><i />상담 {counselingOpen ? "받는 중" : "중지"}</button><button className={assessmentOpen ? "open" : "closed"} type="button" disabled={statusBusy} onClick={() => toggleApplicationStatus("assessment")}><i />검사 {assessmentOpen ? "받는 중" : "중지"}</button></div></div>
         </div>
         <section className="intakePanel" aria-label="접수 목록">
         <div className="adminToolbar">
           <div className="adminTabs">
-            {tabs.map((tab) => (
+            {tabs.filter(t=>stories?t.key==="story":t.key!=="story").map((tab) => (
               <button key={tab.key} className={`kindTab kind-${tab.key} ${activeTab === tab.key ? "active" : ""}`} aria-pressed={activeTab === tab.key} onClick={() => { setActiveTab(tab.key); setOnlyNew(false); setDecisionFilter("전체"); }}>
                 {tab.label}<span>{tab.key === "all" ? items.length : items.filter((item) => item.kind === tab.key).length}</span>
               </button>
@@ -539,6 +541,7 @@ function Detail({ label, value, wide = false }: { label: string; value: string |
   if (!value) return null;
   return <div className={wide ? "detailWide" : ""}><dt>{label}</dt><dd>{value}</dd></div>;
 }
+
 
 
 

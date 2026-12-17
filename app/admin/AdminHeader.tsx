@@ -16,7 +16,8 @@ import {
 
 const sections = [
   { key: "home", href: "/admin", label: "홈", icon: House },
-  { key: "intake", href: "/admin/inbox", label: "접수관리", icon: Inbox },
+  { key: "members", href: "/admin/members", label: "회원", icon: Contact },
+  { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
     key: "calendar",
     href: "/admin/calendar",
@@ -24,8 +25,6 @@ const sections = [
     icon: CalendarDays,
   },
 
-  { key: "members", href: "/admin/members", label: "회원", icon: Contact },
-  { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
     key: "assessments",
     href: "/admin/assessments",
@@ -34,6 +33,7 @@ const sections = [
   },
   { key:"forms",href:"/admin/forms",label:"서류 관리",icon:Files },
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
+  { key:"stories",href:"/admin/stories",label:"사연 관리",icon:Inbox },
   { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
 ] as const;
 
@@ -87,7 +87,7 @@ export default function AdminHeader() {
             key={key}
             onPointerEnter={() => warm(href)}
             href={href}
-            aria-current={pathname === href ? "page" : undefined}
+            aria-current={pathname === href || (key==="members" && pathname==="/admin/inbox") ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
             {label}

@@ -18,6 +18,7 @@ import {
 } from "../lib/operations-model";
 
 type Entry = {
+  member?:string;
   id: string;
   code: string;
   name: string;
@@ -27,7 +28,15 @@ type Entry = {
   status: string;
 };
 
-export default function OfficeHome({ entries }: { entries: Entry[] }) {
+export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
+  const [applications,setApplications]=useState<Entry[]>([])
+  const [missing,flag]=useState(false)
+  useEffect(()=>{
+    let live=true
+    fetch('/api/admin/member-applications',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{if(live)setApplications(rows)}).catch(()=>{if(live)flag(true)})
+    return ()=>{live=false}
+  },[])
+  const entries=[...applications,...other].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
   const today = seoulDate();
   const [date, setDate] = useState(today);
   const [data, setData] = useState<Operations>();
@@ -77,10 +86,10 @@ export default function OfficeHome({ entries }: { entries: Entry[] }) {
       url: "/admin/calendar",
     },
     {
-      title: "신규 접수",
+      title: "신규 회원 신청",
       icon: Inbox,
-      count: entries.filter((e) => e.fresh).length,
-      url: "/admin/inbox?new=1",
+      count: missing?null:applications.filter((e) => e.fresh).length,
+      url: "/admin/members",
     },
     {
       title: "미수납",
@@ -206,7 +215,7 @@ export default function OfficeHome({ entries }: { entries: Entry[] }) {
         <Link
           className="officeRow officeEntry"
           key={e.id}
-          href={"/admin/inbox?find=" + encodeURIComponent(e.code)}
+          href={e.member?"/admin/members?member="+e.member:(e.kind==="사연"?"/admin/stories?find=":"/admin/inbox?find=") + encodeURIComponent(e.code)}
         >
           <time>{e.code}</time>
           <b>{e.name}</b>
@@ -215,6 +224,7 @@ export default function OfficeHome({ entries }: { entries: Entry[] }) {
           <small data-active={e.fresh}>{e.fresh ? "신규" : e.status}</small>
         </Link>
       ))}
+      {missing&&<p>회원 신청을 불러오지 못했습니다. <a href="/admin/members">회원 관리</a></p>}
       {!results.length && (
         <p>{search ? "일치하는 접수가 없습니다." : "접수 내역이 없습니다."}</p>
       )}
@@ -222,8 +232,9 @@ export default function OfficeHome({ entries }: { entries: Entry[] }) {
         className="officeMore"
         href={"/admin/inbox?find=" + encodeURIComponent(search)}
       >
-        접수관리에서 모두 보기 →
+        비회원 신청 보기 →
       </Link>
     </section>
   );
 }
+

@@ -52,6 +52,7 @@ function clientItem(row: DbRow) {
     status: text(data.clientStatus || row.status, 30) || "진행",
     startedAt: text(data.startedAt, 20) || row.created_at.slice(0, 10),
     nextSessionAt: text(data.nextSessionAt, 40) || null,
+    goal:text(data.counselingGoal,2000),
     complaint:text(data.primaryComplaint,4000),
     memo: text(data.clientMemo, 5000) || null,
     studentVerification: studentVerification(data.studentVerification),
@@ -63,9 +64,9 @@ function clientItem(row: DbRow) {
   };
 }
 
-async function getRows() {
+async function getRows(id="") {
   const response = await supabaseAdminRequest(
-    "/rest/v1/counseling_requests?select=id,created_at,status,data&order=created_at.desc&limit=1000&data->>adminManagedClient=eq.true",
+    "/rest/v1/counseling_requests?select=id,created_at,status,data&order=created_at.desc&limit=1000&data->>adminManagedClient=eq.true"+(id?"&id=eq."+id:""),
   );
   return (await response.json()) as DbRow[];
 }
@@ -81,13 +82,23 @@ export async function GET(request: Request) {
         return {id, name, status, clientCode, studentVerification};
       }));
     }
-    const [rows, operations] = await Promise.all([getRows(), getOperations()]);
+    const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
+    if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
+    const [rows, operations] = await Promise.all([getRows(detail), getOperations()]);
     const appointments = operations.filter(r => r.data.type === "aude-appointment");
     const calendarClients = new Set(appointments.map(r => r.data.clientId));
     const upcoming = appointments.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= Date.now()).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));
     const clients = rows.filter((row) => isConfirmedClient(row.data)).map(row => {
       const item = clientItem(row);
-      return {...item, nextSessionAt: calendarClients.has(row.id) ? upcoming.find(r => r.data.clientId === row.id)?.data.startAt || null : item.nextSessionAt};
+      const ledger:{date:string;text:string}[]=[]
+      if(detail)for(const {data:d} of operations){
+        if(d.clientId!==detail||d.archived)continue
+        if(d.type==="aude-appointment"&&d.startAt)ledger.push({date:d.startAt,text:[d.kind,d.status].filter(Boolean).join(" · ")})
+        if(d.type==="aude-charge")for(const payment of d.payments||[]){
+          if(!payment.voided)ledger.push({date:payment.date,text:(payment.direction==="refund"?"환불":"수납")+" · "+payment.amount.toLocaleString("ko-KR")+"원"})
+        }
+      }
+      return {...item,ledger, nextSessionAt: calendarClients.has(row.id) ? upcoming.find(r => r.data.clientId === row.id)?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {
@@ -144,6 +155,7 @@ export async function PATCH(request: Request) {
       clientStatus: status,
       startedAt: input.startedAt === undefined ? text(data.startedAt, 20) : text(input.startedAt, 20),
       nextSessionAt: input.nextSessionAt === undefined ? text(data.nextSessionAt, 40) : text(input.nextSessionAt, 40),
+      counselingGoal:input.goal===undefined?text(data.counselingGoal,2000):text(input.goal,2000),
       primaryComplaint: input.complaint===undefined?text(data.primaryComplaint,4000):text(input.complaint,4000),
       clientMemo: input.memo === undefined ? text(data.clientMemo, 5000) : text(input.memo, 5000),
       sessions,
