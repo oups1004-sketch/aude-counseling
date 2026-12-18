@@ -1,8 +1,6 @@
 'use client'
-import dynamic from 'next/dynamic'
 import {useEffect,useRef,useState} from 'react'
 import {Pause,Play} from 'lucide-react'
-const SilkPlayer=dynamic(()=>import('./SilkPlayer'),{ssr:false})
 // Korean adaptations. Each entry retains its source for the attribution.
 const lines=[
  ['칼 로저스','진정한 사람되기','나를 있는 그대로 받아들일 때, 비로소 나는 달라질 수 있다.'],
@@ -46,9 +44,27 @@ export default function RoomWelcome({name,today}:{name:string;today:string}){
  },[])
  const line=thought(day)
  return <section ref={box} className="arHero">
- <div aria-hidden="true" className="arSilk"><SilkPlayer playing={visible&&!paused}/></div>
+ <ReadingLight playing={visible&&!paused}/>
  <div className="arGreeting"><h1>{name}님, 반가워요.</h1>
  <blockquote><p>“{line.text}”</p><cite title={line.source+' · 의역'}>— {line.author}</cite></blockquote></div>
  <button className="arMotion" type="button" aria-label={paused?'배경 재생':'배경 일시정지'} onClick={()=>pause(!paused)}>{paused?<Play size={13}/>:<Pause size={13}/>}</button>
  </section>
+}
+
+// All coordinates follow the photograph's 480 × 320 reference frame.
+// The two ends of the binding stay fixed as the upper and lower edges curl.
+function ReadingLight({playing}:{playing:boolean}){
+ return <div className="arReading" aria-hidden="true" data-still={!playing}>
+ <svg viewBox="0 0 480 320" style={{stroke:'none'}} focusable="false">
+ <defs>
+ <linearGradient id="paperAude" x1="0" y1=".1" x2="1" y2=".4">
+ <stop stopColor="#e4d1b8"/><stop offset=".15" stopColor="#f7efe3"/><stop offset=".58" stopColor="#fffbf2"/><stop offset="1" stopColor="#ddc6a6"/>
+ </linearGradient>
+ <radialGradient id="glassAude"><stop stopColor="#fffde2"/><stop offset="1" stopColor="#ffc156" stopOpacity="0"/></radialGradient>
+ </defs>
+ <ellipse className="arGlint" cx="148" cy="76" rx="16" ry="12" fill="url(#glassAude)"/>
+ <ellipse className="arSpark" cx="110" cy="39" rx="7" ry="6" fill="url(#glassAude)"/>
+ <path className="arLeaf" fill="url(#paperAude)" d="M201 119 C230 58 352 72 368 15 C330 129 242 165 237 251 Z"/>
+ </svg>
+ </div>
 }

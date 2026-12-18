@@ -1,6 +1,6 @@
 'use client'
 import {useState,useRef} from 'react'
-import {Eye,EyeOff} from 'lucide-react'
+import {Eye,EyeOff,LogOut} from 'lucide-react'
 import {submitAccount,requestProfileCode} from './actions'
 import Region from './Region'
 
@@ -14,7 +14,7 @@ export function Password({fresh=false,confirm=false}:{fresh?:boolean;confirm?:bo
 }
 export function Exit({withdraw=false}:{withdraw?:boolean}){
  const ref=useRef<HTMLDialogElement>(null)
- if(!withdraw)return <div className="arExit"><form action={submitAccount}><button name="action" value="logout">로그아웃</button></form></div>
+ if(!withdraw)return <div className="arExit"><form action={submitAccount}><button name="action" value="logout"><LogOut size={15} aria-hidden="true"/>로그아웃</button></form></div>
  return <div className="arExit arWithdraw">
  <button onClick={()=>ref.current?.showModal()}>회원탈퇴</button>
  <dialog ref={ref} aria-label="회원탈퇴"><h2>회원 탈퇴를 진행할까요?</h2><p>탈퇴하면 내 상담실을 이용할 수 없습니다. 상담·거래 기록 중 보관이 필요한 정보는 별도 검토 후 파기됩니다.</p>

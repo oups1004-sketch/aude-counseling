@@ -1,6 +1,6 @@
-import {Suspense} from 'react'
+import {Suspense,cache} from 'react'
 import RoomWelcome from './RoomWelcome'
-import RoomCalendar from './RoomCalendar'
+import RoomTabs,{Panel,SharedCalendar} from './RoomTabs'
 import Link from 'next/link'
 import {Mail,MessageCircle,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
 import {randomUUID} from 'node:crypto'
@@ -27,33 +27,51 @@ const href=(v:string)=>v==='home'?'/account':'/account?view='+v
 const date=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short',year:'numeric'})
 const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
 type RoomProps={member:Member;view?:string;intent?:string;saved?:string;error?:string}
+function Choices({intent}:{intent?:string}){
+ return <div className="arChoices">{([['counseling','개인상담',MessagesSquare],['assessment','심리검사',ClipboardList]] as const).map(([type,label,Icon])=>
+  <Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청<small>{type==='counseling'?'상담을 신청하고 일정을 조율해요.':'나를 더 깊이 이해하는 시간을 가져요.'}</small></span><ArrowUpRight size={18}/></Link>)}</div>
+}
+const read=async(path:string)=>(await supabaseAdminRequest('/rest/v1/'+path)).json()
+// Only share data within one authenticated render. Never cache across members.
+const previewEntries=cache(async(id:string):Promise<Entry[]>=>{
+ const rows=await read('member_preview_items?select=id,kind,body,start:details->>start,link:details->>link&kind=in.(request,booking)&order=sent_at.desc&client_id=eq.'+id)
+ return rows.map((r:Entry&{start?:string;link?:string})=>({...r,details:{start:r.start,link:r.link}}))
+})
+async function Conversation({id}:{id:string}){
+ const requests=(await previewEntries(id)).filter(r=>r.kind==='request')
+ return  <>{requests.length?<div id="conversation"><Room key={id} memberId={id}/></div>:<div className="arBlock"><h1>1:1 대화</h1><p>신청서가 접수되면 상담자와 대화를 시작할 수 있어요.</p><Choices/><a href={'mailto:'+contactEmail}>신청 전 문의하기</a></div>}</>
+}
 export default function MemberRoom(props:RoomProps){
  const {member:m,view,intent,error,saved}=props
  const screen=[...tabs,...profile].some(t=>t[0]===view)||view==='apply'&&intent?view!:'home'
- const title=profile.find(p=>p[0]===screen)?.[1]
+ const shared=tabs.some(([v])=>screen===v)
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
- return <div className="memberDesk arDesk">
- <div className="arTop"><Link href="/account" className="arBrand">AUDE <span>Room</span></Link>
- <nav aria-label="내 상담실">{tabs.map(([v,label,Icon])=><Link key={v} href={href(v)} prefetch={false} aria-current={screen===v||v==='profile'&&title?'page':undefined}><Icon size={19}/>{label}</Link>)}</nav>
- </div>
+ return <RoomTabs key={m.id} screen={screen}>
+ <Panel view={screen}>
  {error&&<p role="alert">{error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
  {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
- {screen==='home'&&<RoomWelcome name={m.name} today={today}/>}
- <Suspense key={screen} fallback={<div className="arBlock" role="status" aria-busy="true">{screen==='home'||screen==='schedule'?'일정을 불러오고 있어요…':'불러오는 중…'}</div>}>
-  <RoomBody {...props} screen={screen}/>
+ </Panel>
+ {shared&&<>
+ <Panel view="home"><RoomWelcome name={m.name} today={today}/></Panel>
+ <Panel view="schedule"><h1>내 일정</h1></Panel>
+ <Panel view="chat"><Suspense fallback={<p role="status">대화를 불러오고 있어요…</p>}><Conversation id={m.id}/></Suspense></Panel>
+ <Panel view="profile"><RoomBody {...props} screen="profile"/></Panel>
+ </>}
+ <Suspense fallback={<><Panel view="schedule"><p role="status">일정을 불러오고 있어요…</p></Panel><Panel view={shared?'home':screen}><div className="arBlock" role="status">불러오는 중…</div></Panel></>}>
+  <RoomBody {...props} screen={shared?'home':screen}/>
  </Suspense>
- </div>
+ </RoomTabs>
 }
 async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:string}){
  const id=m.id,caseId=m.linked_case
  const home=screen==='home',apply=screen==='apply'
- const needBookings=home||screen==='schedule'
+ const needBookings=home
  const needOps=needBookings||screen==='payments'
- const kinds=needBookings?'request,booking':screen==='papers'?'file':'request'
- const read=async(path:string)=>(await supabaseAdminRequest('/rest/v1/'+path)).json()
+ const kinds=screen==='papers'?'file':'request'
+
  const [rows,ops,packets]:[Entry[],OperationRow[],Awaited<ReturnType<typeof listPackets>>]=await Promise.all([
-   needBookings||['chat','papers','requests'].includes(screen)?read('member_preview_items?select=id,kind,sent_at,body'+(needBookings||screen==='papers'?',start:details->>start,link:details->>link,category:details->>category':'')+'&kind=in.('+kinds+')&order=sent_at.desc&client_id=eq.'+id+(screen==='chat'?'&limit=1':'' )).then(list=>list.map((r:Entry&{start?:string;link?:string;category?:string})=>({...r,details:{start:r.start,link:r.link,category:r.category}}))):[],
-   needOps&&caseId?read('counseling_requests?select=id,data,created_at&data->>type=in.(aude-appointment,aude-charge)&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
+   home?previewEntries(id):['papers','requests'].includes(screen)?read('member_preview_items?select=id,kind,sent_at,body'+(screen==='papers'?',start:details->>start,link:details->>link,category:details->>category':'')+'&kind=in.('+kinds+')&order=sent_at.desc&client_id=eq.'+id).then(list=>list.map((r:Entry&{start?:string;link?:string;category?:string})=>({...r,details:{start:r.start,link:r.link,category:r.category}}))):[],
+   needOps&&caseId?read('counseling_requests?select=id,data,created_at&data->>type='+(home?'in.(aude-appointment,aude-charge)':'eq.aude-charge')+'&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
    home?read('aude_form_packets?select=id&cancelled_at=is.null&signed_at=is.null&client_id=eq.'+id):screen==='papers'?listPackets(id):[]
  ])
  const requests=rows.filter(r=>r.kind==='request')
@@ -61,7 +79,8 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const now=Date.now()
  const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:d.kind||'상담',start:d.startAt!,duration:d.duration||60,sessionNo:d.sessionNo,link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
  const upcoming=events.filter(e=>e.status==='예약'&&Date.parse(e.start)+e.duration*60000>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
- const past=events.filter(e=>!upcoming.includes(e)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))
+ const booked=new Set(upcoming)
+ const past=events.filter(e=>!booked.has(e)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))
  const calendarRows=[...upcoming,...past.map(r=>({...r,status:r.status==='예약'?'지난 일정':r.status,link:undefined}))].filter(r=>Number.isFinite(Date.parse(r.start))).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const charges=ops.filter(({data:d})=>d.type==='aude-charge'&&!d.archived&&!!d.amount).sort((a,b)=>b.created_at.localeCompare(a.created_at))
  const due=charges.reduce((sum,r)=>sum+chargeTotals(r.data).due,0)
@@ -70,19 +89,19 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const birth=m.birth_date
  const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0
  const title=profile.find(p=>p[0]===screen)?.[1]
- const choices=<div className="arChoices">{([['counseling','개인상담',MessagesSquare],['assessment','심리검사',ClipboardList]] as const).map(([type,label,Icon])=>
-  <Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청<small>{type==='counseling'?'상담을 신청하고 일정을 조율해요.':'나를 더 깊이 이해하는 시간을 가져요.'}</small></span><ArrowUpRight size={18}/></Link>)}</div>
+ const choices=<Choices intent={intent}/>
  return <>
  {home&&<>
- <RoomCalendar mini today={today} requested={!!requests.length} rows={calendarRows.map(({id,kind,start,status,duration,sessionNo})=>({id,kind,start,status,duration,sessionNo}))}/>
+ <SharedCalendar today={today} requested={!!requests.length} rows={calendarRows}/>
+ <Panel view="home">
  {(unsigned>0||due>0)&&<div className="arBlock"><h2>확인이 필요해요</h2>
  {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
  {due>0&&<Link className="arLine" href={href('payments')}><WalletCards size={19}/>결제 예정 {won(due)}<ChevronRight size={17}/></Link>}</div>}
  {choices}
- <div className="arFoot"><div className="arHelp"><a href={'mailto:'+contactEmail}><span><Mail size={18} aria-hidden="true"/></span>이메일 문의</a><a target="_blank" rel="noreferrer" href="https://pf.kakao.com/_leZDX/chat"><span><MessageCircle size={18} fill="currentColor" aria-hidden="true"/></span>카카오톡 문의</a></div><Exit/></div>
+ <div className="arFoot"><div className="arHelp"><a href={'mailto:'+contactEmail}><span><Mail size={18} aria-hidden="true"/></span>이메일 문의</a><a target="_blank" rel="noreferrer" href="https://pf.kakao.com/_leZDX/chat"><span><MessageCircle size={18} aria-hidden="true"/></span>카카오톡 문의</a></div></div>
+ </Panel>
+
  </>}
- {screen==='schedule'&&<><h1>내 일정</h1><RoomCalendar today={today} rows={calendarRows}/></>}
- {screen==='chat'&&(requests.length?<div id="conversation"><Room key={id} memberId={id}/></div>:<div className="arBlock"><h1>1:1 대화</h1><p>신청서가 접수되면 상담자와 대화를 시작할 수 있어요.</p>{choices}<a href={'mailto:'+contactEmail}>신청 전 문의하기</a></div>)}
  {apply&&<div className="application arBlock">
  <form key={intent} action={save.bind(null,id,false,randomUUID())}><input type="hidden" name="kind" value="request"/>
  {birth?<input type="hidden" name="age" value={age>=50?'50대 이상':Math.floor(age/10)+'0대'}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{['10대','20대','30대','40대','50대 이상'].map(a=><option key={a}>{a}</option>)}</select></label>}

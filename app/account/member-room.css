@@ -87,7 +87,7 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
 .arDesk .arFoot .arHelp{gap:10px}
 .memberPreview .arDesk .arHelp a{display:inline-flex;align-items:center;gap:9px;padding:9px 15px 9px 10px;border:1px solid var(--edge);border-radius:16px;background:white;color:#433c34;font-weight:600;transition:background .15s}
 .arDesk .arHelp a span{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:#e9eee6;color:#475a40}
-.arDesk .arHelp a+a span{background:#ffeb66;color:#39271c}
+.arDesk .arHelp a+a span{background:#ede4d6;color:#39271c}
 .memberPreview .arDesk .arHelp a:hover{background:#faf8f4;text-decoration:none}
 .memberPreview .arDesk .arFoot .arExit>button{color:#a34b44}
 @media(max-width:560px){
@@ -100,8 +100,6 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
 .arDesk .arTop{padding-bottom:16px;border-bottom:1px solid #ddd7cc}
 .arDesk .arTop nav{background:transparent}
 .arDesk .arTop nav a[aria-current]{background:#e3e9d9;box-shadow:none}
-.arDesk .arHero{background:radial-gradient(ellipse at 95% 72%,#b5c3a2,transparent 48%),linear-gradient(115deg,#faf8f3 42%,#eedcbb);border:1px solid #eae4d92e}
-.arHero .arSilk{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .arDesk .arGreeting blockquote{margin:0;font-family:Georgia,'Noto Serif KR',serif}
 .arDesk .arGreeting blockquote p{font-size:clamp(15px,2vw,20px);line-height:1.6;letter-spacing:-.03em}
 .arGreeting cite{display:block;font-style:italic;font-size:14px;color:#5c503d;margin-top:10px}
@@ -159,8 +157,6 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
 @media(max-width:680px){
 .arDesk .arTop nav{background:white}
 .arDesk .arHero>.arGreeting{width:63%;gap:14px}
-.arHero .arSilk{left:-22%;right:-7%}
-.arHero .arSilk:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#faf7f1 18%,#faf7f1b5 54%,transparent 68%)}
 .arGreeting cite{font-size:12px}
 .arDesk .arGreeting blockquote p{font-size:14px}
 .arDesk .arBlock.arCal,.arDesk .arBlock.arCal.arMini{grid-template-columns:1fr;gap:16px}
@@ -172,9 +168,52 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
 .arDesk .arLedger button{padding:7px 12px}
 .arTotals{font-size:12px}
 }
-.arHero .arSilk{inset:-4% -5%}
-@media(max-width:680px){.arHero .arSilk{inset:0 -8% 0 -12%}}
 .arDesk .arHero{min-height:fit-content}
 .arDesk .arGreeting blockquote p{text-wrap:balance}
 .arDesk .arSelected .arSee{color:#425b36}
 .memberPreview .arDesk .arWithdraw{display:flex;justify-content:flex-end;border-top:1px solid var(--edge);padding-top:6px}.memberPreview .arDesk .arWithdraw>button{color:#973f3a;font-size:13px}
+
+body:has(main.memberPreview.hasDesk){background:#f7f5f0}
+.arDesk .arTop .arExit button{display:flex;align-items:center;gap:6px;font-size:13px;color:#665e55;white-space:nowrap}
+.arDesk .arTop nav{margin-left:auto}
+.arDesk .arChoices a{background:#eee8de;border-color:transparent}
+.arDesk .arChoices a:nth-child(2){background:#e5eae2}
+.arDesk .arFoot{justify-content:center}
+.memberPreview .arDesk .arHelp a{border:none;background:transparent;font-weight:500}
+.arDesk .arHelp a+a span{background:#ede5d8;color:#5d4733}
+.arDesk .arHero{background:#faf6ee}
+.arHero .arReading{
+ position:absolute;z-index:-1;right:0;top:50%;transform:translateY(-50%);width:56%;aspect-ratio:1.5;
+ background:url('/aude-turning-page.webp') center/cover no-repeat;
+ mask-image:linear-gradient(90deg,transparent,#000 33%);pointer-events:none
+}
+.arHero .arReading svg{display:block;width:100%;height:100%;stroke:none}
+.arReading:after{content:'';position:absolute;inset:0;background:linear-gradient(126deg,transparent 25%,#ffefc638 43%,transparent 62%);background-size:180% 100%;animation:arSun 12s ease-in-out infinite alternate}
+.arReading .arGlint{animation:arShine 6s ease-in-out infinite alternate}
+.arReading .arSpark{animation:arShine 9s -4s ease-in-out infinite alternate}
+.arReading .arLeaf{opacity:0;animation:arPage 21s infinite ease-in-out}
+.arHero .arReading[data-still=true] *,.arReading[data-still=true]:after{animation-play-state:paused}
+@keyframes arSun{to{background-position:100% 0}}
+@keyframes arShine{from{opacity:.14}to{opacity:.94;transform:translate(-5px,3px)}}
+@supports (d:path("M0 0 L1 1")){
+ @keyframes arPage{
+ 0%,12%,100%{opacity:0;d:path("M201 119 C230 58 352 72 368 15 C330 129 242 165 237 251 Z")}
+ 24%,55%{opacity:.84;d:path("M201 119 C222 57 336 66 349 11 C317 125 233 160 237 251 Z")}
+ 39%{opacity:.5;d:path("M201 119 C226 58 347 70 362 17 C325 126 240 166 237 251 Z")}
+ 67%{opacity:1;d:path("M201 119 C216 57 312 53 316 8 C303 115 217 155 237 251 Z")}
+ 74%{opacity:1;d:path("M201 119 C194 51 197 33 202 7 C191 89 187 158 237 251 Z")}
+ 82%{opacity:.96;d:path("M201 119 C158 53 98 109 72 66 C84 170 105 201 237 251 Z")}
+ 89%,94%{opacity:0;d:path("M201 119 C160 91 71 123 35 139 C48 206 54 282 237 251 Z")}
+ }
+}
+@media(min-width:681px) and (max-width:850px){
+ .arDesk .arTop nav a{padding-inline:6px}
+ .arDesk .arTop{gap:6px}
+}
+@media(max-width:680px){
+ .arDesk .arHero{aspect-ratio:auto;min-height:clamp(224px,59vw,320px);padding:7% 6%}
+ .arDesk .arHero>.arGreeting{width:61%}
+ .arHero .arReading{width:76%;right:-16%;top:auto;bottom:0;transform:none;mask-image:linear-gradient(90deg,transparent 5%,#000 43%),linear-gradient(0deg,#000 72%,transparent);mask-composite:intersect}
+ .arDesk .arHero .arMotion{width:32px;height:32px;bottom:8px;right:8px}
+ .arDesk .arTop nav{margin:0}
+}
