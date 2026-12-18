@@ -64,8 +64,8 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  {error&&<p role="alert">{error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
  {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
  {home&&<>
- <div className="arHero"><div><h1>{m.name}님, 반가워요.</h1><p>나를 이해하는 시간, 새로운 선택을 위한 작은 용기.</p>
- {upcoming.length?<><small>다음 일정</small><Appointment row={upcoming[0]}/></>:requests.length?<><p>{past.length?"현재 예정된 일정이 없어요.":"상담자와 일정을 조율해 보세요."}</p><Link href={href('chat')}>1:1 대화 열기 <ChevronRight size={16}/></Link></>:null}</div></div>
+ <div className="arHero"><div><h1>{m.name}님, 반가워요.</h1><p>나를 이해하는 시간,<br/>새로운 선택을 위한 작은 용기.</p></div></div>
+ {upcoming.length?<div className="arBlock arNext"><h2>다음 일정</h2><Appointment row={upcoming[0]}/></div>:requests.length?<div className="arBlock arNext"><p>{past.length?"현재 예정된 일정이 없어요.":"상담자와 일정을 조율해 보세요."}</p><Link href={href('chat')}>1:1 대화 열기 <ChevronRight size={16}/></Link></div>:null}
  {(unsigned>0||due>0)&&<div className="arBlock"><h2>확인이 필요해요</h2>
  {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
  {due>0&&<Link className="arLine" href={href('payments')}><WalletCards size={19}/>결제 예정 {won(due)}<ChevronRight size={17}/></Link>}</div>}

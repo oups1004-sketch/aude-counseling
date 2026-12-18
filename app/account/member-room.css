@@ -12,11 +12,18 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
 .arDesk .arTop nav a:hover{background:#faf8f3}
 .arDesk h1,.arDesk h2,.arDesk h3,.arDesk p{margin:0;line-height:1.55}
 .memberPreview .arDesk h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.045em}
-.arDesk .arHero{display:grid;align-items:center;padding:clamp(24px,5vw,52px);min-height:260px;border-radius:26px;background:linear-gradient(90deg,#f5f0e8 46%,transparent 78%),url('/aude-conversation.webp') right 57% / 55% auto no-repeat,#f5f0e8}
-.arHero>div{display:grid;gap:15px;width:65%}
-.arDesk .arHero h1{font-family:Georgia,'Noto Serif KR',serif}
-.arDesk .arHero .arAppointment{flex-wrap:wrap;padding:0}
-.arDesk .arHero a,.arDesk a.arMeet{width:fit-content;font-weight:600;font-size:14px;gap:6px;color:var(--olive)}
+.arDesk .arHero{
+ display:grid;grid-template-columns:minmax(0,1fr);align-items:center;box-sizing:border-box;
+ aspect-ratio:2.75;width:100%;padding:5% 6%;border-radius:clamp(18px,3vw,28px);
+ background:linear-gradient(90deg,#fff7eb8c,transparent 71%),url('/aude-room-arch.webp') 95% center/cover no-repeat #f4e6d4;
+ box-shadow:inset 0 0 0 1px #614a3010
+}
+.arDesk .arHero>div{display:grid;gap:clamp(12px,1.8vw,20px);width:69%;min-width:0}
+.memberPreview .arDesk .arHero h1{font-family:Georgia,'Noto Serif KR','Batang',serif;font-size:clamp(21px,3.7vw,36px);font-weight:500;line-height:1.35;color:#382a20;letter-spacing:-.045em;text-wrap:balance}
+.arDesk .arHero p{font-size:clamp(14px,1.8vw,18px);line-height:1.72;letter-spacing:-.025em;color:#56483c}
+.arDesk .arBlock.arNext{gap:5px}
+.arDesk .arBlock.arNext .arAppointment{padding:0}
+.arDesk .arNext a,.arDesk a.arMeet{width:fit-content;display:inline-flex;align-items:center;font-weight:600;font-size:14px;gap:6px;color:var(--olive)}
 .arDesk a.arMeet{padding:13px 18px;background:var(--olive);color:white;border-radius:14px}
 .arDesk .arBlock{display:grid;gap:16px;padding:clamp(18px,3vw,32px);border:1px solid var(--edge);border-radius:22px;background:white}
 .arDesk .arBlock>*{min-width:0}
@@ -38,9 +45,11 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
  .arDesk .arTop nav{position:fixed;inset:auto 0 0;z-index:30;background:#fff;border-radius:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--edge)}
  .arDesk .arTop nav a{flex:1;flex-direction:column;gap:4px;padding:8px 2px;font-size:12px}
  .arDesk .arTop nav a[aria-current]{box-shadow:none;background:#f1f4ee}
- .arDesk .arHero{min-height:214px;background-size:100% 100%,62% auto;background-image:linear-gradient(90deg,#f5f0e8 39%,#f5f0e8eb 54%,transparent 92%),url('/aude-conversation.webp')}
- .arHero>div{width:78%;gap:10px}
- .arDesk .arHero p{font-size:14px}
+ .arDesk .arHero{aspect-ratio:2.06;padding:5%}
+ .arDesk .arHero>div{width:68%;gap:10px}
+ .memberPreview .arDesk .arHero h1{font-size:clamp(19px,5.5vw,28px)}
+ .arDesk .arHero p{font-size:clamp(12px,3.55vw,16px)}
+
  .arDesk .arChoices{grid-template-columns:1fr}
  .arDesk .arChoices a{padding:18px 14px}
  .arDesk .arAppointment{flex-wrap:wrap}
