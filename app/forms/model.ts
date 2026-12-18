@@ -7,7 +7,7 @@ export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026121803:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026121804:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
  note('schedule','04  희망 일정','제목'),
@@ -123,3 +123,12 @@ export function readAnswers(docs:Doc[],data:FormData){
  return a
 }
 
+
+export function forService(d:Doc,service:string):Doc{
+ if(d.key!=='assessment'||service!=='맞춤형 검사')return d
+ return {...d,fields:d.fields.flatMap(f=>f.id==='topics'?[]:f.id==='reason'?[
+ note('reason','요즘 어떤 어려움을 겪고 계신가요?','장문형',true),
+ note('goal','검사를 통해 어떤 점을 알아보고 싶으세요?','장문형',true),
+ note('callback','상담자가 작성하신 내용을 검토한 뒤 전화 또는 문자로 연락드립니다.')
+ ]:[f])}
+}

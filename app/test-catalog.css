@@ -1,0 +1,38 @@
+.tc,.tcReveal,.tcGrid,.tcTabs,.tcReview{display:grid;gap:12px;min-width:0}
+.tc{margin:22px 0 8px;color:#40352c;word-break:keep-all;overflow-wrap:anywhere;line-height:1.6}
+.tc .tcTabs,.tc .tcGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body .tc.tc button{font:inherit;font-size:15px;cursor:pointer;background:#fffdf9;color:#41342a;padding:15px;border:1px solid #e7ded3;border-radius:16px;transition:background .2s,color .2s,transform .16s;margin:0;min-width:0;min-height:44px}
+body .tc.tc button:active{transform:scale(.98)}
+body .tc.tc button:is([aria-expanded=true],[aria-pressed=true]),body .tc.tc dialog button{background:#624631;color:white;border-color:#624631}
+body .tc.tc button.tcPlan,.tc .tcGrid button{display:grid;width:100%;text-align:left;gap:5px;padding:18px}
+.tc .tcPlan strong{font-size:18px;letter-spacing:-.035em}
+.tc small,.tc .tcPlan span,.tc .tcGrid span,.tcList span{font-size:14px;color:inherit;opacity:.87}
+.tc .tcReveal{padding:16px 4px;font-size:15px}
+.tc .tcList>*{border-bottom:1px solid #d9ccb9;padding:14px 0}
+.tc .tcList summary{cursor:pointer;font-size:15px}
+.tcList span{display:inline-block;margin-left:6px}
+.tc .tcList p,.tc .tcReveal p,.tc .testInfo p{margin:10px 0 0;font-size:15px;color:#60564b;line-height:1.8}
+body .tc.tc button.tcExplain{justify-self:end;background:none;border:none;padding:4px;color:#714c31;font-size:14px}
+.tc .testInfo{padding:0;background:#fffdf9;color:#382a20;border:none;border-radius:24px;max-height:85dvh;width:min(92%,440px);margin:auto}
+.tc .testInfo::backdrop{background:#20181077}
+.tc .testInfo>div{padding:28px}
+.tc .testInfo strong{font-size:22px}
+body .tc.tc dialog button{width:100%;margin-top:20px}
+.tcReview>div{padding:12px 0;border-bottom:1px solid #eee5da;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .tc .testInfo{width:100%;max-width:100%;margin:auto auto 0;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ body .tc.tc .tcGrid button{padding:12px 10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tc,.tcReveal,.tcGrid,.tcList,.tc .testInfo[open],.applyFlow{animation:tcEnter .3s cubic-bezier(.22,.8,.25,1)}
+ @keyframes tcEnter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+}
+.hasDesk .memberDesk .application form:not(:has(.auForms))>button.tcContinue:last-child{display:block;background:#624631;color:white;animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .tc .tcReveal{animation:tcUnfold .32s ease-out}
+ @keyframes tcUnfold{from{clip-path:inset(0 0 85%);opacity:.2;transform:translateY(-8px)}to{clip-path:inset(0);opacity:1;transform:none}}
+ @supports (interpolate-size:allow-keywords){
+ .tc .tcReveal{interpolate-size:allow-keywords;animation:tcExpand .3s ease-out}
+ @keyframes tcExpand{from{height:0;overflow:hidden;opacity:.1}to{height:auto;overflow:hidden;opacity:1}}
+ }
+}

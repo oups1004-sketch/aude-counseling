@@ -1,4 +1,5 @@
-import {singleAssessmentTests} from "../prices"
+import {forService} from '../forms/model'
+import {selection} from "../prices"
 import {catalog,receipt} from "../forms/server";
 import {readAnswers} from "../forms/model";
 import { admin, validId } from "../lib/tat";
@@ -29,17 +30,17 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
     const member=await currentMember()
     if(member?.id!==id)redirect("/account")
     const type=get("service")==="개인상담 · 60분"?"counseling":"assessment"
-    if(!['개인상담 · 60분','단일 심리검사','심리검사 패키지','맞춤형 검사'].includes(get('service'))||
-       (get('service')==='단일 심리검사'?!['상담자와 상의 후 결정',...singleAssessmentTests.map(([n,p])=>n+' · '+p)].includes(get('test')):!!get('test'))
-       )redirect(back+'&error=input')
+    const selected=selection(get('service'),get('test'))
+    if(data.getAll('service').length!==1||data.getAll('test').length>1||(type==='assessment'?!selected:!!get('test')))redirect(back+'&error=input')
+    const label=selected?.label||get('service')
     const all=await catalog()
-    const docs=[all.find(d=>d.key===type)!,all.find(d=>d.key==="privacy")!]
+    const docs=[forService(all.find(d=>d.key===type)!,get("service")),all.find(d=>d.key==="privacy")!]
     if(get("versions")!==docs.map(d=>d.rev).join(","))redirect(back+"&error=changed")
     try{
       const answers=readAnswers(docs,data)
-      docs[0]={...docs[0],fields:[{id:'selection',type:'안내문',label:[get('service'),get('test')].filter(Boolean).join(' · ')},...docs[0].fields]}
+      docs[0]={...docs[0],fields:[{id:'selection',type:'안내문',label},...docs[0].fields]}
       const record=receipt(docs,answers,member.name,id,key)
-      payload={body:[get("service"),get("test")].filter(Boolean).join(" · "),details:{docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),reason:answers[type+":reason"]?.[0]||""}}
+      payload={body:label,details:{selected,docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),reason:answers[type+":reason"]?.[0]||""}}
     }catch{redirect(back+"&error=input")}
   } else if (kind==="file") {
     const file = data.get("file");

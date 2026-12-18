@@ -27,8 +27,8 @@ const endpoint='/rest/v1/aude_request_queue?select=*'
 const stamp=(v:string)=>new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'})
 function serviceLabel(body:string){
  if(body.startsWith('개인상담'))return '개인상담'
- if(body.includes('패키지'))return '검사 패키지'
- if(body.includes('맞춤'))return '맞춤형 검사'
+ if(body.includes('패키지')||body.startsWith('기본 성격검사'))return '기본 성격검사 3종'
+ if(body.includes('맞춤'))return '개인 맞춤형 검사'
  const test=body.split('·')[1]?.trim()
  return test&&!/상의|결정|원$|분$/.test(test)?test:'심리검사'
 }
@@ -76,7 +76,7 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  </div></section>
  <h2 style={{margin:'22px 0 0'}}>신청서 작성 내용</h2>
  <div className="requestSummary">
- <div><small>신청 항목</small><p>{r.body}</p></div>
+ <div><small>신청 항목</small><p>{legacy?.selected?.label||r.body}</p></div>
  {fields.length?fields.map(f=><div key={f.key}><small>{f.label}</small><p>{f.file?
  (/^data:(application\/pdf|image\/(jpeg|png));base64,/.test(f.values[0])?<a download="첨부파일" href={f.values[0]}>첨부파일 저장</a>:'첨부파일 있음')
  :f.values.join(' · ')}</p></div>):<>

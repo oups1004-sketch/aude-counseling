@@ -19,12 +19,13 @@ function Attach({name,required}:{name:string,required?:boolean}){
  useEffect(()=>{const el=field.current;if(el)el.setCustomValidity(el.files?.length&&!src?'첨부 파일을 확인하세요.':'')},[src])
  return <><Attachment inputRef={field} caption="파일 첨부" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
 }
-export function Fields({docs,record,preview=false,flow=false,email}:{email?:string;docs:Doc[],record?:Receipt,preview?:boolean,flow?:boolean}){
+export function Fields({docs,record,preview=false,flow=false,email,summary}:{summary?:string;email?:string;docs:Doc[],record?:Receipt,preview?:boolean,flow?:boolean}){
  const [step,go]=useState(0)
  const root=useRef<HTMLDivElement>(null)
  const {pending}=useFormStatus()
  const wizard=flow&&!record&&!preview
- const steps=['동의',docs[1]?.key==='assessment'?'검사 목적':'상담 주제',docs[1]?.key==='assessment'?'결과 활용':'상담 목표','나와 가족','희망 일정']
+ const steps=['동의',docs[1]?.key==='assessment'?'검사 목적':'상담 주제',docs[1]?.key==='assessment'?'결과 활용':'상담 목표','나와 가족','희망 일정','신청 내용 확인']
+ const [review,setReview]=useState<[string,string][]>([])
  const last=step===steps.length-1
  function move(n:number){
   if(pending||n>step&&step===0&&(a["privacy:consent"]?.[0]!=="동의"||a["privacy:sensitiveConsent"]?.[0]!=="동의"))return
@@ -33,6 +34,16 @@ export function Fields({docs,record,preview=false,flow=false,email}:{email?:stri
   if(n>step){
    const invalid=Array.from(el.closest('form')!.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea')).find(x=>!x.closest('[hidden]')&&!x.validity.valid)
    if(invalid){invalid.reportValidity();return}
+  }
+  if(n===steps.length-1){
+   const form=new FormData(el.closest('form')!)
+   const rows:[string,string][]=[]
+   for(const d of docs.slice(1))for(const f of visible(d,a)){
+    const k=fieldKey(d,f)
+    const entries=f.id==='familyMembers'?form.getAll(k+'.index').map((id,i)=>String(form.getAll(k+'.relation')[i])+' · '+form.get(k+'.level.'+id)):form.getAll(k).map(String).filter(Boolean)
+    if(entries.length)rows.push([f.label,entries.join(', ')])
+   }
+   setReview(rows)
   }
   go(n)
   requestAnimationFrame(()=>{
@@ -77,10 +88,11 @@ export function Fields({docs,record,preview=false,flow=false,email}:{email?:stri
  const keep=docs.flatMap(doc=>visible(doc,next).map(t=>fieldKey(doc,t)))
  for(const name of Object.keys(next))if(!keep.includes(name)) delete next[name]
  set(next)
- }}/>{o}</label>)}</div>:f.type==='장문형'?<textarea {...props} rows={3} placeholder={f.id==='familyNote'?'예) 언니와 자주 연락하고, 부모님과는 따로 살아요. 이름은 적지 않아도 돼요.':undefined}/>:f.type==='파일'?<Attach name={k} required={f.required}/>:<input {...props} type={f.type==='날짜'?'date':'text'}/>}
+ }}/>{o}</label>)}</div>:f.type==='장문형'?<textarea {...props} rows={3} placeholder={d.fields.some(x=>x.id==='callback')&&f.id==='reason'?'예) 사람들과 가까워지면 부담스러워서 피하게 돼요.':d.fields.some(x=>x.id==='callback')&&f.id==='goal'?'예) 원래 예민한 편인지 최근 스트레스 때문인지 궁금해요.':f.id==='familyNote'?'예) 언니와 자주 연락하고, 부모님과는 따로 살아요. 이름은 적지 않아도 돼요.':undefined}/>:f.type==='파일'?<Attach name={k} required={f.required}/>:<input {...props} type={f.type==='날짜'?'date':'text'}/>}
  {!record&&f.required&&f.type==='동의'&&values[0]==='미동의'&&<input className="auGuard" aria-label="필수 동의 미완료" required value="" readOnly={false} onChange={()=>{}}/>}
  {!record&&f.required&&f.type==='동의'&&values[0]==='미동의'&&<p role="alert">동의하지 않으면 제출할 수 없습니다. 상담자에게 문의해 주세요.</p>}</div>
  })}</div>)}</article>})}
+ {wizard&&last&&<div className="flowStep tcReview"><strong>{summary}</strong>{review.map(([q,v],i)=><div key={i}><small>{q}</small><p>{v}</p></div>)}</div>}
  {wizard&&<div className="flowNav">
  {step>0&&<button type="button" disabled={pending} onClick={()=>move(step-1)}>이전</button>}
  {last?<button key="send" type="submit" disabled={pending}>{pending?'신청 중…':'신청하기'}</button>:<button key="next" type="button" onClick={()=>move(step+1)} disabled={step===0&&(a['privacy:consent']?.[0]!=='동의'||a['privacy:sensitiveConsent']?.[0]!=='동의')}>{step===3?'희망 일정 선택하기':'다음'}　→</button>}

@@ -15,40 +15,7 @@ function ArrowIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 }
 
-const testCategories = [
-  {
-    name: "기질·성격",
-    tests: [
-      ["TCI", "타고난 기질과 성장하며 형성된 성격 특성을 살펴봅니다."],
-      ["MBTI", "에너지를 얻고 정보를 받아들이며 판단하고 생활하는 선호 방식을 알아봅니다."],
-      ["NEO-PI", "성격을 다섯 가지 주요 특성과 세부 특성으로 나누어 폭넓게 이해합니다."],
-    ],
-  },
-  {
-    name: "정서·심리",
-    tests: [
-      ["MMPI", "현재의 정서 상태와 심리적 어려움, 성격적 특징을 폭넓게 이해합니다."],
-      ["SCT", "미완성 문장을 완성하며 자신과 관계, 가족, 미래에 관한 생각을 살펴봅니다."],
-    ],
-  },
-  {
-    name: "진로·학습",
-    tests: [
-      ["Strong", "다양한 활동과 직업에 대한 흥미를 살펴보고 진로 탐색의 방향을 찾습니다."],
-      ["U&I", "학습 과정에서 나타나는 성격과 행동 특성, 공부 방법을 살펴봅니다."],
-    ],
-  },
-  {
-    name: "심층·투사",
-    tests: [
-      ["TAT", "그림을 보고 만든 이야기를 통해 관계 경험과 내면의 욕구·갈등을 탐색합니다."],
-      ["Rorschach", "잉크반점에 대한 반응을 바탕으로 사고와 정서, 현실을 경험하는 방식을 종합적으로 살펴봅니다."],
-      ["HTP", "집·나무·사람 그림을 통해 자기상과 관계 경험, 정서적 특징을 탐색합니다."],
-      ["KFD", "가족이 무언가를 하는 그림을 통해 가족관계에 대한 개인의 경험과 인식을 살펴봅니다."],
-    ],
-  },
-] as const;
-
+import TestCatalog from './TestCatalog'
 import { singleAssessmentTests } from "./prices";
 
 export default function Home({journal}:{journal:React.ReactNode}) {
@@ -66,10 +33,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   const [storyError, setStoryError] = useState("");
   const [storyStatus, setStoryStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [testModalOpen, setTestModalOpen] = useState(false);
-  const [activeTestCategory, setActiveTestCategory] = useState(0);
   const [counselingModalOpen, setCounselingModalOpen] = useState(false);
-  const [selectedAssessmentPackage, setSelectedAssessmentPackage] = useState<"single" | "basic" | "deep" | "">("");
-  const [assessmentCatalogOpen, setAssessmentCatalogOpen] = useState(false);
   const [capacityModalOpen, setCapacityModalOpen] = useState(false);
   const [counselingOpen, setCounselingOpen] = useState(true);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
@@ -110,7 +74,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector(".testInfo[open]")) return;
       setTestModalOpen(false);
       setCounselingModalOpen(false);
       setCapacityModalOpen(false);
@@ -318,9 +282,9 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <h3>심리검사·해석상담</h3>
 
             <strong>단일 검사 · {singleAssessmentTests[0][1]}~</strong>
-            <p className="testDuration">검사 1종당 해석상담 <b>40분</b></p>
+            <p className="testDuration">해석상담 <b>단일 40분 · 기본 3종 및 맞춤형 80분</b></p>
             <p>요약 해석본 제공</p>
-            <p>단일 검사 · 패키지 · 맞춤형 검사</p>
+            <p>기본 3종 · 개인 맞춤형 각 140,000원</p>
             <button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button>
           </article>
         </div>
@@ -402,23 +366,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <button className="testModalClose" type="button" onClick={() => setTestModalOpen(false)} aria-label="검사 안내 닫기">×</button>
             <p className="testModalEyebrow">PSYCHOLOGICAL TESTS</p>
             <h2 id="test-modal-title">심리검사 종류</h2>
-            <div className="testTabs" role="tablist" aria-label="심리검사 영역">
-              {testCategories.map((category, index) => (
-                <button key={category.name} type="button" role="tab" aria-selected={activeTestCategory === index} className={activeTestCategory === index ? "active" : ""} onClick={() => setActiveTestCategory(index)}>
-                  {category.name}
-                </button>
-              ))}
-            </div>
-            <div className="testModalList" role="tabpanel">
-              {testCategories[activeTestCategory].tests.map(([name, description]) => (
-                <details key={name}>
-                  <summary><strong>{name}</strong><span aria-hidden="true">＋</span></summary>
-                  <p>{description}</p>
-                </details>
-              ))}
-            </div>
-            {activeTestCategory === 3 && <p className="testModalNote">투사검사는 진행 방식과 실시 환경을 별도로 협의합니다.</p>}
-            <p className="testModalFootnote">검사에 따라 진행 방식과 소요 시간, 비용이 달라질 수 있습니다.</p>
+            <TestCatalog/>
           </section>
         </div>
       )}
@@ -439,7 +387,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
                   </button>
                   <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { window.location.assign("/account?mode=login&apply=assessment") }}>
                     <strong>{assessmentOpen ? "심리검사 신청하기" : "현재 심리검사 신청 마감"}</strong>
-                    <p>{assessmentOpen ? "단일 검사 1종당 해석상담 40분" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
+                    <p>{assessmentOpen ? "해석상담 · 단일 40분 / 기본 3종 및 맞춤형 80분" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
                     <small>{assessmentOpen ? "단일 검사 · 60,000원~" : "신청 가능 시 다시 안내하겠습니다."}</small>
                     <ArrowIcon />
                   </button>
