@@ -134,6 +134,10 @@ export default function AdminPage() {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.detail || result.error || "목록을 불러오지 못했습니다.");
     }
+    if(home&&new URLSearchParams(window.location.search).get("room")==="1"){
+      window.location.replace("/account")
+      return
+    }
     const loaded:Submission[]=await response.json();
     setItems(home?loaded:loaded.filter(item=>(item.kind==="story")===(window.location.pathname==="/admin/stories")));
     const params = new URLSearchParams(window.location.search);
@@ -170,6 +174,10 @@ export default function AdminPage() {
       const result = await response.json().catch(() => ({}));
       setLoginError(result.error || "로그인하지 못했습니다.");
       return;
+    }
+    if(new URLSearchParams(window.location.search).get("room")==="1"){
+      window.location.replace("/account")
+      return
     }
     window.location.reload();
   }

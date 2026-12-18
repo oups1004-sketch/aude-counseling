@@ -29,6 +29,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   const intent=apply==="assessment"||apply==="counseling"?apply:"";
   const signup = mode === "signup";
   const reset = mode === "reset";
+  const needsCode=!smsReady&&(reset||(signup&&!preview))
   const suffix=intent?"&apply="+intent:"";
   const member = await currentMember();
   const jar=await cookies()
@@ -46,6 +47,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
       {changed==="1" && !signup && !reset && <p role="status">비밀번호가 변경됐습니다. 새 비밀번호로 로그인해 주세요.</p>}
       {reset && <p>가입할 때 인증한 연락처로 인증한 뒤 새 비밀번호를 입력해 주세요.</p>}
 
+      {preview&&!signup&&!reset&&<p role="status">테스트 회원으로 로그인합니다.</p>}
       <form action={submitAccount}>
         <input type="hidden" name="apply" value={intent}/>
         {signup && <label>이름<input name="name" autoComplete="name" placeholder="이름" required maxLength={40}/></label>}
@@ -72,12 +74,13 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
           <input type="checkbox" name="remember" value="yes" defaultChecked={checked}/>아이디 저장
         </label>}
         {error && <p role="alert">{errors[error]}</p>}
-        <AuthButton disabled={(!preview||reset) && !smsReady} action={signup?"signup":reset?"reset":"login"}/>
+        <AuthButton disabled={needsCode} action={signup?"signup":reset?"reset":"login"}/>
       </form>
       <nav className="authLinks">
         {(!signup && !reset)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
       </nav>
-      {(!preview||reset) && !smsReady && <section className="signupNotice">{!signup && !reset && <p>연락처 인증 준비 중입니다.</p>}</section>}
+      {needsCode&&<section className="signupNotice"><p>연락처 인증 준비 중으로 {reset?"비밀번호 변경":"신규 가입"}은 잠시 이용할 수 없어요.</p></section>}
+      {!signup&&!reset&&!preview&&!smsReady&&<p style={{textAlign:"center",fontSize:14,lineHeight:1.7}}>테스트 회원은 <a href="/admin?room=1" style={{textDecoration:"underline"}}>오피스 로그인 후 룸으로 돌아가기</a></p>}
     </>}
   </main>;
 }

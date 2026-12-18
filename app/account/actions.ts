@@ -20,7 +20,6 @@ export async function requestCode(channel:Channel,value:string,reset=false) {
 export async function currentMember() {return lookupMember()}
 const lookupMember=cache(async function lookupMember(){
   const preview=await admin();
-  if (!preview && !smsReady) return null;
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
@@ -36,9 +35,10 @@ export async function requestProfileCode(value:string){
 
 export async function submitAccount(form: FormData) {
   const preview=await admin();
-  if (!preview && !smsReady) redirect("/account?mode=signup");
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const action = form.get("action");
+  if (!smsReady && (action==="reset" || (action==="signup" && !preview)))
+    redirect(action==="reset"?"/account?mode=reset":"/account?mode=signup");
   const jar = await cookies();
   if (action === "logout") {
     const token = jar.get(cookie)?.value;
