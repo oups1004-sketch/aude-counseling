@@ -71,3 +71,36 @@
 @media(max-width:760px){.officeFrame .caseEntry .caseTags{flex-direction:column;align-items:flex-end;gap:5px}.officeFrame .casePage a.caseEntry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 
 .casePage a.caseEntry{display:grid;text-decoration:none;color:inherit;cursor:pointer;width:100%;box-sizing:border-box}
+
+.caseLaunch{display:grid;grid-template-columns:1.35fr 1.35fr repeat(5,1fr);gap:4px;padding:12px}
+.caseLaunch+.caseLaunch{border-top:1px solid #edf0f5}
+.officeFrame :is(.caseLaunch,.drawerTools) button{border:none;background:transparent;color:#29405b;font:inherit;cursor:pointer;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:7px;padding:12px 3px;transition:background .16s}
+.officeFrame :is(.caseLaunch,.drawerTools) button:is(:hover,:focus-visible){background:#edf4ff;color:#205cae}
+.caseLaunch span{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.caseLaunch svg{color:#597ba6}
+.caseLaunch small{font-size:12px;color:#637389}
+.caseLaunch small[data-alert=true]{color:#b54b22;font-weight:600}
+.officeFrame .caseLaunch button:first-child{justify-items:start;padding-left:12px;overflow-wrap:anywhere}
+.caseLaunch strong{font-size:16px}
+body:has(.caseDrawer[open]){overflow:hidden}
+.officeFrame dialog.caseDrawer{position:fixed;inset:0 0 0 auto;margin:0;padding:0;border:none;width:max(720px,64vw);max-width:100vw;height:100dvh;max-height:none;box-shadow:-10px 0 46px #11234221;background:#f7f9fc;color:#24384e;overflow:hidden}
+.caseDrawer[open]{animation:caseSlide .25s ease-out}
+.caseDrawer::backdrop{background:#12294440}
+.caseDrawer[data-wide=true]{width:100vw!important}
+.drawerTools{position:absolute;right:3%;top:15px;display:flex;gap:4px;z-index:2}
+.officeFrame .drawerTools button{width:40px;height:40px;background:white}
+.drawerScroll{height:100%;overflow:auto;overscroll-behavior:contain;container-type:inline-size}
+.drawerScroll>p{padding:60px 5%}
+.officeFrame .drawerScroll .caseDetail{padding-top:21px}
+.drawerScroll .caseDetail>header{padding-right:94px;min-height:36px}
+.drawerScroll .caseDetail>nav{flex-wrap:nowrap;padding-bottom:6px}
+.drawerScroll .caseDetail>nav button{flex:none;padding:10px 13px}
+@keyframes caseSlide{from{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.caseDrawer[open]{animation:none}}
+@media(max-width:1050px){
+.caseLaunch{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px}
+.officeFrame .caseLaunch button:first-child{grid-column:1/-1;display:flex;justify-content:flex-start;align-items:center}
+.caseLaunch span{font-size:13px;gap:4px}
+.caseLaunch small{font-size:11px}
+}
+@media(max-width:530px){.caseLaunch span svg{display:none}.drawerTools button:first-child{display:none}}
