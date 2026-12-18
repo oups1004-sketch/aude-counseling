@@ -4,7 +4,8 @@ import {createContext,useContext,useRef} from 'react'
 import {UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare,Maximize2,Minimize2,X} from 'lucide-react'
 const labels=['기본정보','신청서','상담기록','심리검사','수납 내역','1:1 대화']
 const icons=[UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare]
-const Drawer=createContext<null|(()=>void)>(null)
+import './case-actions.css'
+const Drawer=createContext<null|((status?:string)=>void)>(null)
 import {useRouter} from 'next/navigation'
 import {usePeople,PeopleSearch,displayPhone,hit,matches} from '../PeopleSearch'
 import Room, {roomRequest} from "../../room/Room";
@@ -69,7 +70,8 @@ export default function Directory(ctx:Context) {
       if(token===serial.current)render(<button onClick={()=>open(client,index)}>불러오기 실패 · 다시 시도</button>)
     }
   }
-  function hide(){
+  function hide(next?:string){
+    if(next)setFilter(next)
     serial.current++
     panel.current?.close()
     render(null)
@@ -82,7 +84,7 @@ export default function Directory(ctx:Context) {
     if(!el?.querySelector('[data-office-dirty=true]')||confirm('저장하지 않은 내용을 버릴까요?'))hide()
   }
   const {query,change,box}=usePeople(ctx.detail?'':'clients',auth==='ready')
-  const [filter,setFilter]=useState('전체')
+  const [filter,setFilter]=useState('진행')
   const [serviceFilter,setServiceFilter]=useState('전체')
   const [selected, setSelected] = useState<Client | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,16 +114,17 @@ export default function Directory(ctx:Context) {
     return () => { active = false; clearInterval(timer); };
   }, [auth, selected]);
 
-  const filtered=useMemo(()=>clients.filter(c=>(filter==='전체'||filter===c.status)&&(serviceFilter==='전체'||c.serviceTypes?.includes(serviceFilter))&&matches(query,c.clientCode,c.name,c.contact,c.service)),[clients,filter,serviceFilter,query])
+  const filtered=useMemo(()=>clients.filter(c=>(filter===(statuses.includes(c.status)?c.status:'진행'))&&(serviceFilter==='전체'||c.serviceTypes?.includes(serviceFilter))&&matches(query,c.clientCode,c.name,c.contact,c.service)),[clients,filter,serviceFilter,query])
   if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
-  if(ctx.detail)return selected?<ClientModal ctx={ctx} key={selected.id+":"+selected.sessions.length} client={selected} busy={busy} setBusy={setBusy} onClose={dismiss||(()=>router.push("/admin/clients"))} onAssessmentsChange={records=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,assessments:records}:c));setSelected(c=>c?{...c,assessments:records}:c);}} onSaved={async () => { await load(); }} />:<main className="casePage">기록을 찾을 수 없습니다. <a href="/admin/clients">목록 보기</a></main>
+  if(ctx.detail)return selected?<ClientModal ctx={ctx} key={selected.id+":"+selected.sessions.length} client={selected} busy={busy} setBusy={setBusy} onClose={dismiss?()=>dismiss():(()=>router.push("/admin/clients"))} onAssessmentsChange={records=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,assessments:records}:c));setSelected(c=>c?{...c,assessments:records}:c);}} onSaved={async () => { await load(); }} />:<main className="casePage">기록을 찾을 수 없습니다. <a href="/admin/clients">목록 보기</a></main>
   return (
     <main className="casePage">
       <section>
         <header><h1>내담자 관리 <small className="peopleCount" aria-live="polite">{filtered.length}명</small></h1>
-        <div className="peopleTools"><select aria-label="서비스 유형" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>{['전체','개인상담','심리검사'].map(v=><option key={v} value={v}>{v==='전체'?'전체 서비스':v}</option>)}</select><select aria-label="상담 상태" value={filter} onChange={e=>setFilter(e.target.value)}>{['전체',...statuses].map(v=><option value={v} key={v}>{v==='진행'?'상담 중':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
+        <div className="peopleTools"><select aria-label="서비스 유형" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>{['전체','개인상담','심리검사'].map(v=><option key={v} value={v}>{v==='전체'?'전체 서비스':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
+        <div className="caseFilters" role="group" aria-label="상담 상태">{statuses.map(v=><button type="button" key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{v==='진행'?'진행 중':v} <span>{clients.filter(c=>(statuses.includes(c.status)?c.status:'진행')===v&&(serviceFilter==='전체'||c.serviceTypes?.includes(serviceFilter))&&matches(query,c.clientCode,c.name,c.contact,c.service)).length}</span></button>)}</div>
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"||serviceFilter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <div ref={box}>{filtered.map(client=>{
@@ -161,7 +164,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   const [sessionDirty,mark]=useState(false)
   const [name, setName] = useState(client.name);
   const [contact, setContact] = useState(client.contact || "");
-  const [status, setStatus] = useState(client.status);
+  const status=client.status;
   
   const [complaint,setComplaint]=useState(client.complaint||"");
   const [memo] = useState(client.memo || "");
@@ -173,12 +176,23 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   const dirty=roomDirty||assessmentDirty||sessionDirty||name!==client.name||contact!==(client.contact||"")||status!==client.status||memo!==(client.memo||"")||goal!==(client.goal||"")||complaint!==(client.complaint||"")
   async function patch(payload: Record<string, unknown>) {
     setBusy(true);
-    const response = await officeFetch("/api/admin/clients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: client.id, ...payload }) });
+    const response = await officeFetch("/api/admin/clients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: client.id, ...payload }) }).catch(()=>null);
     setBusy(false);
+    if(!response){alert("연결을 확인하고 다시 시도해 주세요.");return false}
     if (!response.ok) { alert((await response.json().catch(() => ({}))).error || "저장하지 못했습니다."); return false; }
     return true;
   }
 
+  async function transition(next:string){
+    if(busy)return
+    if(dirty){alert('작성 중인 내용을 먼저 저장하거나 취소해 주세요.');return}
+    const verb=next==='진행'?'재개':next==='휴식'?'휴식으로 변경':'종결'
+    if(!confirm(client.name+'님의 상담을 '+verb+'하시겠어요?'+(next==='진행'?'':'\n기록은 보존되고 기존 예약은 자동 취소되지 않습니다.')))return
+    if(await patch({status:next})){
+      if(inDrawer)inDrawer(next)
+      else onSaved()
+    }
+  }
   async function save() { if(sessionDirty){alert("회기 기록을 먼저 저장해 주세요.");return} if (assessmentDirty) { alert("작성 중인 검사 내용을 먼저 저장하거나 취소해 주세요."); return; } if (await patch({ name, contact, status, memo, complaint,goal })) onSaved(); }
 
   async function addSession(event: FormEvent<HTMLFormElement>) {
@@ -193,8 +207,8 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     <header><div><h1>{client.name} <em>{client.status==="진행"?"상담 중":client.status}</em></h1></div></header>
     <nav style={{display:"flex",overflowX:"auto",whiteSpace:"nowrap"}}>{labels.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab){if(t==="1:1 대화")visit(true);show(t)}else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</nav>
     <div className="caseSheet">
-    <div hidden={tab!=="기본정보"}><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}>{statuses.map((v) => <option key={v} value={v}>{v === "진행" ? "상담 중" : v}</option>)}</select></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
-    <button className="sendDocs" disabled={busy} onClick={save}>저장</button>
+    <div hidden={tab!=="기본정보"}><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
+    <div className="caseActions">{statuses.filter(v=>v!==status).map(v=><button key={v} data-state={v} disabled={busy} onClick={()=>transition(v)}>{v==='진행'?'상담 재개':v}</button>)}<button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
     </div>
     <div hidden={tab!=="신청서"}>{ctx.member?<>{ctx.requests}{ctx.papers}</>:<p>연결된 회원 신청서가 없습니다.</p>}</div>
     <div hidden={tab!=="수납 내역"}>
@@ -208,7 +222,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     </div>
     <div hidden={tab!=="상담기록"}><div className="clientEditGrid"><label className="wide">상담 목표<textarea value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label></div>
     <label style={{display:"grid",gap:8,margin:"20px 0"}}>주요 호소문제<textarea rows={3} maxLength={4000} value={complaint} onChange={e=>setComplaint(e.target.value)}/></label>
-    <button className="sendDocs" disabled={busy} onClick={save}>저장</button>
+    <div className="caseActions recordSave"><button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
     <div className="sessionSection"><div className="sessionHeading"><h3>회기 기록 <span>{client.sessionCount}</span></h3><button onClick={()=>{if(!sessionDirty||confirm("작성 중인 회기 기록을 지울까요?")){mark(false);setSessionOpen(!sessionOpen)}}}>+ 회기 기록</button></div>{sessionOpen && <form onChange={()=>mark(true)} className="sessionForm" onSubmit={addSession}><label>회기<input name="sessionNo" type="number" min="1" defaultValue={client.sessionCount + 1} /></label><label>상담일<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} /></label><label className="wide">회기 요약<textarea name="summary" rows={5} required placeholder="주요 호소, 상담 내용, 관찰 등을 기록" /></label><label className="wide">다음 회기 계획<textarea name="nextPlan" rows={3} /></label><button className="workspacePrimary wide" disabled={busy}>{busy ? "저장 중…" : "회기 저장"}</button></form>}
       <div className="sessionList">{[...client.sessions].reverse().map((session) => <article key={session.id}><div><b>{session.sessionNo}회기</b><span>{session.date}</span></div><p>{session.summary || "요약 없음"}</p>{session.nextPlan && <small>다음 계획 · {session.nextPlan}</small>}</article>)}{client.sessions.length === 0 && <p className="sessionEmpty">기록 없음</p>}</div></div>
     </div><div hidden={tab!=="심리검사"}>{(tab==="심리검사"||assessmentDirty)&&<AssessmentRecords onRecordsChange={onAssessmentsChange} clientName={client.name} clientId={client.id} initial={client.assessments || []} onDirty={setAssessmentDirty} />}

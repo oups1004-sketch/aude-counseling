@@ -1,5 +1,5 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname,useRouter } from "next/navigation";
 import {Count} from './members/Tabs'
 import {forgetPeople} from "./PeopleSearch";
 import { useEffect, useState } from "react";
@@ -18,8 +18,6 @@ import {
 
 const sections = [
   { key: "home", href: "/admin", label: "홈", icon: House },
-  { key: "applications", href: "/admin/applications", label: "신청 관리", icon: Inbox },
-  { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
     key: "calendar",
     href: "/admin/calendar",
@@ -27,6 +25,8 @@ const sections = [
     icon: CalendarDays,
   },
 
+  { key: "applications", href: "/admin/applications", label: "신청 관리", icon: Inbox },
+  { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
     key: "assessments",
     href: "/admin/assessments",
@@ -48,6 +48,7 @@ function canLeave() {
 
 export default function AdminHeader() {
   const pathname = usePathname();
+  const router=useRouter()
   const [pending,setPending]=useState("")
   useEffect(()=>{setPending("")},[pathname])
   useEffect(()=>{if(pending){const id=setTimeout(()=>setPending(""),4000);return ()=>clearTimeout(id)}},[pending])
@@ -68,6 +69,7 @@ export default function AdminHeader() {
   }
 
   function warm(href: string) {
+    if(href==="/admin/members"&&pathname!==href){router.prefetch(href);return}
     if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage, .letters, .threadPage")) return;
     const resources: Record<string,string[]> = {
       "/admin": ["submissions?view=home","operations","home-counts","member-applications"],

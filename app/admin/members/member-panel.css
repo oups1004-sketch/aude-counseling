@@ -1,0 +1,32 @@
+body:has(.mpDialog[open]){overflow:hidden}
+dialog.mpDialog{box-sizing:border-box;position:fixed;inset:0 0 0 auto;margin:0;padding:0;border:0;width:min(490px,100%);max-width:100vw;height:100dvh;max-height:100dvh;background:white;color:#192c47;overflow:auto;overscroll-behavior:contain;box-shadow:-16px 0 60px #10294518}
+.mpDialog::backdrop{background:#10213a4a}
+@media(prefers-reduced-motion:no-preference){.mpDialog[open]{animation:mpOpen .24s cubic-bezier(.2,.8,.25,1)}@keyframes mpOpen{from{transform:translateX(100%)}to{transform:none}}}
+.mpDialog .mpClose,.mpCard .mpHead summary{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:#f4f7fb;color:#526680;cursor:pointer;font-size:17px}
+.mpDialog button.mpClose{position:absolute;top:24px;right:20px;z-index:3;font-size:24px;line-height:1;padding:0}
+.mpCard,.mpLoading{box-sizing:border-box;padding:26px clamp(20px,4vw,30px);color:#1c2c43;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.mpLoading strong{font-size:24px}
+.mpLoading span,.mpCard small,.mpCard dt{color:#64748b;font-size:13px}
+.mpCard.mpStandalone{margin:30px auto;max-width:680px;border:1px solid #e6ebf1;border-radius:20px;background:white}
+.mpCard.mpStandalone>.mpHead{margin-top:18px}
+.mpCard .mpHead{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.mpDialog .mpHead{padding-right:44px}
+.mpCard .mpHead h1{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 3px;font-size:24px;font-weight:700;letter-spacing:-.04em}
+.mpCard .mpHead em{font:600 13px/1.6 sans-serif;background:#eaf2ff;color:#225fc0;border-radius:20px;padding:3px 10px}
+.mpHead details{position:relative}
+.mpHead summary::-webkit-details-marker{display:none}
+.mpHead details>div{position:absolute;top:46px;right:0;z-index:4;display:grid;background:white;padding:6px;border:1px solid #e1e8f1;box-shadow:0 12px 32px #0a21451c;border-radius:14px;width:190px}
+.mpCard .mpHead details :is(a,button){display:block;text-decoration:none;border:none;border-radius:9px;background:white;font:inherit;color:inherit;padding:12px;text-align:left;cursor:pointer;width:100%;box-sizing:border-box}
+.mpHead details :is(a,button):hover{background:#eff5ff}
+.mpCard .mpInfo{display:grid;gap:14px;margin:20px 0;padding:20px 0 0;border-top:1px solid #e6ebf2}
+.mpCard .mpInfo div{display:grid;grid-template-columns:90px 1fr;align-items:baseline}
+.mpCard dd{margin:0;font-weight:550}
+.mpCard .mpNumbers{display:grid;grid-template-columns:1fr 1.4fr 1fr;background:#f4f8fe;border-radius:16px;padding:17px 4px;margin:22px 0;text-align:center}
+.mpNumbers div+div{border-left:1px solid #dbe5f2}
+.mpCard .mpNumbers dd{font-size:16px;margin-top:6px;padding:0 5px;word-break:keep-all}
+.mpCard h2{font-size:16px;margin:0 0 10px}
+.mpCard a.mpLatest{display:grid;gap:4px;text-decoration:none;color:inherit;padding:14px 16px;border:1px solid #e2e9f2;border-radius:14px}
+.mpCard .mpFoot{display:flex;gap:10px;position:sticky;bottom:0;background:white;padding:18px 0 max(8px,env(safe-area-inset-bottom));margin-top:12px}
+.mpCard .mpFoot a{flex:1;text-align:center;background:#edf3fb;color:#265797;padding:14px 4px;border-radius:12px;text-decoration:none;font-weight:650;font-size:14px}
+.mpCard .mpFoot a:last-child{background:#235fc1;color:white}
+@media(max-height:740px){.mpCard .mpInfo{gap:8px;margin:14px 0;padding-top:14px}.mpCard .mpNumbers{margin:14px 0;padding:12px 0}.mpCard .mpFoot{margin-top:4px}}
