@@ -1,5 +1,10 @@
 "use client";
 
+import {createContext,useContext,useRef} from 'react'
+import {UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare,Maximize2,Minimize2,X} from 'lucide-react'
+const labels=['기본정보','신청서','상담기록','심리검사','수납 내역','1:1 대화']
+const icons=[UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare]
+const Drawer=createContext<null|(()=>void)>(null)
 import {useRouter} from 'next/navigation'
 import {usePeople,PeopleSearch,displayPhone,hit,matches} from '../PeopleSearch'
 import Room, {roomRequest} from "../../room/Room";
@@ -15,7 +20,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 type SessionRecord = { id: string; date: string; sessionNo: number; summary: string; nextPlan: string };
 type Client = {
   id: string;
-  charges?: {id:string;title:string;date?:string;status:string;net:number;due:number;payments:{date:string;method:string;direction:string;amount:number}[]}[];
+  balance?:string; charges?: {id:string;title:string;date?:string;status:string;net:number;due:number;payments:{date:string;method:string;direction:string;amount:number}[]}[];
   clientCode: string;
   name: string;
   contact: string | null;
@@ -37,12 +42,45 @@ type Client = {
 
 const statuses = ["진행", "휴식", "종결"];
 
-type Context={detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
+type Context={openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
 export default function Directory(ctx:Context) {
   const [unread, setUnread] = useState<string[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [auth, setAuth] = useState<"checking" | "ready" | "login">("checking");
   const router=useRouter()
+  const dismiss=useContext(Drawer)
+  const panel=useRef<HTMLDialogElement>(null)
+  const serial=useRef(0)
+  const [content,render]=useState<React.ReactNode>(null)
+  const [wide,expand]=useState(false)
+  async function open(client:Client,index:number){
+    const tab=labels[index]
+    if(!ctx.openAction)return router.push('/admin/clients?client='+client.id+'&tab='+encodeURIComponent(tab))
+    const token=++serial.current
+    expand(false)
+    panel.current?.querySelector(".drawerScroll")?.scrollTo(0,0)
+    render(<p role="status">불러오는 중…</p>)
+    panel.current?.showModal()
+    void officeFetch('/api/admin/clients?client='+client.id).catch(()=>{})
+    try{
+      const node=await ctx.openAction(client.id,tab)
+      if(token===serial.current)render(node)
+    }catch{
+      if(token===serial.current)render(<button onClick={()=>open(client,index)}>불러오기 실패 · 다시 시도</button>)
+    }
+  }
+  function hide(){
+    serial.current++
+    panel.current?.close()
+    render(null)
+    void load().catch(()=>setAuth('login'))
+    void roomRequest('unread','office').then(setUnread).catch(()=>{})
+  }
+  function requestClose(){
+    const el=panel.current
+    if(el?.querySelector('[data-office-busy=true]'))return
+    if(!el?.querySelector('[data-office-dirty=true]')||confirm('저장하지 않은 내용을 버릴까요?'))hide()
+  }
   const {query,change,box}=usePeople(ctx.detail?'':'clients',auth==='ready')
   const [filter,setFilter]=useState('전체')
   const [selected, setSelected] = useState<Client | null>(null);
@@ -77,7 +115,7 @@ export default function Directory(ctx:Context) {
   if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
-  if(ctx.detail)return selected?<ClientModal ctx={ctx} key={selected.id+":"+selected.sessions.length} client={selected} busy={busy} setBusy={setBusy} onClose={() => router.push("/admin/clients")} onAssessmentsChange={records=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,assessments:records}:c));setSelected(c=>c?{...c,assessments:records}:c);}} onSaved={async () => { await load(); }} />:<main className="casePage">기록을 찾을 수 없습니다. <a href="/admin/clients">목록 보기</a></main>
+  if(ctx.detail)return selected?<ClientModal ctx={ctx} key={selected.id+":"+selected.sessions.length} client={selected} busy={busy} setBusy={setBusy} onClose={dismiss||(()=>router.push("/admin/clients"))} onAssessmentsChange={records=>{setClients(cs=>cs.map(c=>c.id===selected.id?{...c,assessments:records}:c));setSelected(c=>c?{...c,assessments:records}:c);}} onSaved={async () => { await load(); }} />:<main className="casePage">기록을 찾을 수 없습니다. <a href="/admin/clients">목록 보기</a></main>
   return (
     <main className="casePage">
       <section>
@@ -85,16 +123,29 @@ export default function Directory(ctx:Context) {
         <div className="peopleTools"><select aria-label="상담 상태" value={filter} onChange={e=>setFilter(e.target.value)}>{['전체',...statuses].map(v=><option value={v} key={v}>{v==='진행'?'상담 중':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
-          <div ref={box}>{filtered.map((client) => (
-            <Link className="caseEntry" key={client.id} href={"/admin/clients?client="+client.id} onPointerDown={()=>void officeFetch("/api/admin/clients?client="+client.id).catch(()=>{})} onPointerEnter={()=>void officeFetch("/api/admin/clients?client="+client.id).catch(()=>{})}>
-              <span className="caseWho"><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)}</small>
-                {unread.includes(client.id)&&<small className="roomUnread">새 메시지</small>}
-              </span>
-              <span className="casePhone">{hit(displayPhone(client.contact),query)}</span>
-              <CaseTags client={client}/>
-
-            </Link>
-          ))}</div>
+          <div ref={box}>{filtered.map(client=>{
+            const fresh=unread.includes(client.id)
+            const info=[displayPhone(client.contact)||'보기','보기',client.sessionCount+'회기',(client.tests?.length||0)+'건',client.balance||'보기',fresh?'새 메시지':'열기']
+            return <div className="caseLaunch" key={client.id}>
+              <button onClick={()=>open(client,0)}><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)} · {client.status==='진행'?'상담 중':client.status}</small></button>
+              {labels.map((label,i)=>{
+                const Icon=icons[i]
+                return <button key={label} aria-label={client.name+' '+label+' '+info[i]} onClick={()=>open(client,i)}>
+                  <span><Icon size={16} strokeWidth={1.65}/>{label}</span>
+                  <small data-alert={i===5&&fresh||i===4&&client.balance==='미수납'}>{info[i]}</small>
+                </button>
+              })}
+            </div>
+          })}</div>
+          <dialog ref={panel} aria-label="내담자 상세" className="caseDrawer" data-wide={wide}
+            onCancel={e=>{e.preventDefault();requestClose()}}
+            onClick={e=>{if(e.target===e.currentTarget&&e.clientX<e.currentTarget.getBoundingClientRect().left)requestClose()}}>
+            <div className="drawerTools">
+              <button aria-label={wide?'축소':'전체화면'} onClick={()=>expand(!wide)}>{wide?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>
+              <button aria-label="닫기" onClick={requestClose}><X size={21}/></button>
+            </div>
+            <div className="drawerScroll"><Drawer.Provider value={hide}>{content}</Drawer.Provider></div>
+          </dialog>
         </div>
       </section>
 
@@ -102,9 +153,10 @@ export default function Directory(ctx:Context) {
   );
 }
 function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessmentsChange }: { ctx:Context; client: Client; busy: boolean; setBusy: (v: boolean) => void; onClose: () => void; onSaved: () => void; onAssessmentsChange:(records:AssessmentRecord[])=>void }) {
-  const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":"기본정보")
+  const inDrawer=useContext(Drawer)
+  const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":labels.find(t=>t===ctx.initialTab)||"기본정보")
   const [goal,setGoal]=useState(client.goal||"")
-  const [visited,visit]=useState(ctx.initialTab==="chat")
+  const [visited,visit]=useState(tab==="1:1 대화")
   useEffect(()=>{const timer=setTimeout(()=>{void import("../AssessmentRecords").catch(()=>{});void officeFetch("/api/admin/assessment-hub?clientId="+client.id).catch(()=>{})},250);return ()=>clearTimeout(timer)},[client.id])
   const [sessionDirty,mark]=useState(false)
   const [name, setName] = useState(client.name);
@@ -137,9 +189,9 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   }
 
   return <main className="casePage caseDetail" data-office-dirty={dirty} data-office-busy={busy}>
-    <button className="return" onClick={close}>‹ 내담자 목록</button>
+    {!inDrawer&&<button className="return" onClick={close}>‹ 내담자 목록</button>}
     <header><div><h1>{client.name} <em>{client.status==="진행"?"상담 중":client.status}</em></h1></div></header>
-    <nav style={{display:"flex",overflowX:"auto",whiteSpace:"nowrap"}}>{['기본정보','신청서','상담기록','심리검사','수납 내역','1:1 대화'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab){if(t==="1:1 대화")visit(true);show(t)}else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</nav>
+    <nav style={{display:"flex",overflowX:"auto",whiteSpace:"nowrap"}}>{labels.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab){if(t==="1:1 대화")visit(true);show(t)}else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</nav>
     <div className="caseSheet">
     <div hidden={tab!=="기본정보"}><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}>{statuses.map((v) => <option key={v} value={v}>{v === "진행" ? "상담 중" : v}</option>)}</select></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
     <button className="sendDocs" disabled={busy} onClick={save}>저장</button>
@@ -172,27 +224,3 @@ function formatDateTime(value: string | null) { if (!value) return "미정"; con
 
 
 
-function CaseTags({client:c}:{client:Client}){
- const service=c.service||''
- const assessment=/검사/.test(service)&&!service.includes('개인상담')
- const names=new Set(c.tests||[])
- if(assessment&&!names.size)names.add('검사 미등록')
- const count=c.completed??0
- const active=c.status==='진행'
- const visit=c.nextSessionAt?shortDate(c.nextSessionAt):''
- const progress=c.booked?(c.nextNo||count+1)+'회기 · '+visit:count?count+'회기 · '+(c.lastDate?shortDate(c.lastDate):'완료'):visit||'일정 미정'
- const exam=c.examDate?'해석 '+shortDate(c.examDate):c.examStage||'발송 전'
- return <span className="caseTags">
- {(!assessment||count>0||c.booked)&&<span>개인상담<small>{progress}</small></span>}
- {names.size>0&&<span className="caseTest">심리검사<small>{Array.from(names).join(', ')}{names.has('검사 미등록')?'':' · '+exam}</small></span>}
- {!active&&<span className="caseState">{c.status}</span>}
- </span>
-}
-const shortFormatter=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
-function shortDate(value:string){
- const date=new Date(value)
- if(!Number.isFinite(date.getTime()))return value
- const parts=shortFormatter.formatToParts(date)
- const v=(key:string)=>parts.find(x=>x.type===key)?.value
- return v('month')+'.'+v('day')+' ('+v('weekday')+') '+v('hour')+':'+v('minute')
-}
