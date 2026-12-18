@@ -1,0 +1,11 @@
+.auIntake.auIntake{display:grid;gap:18px;margin:16px 0;min-width:0;color:#23344d;text-align:left;overflow-wrap:anywhere;word-break:keep-all}
+.auIntake.auIntake .aiPlan{display:grid;gap:5px;padding:16px 18px;background:#eef5ff;border-radius:14px;color:#2157a6;font-size:16px;line-height:1.6}
+.auIntake .aiPlan small{font-size:12px;font-weight:600;color:#456792}
+.auIntake .aiSection h4{margin:0 0 6px;font-size:16px;color:#182e4d;letter-spacing:-.03em}
+.auIntake .aiSection dl{display:grid;margin:0;gap:0}
+.auIntake .aiSection dl>div{padding:12px 0;border-top:1px solid #e8edf4;display:grid;gap:5px}
+.auIntake .aiSection dl dt{color:#596c85;font-size:13px;line-height:1.5}
+.auIntake .aiSection dl dd{margin:0;font-size:15px;line-height:1.7;white-space:pre-wrap;font-weight:450}
+.auIntake .aiSection dd table{border-collapse:collapse;width:100%;min-width:0;table-layout:fixed}
+.auIntake .aiSection dd :is(th,td){width:50%;padding:8px 12px;text-align:left;border-bottom:1px solid #e8edf4;white-space:normal;font-size:14px}
+.auIntake .aiSection dd th{background:#f5f8fc;color:#576983;font-size:13px}

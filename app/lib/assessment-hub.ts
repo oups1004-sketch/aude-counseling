@@ -1,3 +1,4 @@
+import {examPlan} from './assessment-hub-model'
 import {slots} from './exam-order'
 import { supabaseAdminRequest } from './supabase';
 import { isConfirmedClient } from './client-eligibility';
@@ -25,7 +26,13 @@ export async function assessmentSources(clientId?:string){
  for(const c of clients){
   const service=String(c.data.service||'');const clientName=String(c.data.clientName||c.data.name||'내담자');
   const base={clientId:c.id,clientName,service,interpretationDate:'',scheduledAt:'',appointmentId:'',status:'해석 대기'};
-  for(const r of slots(c.data.assessments))entries.push({...base,orderId:r.orderId,key:'slot:'+r.id,id:r.id,source:'slot',usage:r.usage,fee:r.fee,price:r.price,chargeId:r.chargeId,completedDate:r.completedDate,scheduledDate:r.scheduledDate,status:r.status||'해석 대기',testName:r.testName,date:r.date||'',manualInterpretationDate:r.interpretationDate||'',legacyCompleted:!r.interpretationDate&&['해석 완료','해석상담 완료'].includes(r.status),deletedAt:r.deletedAt,stockItemId:r.stockItemId,updatedAt:r.updatedAt});
+  const records=slots(c.data.assessments)
+  const orders=new Map<string,string[]>()
+  for(const r of records)if(r.orderId){
+   const group=orders.get(r.orderId)||[]
+   group.push(r.testName);orders.set(r.orderId,group)
+  }
+  for(const r of records)entries.push({...base,plan:r.plan||examPlan(orders.get(r.orderId)||[r.testName],!!r.tailored),orderId:r.orderId,key:'slot:'+r.id,id:r.id,source:'slot',usage:r.usage,fee:r.fee,price:r.price,chargeId:r.chargeId,completedDate:r.completedDate,scheduledDate:r.scheduledDate,status:r.status||'해석 대기',testName:r.testName,date:r.date||'',manualInterpretationDate:r.interpretationDate||'',legacyCompleted:!r.interpretationDate&&['해석 완료','해석상담 완료'].includes(r.status),deletedAt:r.deletedAt,stockItemId:r.stockItemId,updatedAt:r.updatedAt});
   for(const r of projectivesByClient.get(c.id)||[]){
    const source=r.data.type==='tat-session'?'tat':'rorschach';const key=source+':'+r.id;const meta=r.data;
    entries.push({...base,key,id:r.id,source,testName:source==='tat'?'TAT':'로르샤흐',scheduledDate:meta.scheduledDate,date:meta.examDate??(source==='tat'?seoulDate(r.created_at):''),manualInterpretationDate:meta.interpretationDate||'',deletedAt:r.data.deletedAt,updatedAt:String(meta.recordsVersion??meta.version??0)});

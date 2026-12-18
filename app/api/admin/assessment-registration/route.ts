@@ -1,3 +1,4 @@
+import {examPlan,planTitle} from '../../../lib/assessment-hub-model'
 import {packageFee,selection} from '../../../prices'
 import {slots} from '../../../lib/exam-order'
 import {admin,validId} from '../../../lib/tat'
@@ -13,16 +14,18 @@ async function eligible(id:string){
  return linked.size>=3
 }
 async function pendingExam(id:string){
- const rows=await (await db('/rest/v1/aude_request_queue?select=id,body&linked_case=eq.'+id+'&state=in.('+encodeURIComponent('등록,접수,확정')+')&body=not.like.'+encodeURIComponent('개인상담*')+'&order=sent_at.desc&limit=1')).json()
- const request=rows[0]
+ const [rows,clients]=await Promise.all([
+  db('/rest/v1/aude_request_queue?select=id&linked_case=eq.'+id+'&state=in.('+encodeURIComponent('등록,접수,확정')+')&body=not.like.'+encodeURIComponent('개인상담*')+'&order=sent_at.desc,id.desc&limit=50').then(r=>r.json()),
+  db('/rest/v1/counseling_requests?select=assessments:data->assessments&id=eq.'+id).then(r=>r.json())
+ ])
+ const used=new Set(slots(clients[0]?.assessments).map(x=>x.sourceRequest))
+ const request=rows.find((x:{id:string})=>!used.has(x.id))
  if(!request)return null
  const [r]=await (await db('/rest/v1/member_preview_items?select=selected:details->selected&id=eq.'+request.id+'&kind=eq.request')).json()
  const info=r?.selected
  if(!info)return null
  const plan=selection(info.plan==='single'?'단일 심리검사':info.plan==='basic'?'심리검사 패키지':'맞춤형 검사',info.plan==='single'?info.names[0]:'')
  if(!plan||plan.label!==info.label)return null
- const [client]=await (await db('/rest/v1/counseling_requests?select=data->assessments&id=eq.'+id)).json()
- if(slots(client?.assessments).some(x=>x.sourceRequest===request.id))return null
  return {...plan,id:request.id}
 }
 export async function GET(req:Request){
@@ -54,8 +57,9 @@ export async function POST(req:Request){
  }
  if(slots(d.assessments).length+names.length>200)throw Error('검사 기록 한도를 확인해 주세요.')
  if(i.fee==='3회기 무료'&&!await eligible(id))throw Error('개인상담 3회기 결제 내역을 확인해 주세요.')
-  const record={sourceRequest:i.sourceRequest||undefined,tailored,id:key,orderId:key,orderItems:names.length>1?names.slice(1).map(testName=>({id:crypto.randomUUID(),testName})):undefined,testName,date:'',status:'발송 전',scores:'',note:'',reaction:'',interpretationDate:'',updatedAt:new Date().toISOString(),usage:i.usage,fee:i.fee,price,chargeId:price?key:null}
- const charge=price?newOperation('aude-charge',{clientId:id,clientName:d.clientName||d.name||'내담자',title:(tailored?'개인 맞춤형 검사 · ':'심리검사 · ')+names.join(' · ').slice(0,108),memo:i.usage,date:seoulDate(),amount:price},key):null
+ const plan=examPlan(names,tailored)
+ const record={plan,sourceRequest:i.sourceRequest||undefined,tailored,id:key,orderId:key,orderItems:names.length>1?names.slice(1).map(testName=>({id:crypto.randomUUID(),testName})):undefined,testName,date:'',status:'발송 전',scores:'',note:'',reaction:'',interpretationDate:'',updatedAt:new Date().toISOString(),usage:i.usage,fee:i.fee,price,chargeId:price?key:null}
+ const charge=price?newOperation('aude-charge',{clientId:id,clientName:d.clientName||d.name||'내담자',title:((plan?planTitle[plan]+' · ':'심리검사 · ')+names.join(' · ')).slice(0,120),memo:i.usage,date:seoulDate(),amount:price},key):null
  await db('/rest/v1/rpc/aude_register_assessment',{method:'POST',body:JSON.stringify({case_id:id,snapshot:d,record,charge})})
  let notice=price?'검사 등록 · 미수납 생성':'무료 검사 등록'
  if(price){

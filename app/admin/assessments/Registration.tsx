@@ -18,6 +18,7 @@ export default function Registration({onClose,onSaved,initialClient=''}:{onClose
  const [manual,setManual]=useState<string|null>(null),[free,setFree]=useState<boolean|null>(false)
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
  const [requestId]=useState(()=>crypto.randomUUID()),[examId]=useState(()=>crypto.randomUUID())
+ const [sourceLabel,setSourceLabel]=useState('')
  const [tailored,setTailored]=useState(false),[source,setSource]=useState('')
  const names=other&&custom.trim()?[...chosen,custom.trim()]:chosen
  const packed=bundle.every(n=>chosen.includes(n)),projective=chosen.filter(n=>direct.includes(n))
@@ -38,7 +39,7 @@ export default function Registration({onClose,onSaved,initialClient=''}:{onClose
    setFree(null)
    officeFetch('/api/admin/assessment-registration?application=1&clientId='+client).then(r=>{if(!r.ok)throw Error();return r.json()}).then(({application:a})=>{
     if(!live||!a)return
-    setSource(a.id);setTailored(a.plan==='custom');setChosen(a.names)
+    setSourceLabel(a.label);setSource(a.id);setTailored(a.plan==='custom');setChosen(a.names)
    }).catch(()=>{if(live)setError('신청서 자동 불러오기 실패 · 검사 구성을 확인해 주세요.')}).finally(()=>{if(live)setFree(false)})
    return ()=>{live=false}
   }
@@ -87,7 +88,7 @@ export default function Registration({onClose,onSaved,initialClient=''}:{onClose
  <label>내담자<select required value={client} disabled={!!initialClient} onChange={e=>{if(client!==e.target.value){setFree(null);setClient(e.target.value)}}}><option value="">내담자 선택</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}</select></label>
  <div className="examSwitch">{uses.map(u=><button key={u} type="button" aria-pressed={u===usage} onClick={()=>{if(usage!==u){setFree(null);setUsage(u)}}}>{u}</button>)}</div>
  <fieldset disabled={free===null} style={{border:0,margin:0,padding:0,minWidth:0}}>
- {source&&<small>최근 접수한 신청서에서 불러왔어요.</small>}
+ {source&&<div style={{padding:14,background:'#eef5ff',borderRadius:12,color:'#245ba7'}}><small>신청서에서 불러온 항목</small><div style={{fontWeight:600,marginTop:4}}>{sourceLabel}</div></div>}
  {usage===uses[0]&&<button className="examPack" type="button" aria-pressed={tailored} onClick={()=>{setSource('');setTailored(!tailored);setManual(null)}}><span>개인 맞춤형 검사<small>해석상담 80분 · 투사검사 포함 가능</small></span><b>140,000원</b></button>}
  <h3>검사 선택 <small>여러 개 선택 가능</small></h3>
  <button className="examPack" type="button" aria-pressed={packed&&!tailored} onClick={()=>{setTailored(false);setSource('');change(packed&&!tailored?chosen.filter(n=>!bundle.includes(n)):Array.from(new Set([...bundle,...chosen])))}}><span>기본 성격검사 3종<small>MMPI-2 · TCI · SCT · 80분</small></span><b>140,000원　{packed&&!tailored?'':'＋'}</b></button>

@@ -1,3 +1,4 @@
+import VisitorStats from './VisitorStats'
 import "./letters.css"
 import dynamic from 'next/dynamic'
 const Detail=dynamic(()=>import('./OperationsWorkspace').then(m=>m.OperationDetail))
@@ -123,6 +124,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
           </Link>
         ))}
       </div>
+      <VisitorStats compact/>
       <div className="officeSplit">
         <section>
           <div className="officeTop">

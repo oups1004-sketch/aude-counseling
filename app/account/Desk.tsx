@@ -1,4 +1,5 @@
-import {Fields} from "../forms/Fields"
+import IntakeSummary from '../admin/IntakeSummary'
+import type {Receipt} from '../forms/model'
 import Preference from '../forms/Preference'
 import {trustedOperation} from '../lib/operations'
 import {chargeTotals,chargeStatus} from '../lib/operations-model'
@@ -67,9 +68,9 @@ export default async function Desk({section,intent,member,office=false,error,sav
 
       </form></details>}
     {section!=="papers"&&<section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역 없음</p>}
-      {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}{office && r.purge_at && Date.parse(r.purge_at)-Date.now()<=30*86400000 && " · 파기 임박"}</summary>
+      {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{office&&section==="registered"&&Array.isArray(r.details.docs)&&r.details.receipt?r.body.split(" · ")[0]:r.body} · {date(r.sent_at)}{office && r.purge_at && Date.parse(r.purge_at)-Date.now()<=30*86400000 && " · 파기 임박"}</summary>
       {office && r.purge_at && <p>미확정 시 파기 예정 · {date(r.purge_at)}</p>}
-      {office&&section==="registered"&&Array.isArray(r.details.docs)&&typeof r.details.receipt==="object"&&r.details.receipt?<Fields docs={r.details.docs} record={r.details.receipt}/>:<><p>{r.details.age} · {r.details.time}</p><p>{r.details.reason}</p></>}{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
+      {office&&section==="registered"&&Array.isArray(r.details.docs)&&typeof r.details.receipt==="object"&&r.details.receipt?<IntakeSummary docs={r.details.docs} answers={(r.details.receipt as Receipt).answers||{}} label={r.body}/>:<><p>{r.details.age} · {r.details.time}</p><p>{r.details.reason}</p></>}{r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
     {(requests.length>0 || rows.some(r=>r.kind==="file"||r.kind==="booking")) && <>
       {!section&&<div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>}
       {section!=="info"&&section!=="registered"&&<section id="documents"><h2>공유 파일</h2>

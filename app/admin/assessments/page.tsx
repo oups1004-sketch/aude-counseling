@@ -11,7 +11,7 @@ const Registration=dynamic(()=>import('./Registration'))
 const Records=dynamic(()=>import('../AssessmentRecords'))
 const ProjectiveTests=dynamic(()=>import('./ProjectiveTests'),{loading:()=> <OfficeLoading/>});
 import { paymentMethods,seoulDate,seoulLocal } from '../../lib/operations-model';
-import type { AssessmentEntry,StockItem } from '../../lib/assessment-hub-model';
+import {planTitle,interpretationMinutes,type AssessmentEntry,type StockItem} from '../../lib/assessment-hub-model';
 import '../assessment-hub.css';
 async function api(method='GET',body?:unknown){const r=await officeFetch('/api/admin/assessment-hub',{method,cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw new Error(d.error||'불러오지 못했습니다.');return d;}
 export default function Assessments(){
@@ -33,7 +33,7 @@ export default function Assessments(){
    const e=list[0],personal=e.usage?e.usage==='개인상담 중 심리검사':/개인상담|온라인/.test(e.service)
    return (service==='전체'||personal===(service==='개인상담'))&&
     (status==='전체'||list.some(t=>t.status===status)||status==='실시 예정'&&!!e.examTime)&&
-    [e.clientName,...list.map(t=>t.testName)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+    [e.clientName,e.plan?planTitle[e.plan]:"",...list.map(t=>t.testName)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   })
  },[entries,status,service,query])
  async function toggle(e:AssessmentEntry){
@@ -45,13 +45,13 @@ export default function Assessments(){
  }
  function tab(v:string){if(register&&!confirm("등록 중인 검사를 취소할까요?"))return;setRegister(false);if(dirty&&!confirm('저장하지 않은 입력을 버리고 이동할까요?'))return;expand('');setDirty(false);setView(v);setError('');if(v!=='projective')void load().catch(e=>setError(e.message));}
  return <main data-office-dirty={dirty} className="adminShell adminDesign" onClickCapture={e=>{if(dirty&&(e.target as HTMLElement).closest('a')&&!confirm('저장하지 않은 입력을 버리고 이동할까요?')){e.preventDefault();e.stopPropagation();}}}><section className="adminDashboard workspacePage assessmentHub"><div className="hubHeading"><div><h1>심리검사</h1></div>{view==="overview"&&<button className="hubPrimary" disabled={dirty} onClick={()=>setRegister(v=>!v)}>＋ 검사 등록</button>}</div>{notice&&<p role="status">{notice}</p>}{register&&view==="overview"&&<Registration onClose={()=>setRegister(false)} onSaved={async n=>{setNotice(n);setRegister(false);setQuery("");setService("전체");setStatus("전체");await load().catch(()=>setError("등록 완료 · 목록을 새로고침해 주세요."))}}/>}<nav className="hubTabs" aria-label="심리검사 메뉴">{[['overview','검사 현황'],['projective','투사검사'],['stock','검사지 재고']].map(([v,label])=><button key={v} aria-pressed={view===v} onClick={()=>tab(v)}>{label}</button>)}</nav>{error&&<p role="alert" className="hubError">{error} <button onClick={()=>{setError('');void load().catch(e=>setError(e.message));}}>다시 불러오기</button></p>}
- {view==='projective'?<ProjectiveTests onDirty={setDirty}/>:loading?<OfficeLoading />:view==='stock'?<StockPanel stock={stock} entries={entries} onSaved={load} onDirty={setDirty}/>:<><div className="hubFilters"><input aria-label="내담자·검사 검색" placeholder="내담자 또는 검사명 검색" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="해석 상태" value={status} onChange={e=>setStatus(e.target.value)}>{['전체','실시 예정','검사 대기','검사 진행 중','해석 예정','해석 완료'].map(s=><option key={s}>{s}</option>)}</select><select aria-label="이용 구분" value={service} onChange={e=>setService(e.target.value)}>{['전체','개인상담','검사·해석상담'].map(s=><option key={s}>{s}</option>)}</select></div><div className="hubTableWrap"><table className="hubTable"><thead><tr><th>내담자</th><th>이용 구분</th><th>검사 구성</th><th>총 금액</th><th>상태</th><th>일정</th></tr></thead><tbody>{visible.map(list=>{
+ {view==='projective'?<ProjectiveTests onDirty={setDirty}/>:loading?<OfficeLoading />:view==='stock'?<StockPanel stock={stock} entries={entries} onSaved={load} onDirty={setDirty}/>:<><div className="hubFilters"><input aria-label="내담자·검사 검색" placeholder="내담자 · 상품 · 검사명 검색" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="해석 상태" value={status} onChange={e=>setStatus(e.target.value)}>{['전체','실시 예정','검사 대기','검사 진행 중','해석 예정','해석 완료'].map(s=><option key={s}>{s}</option>)}</select><select aria-label="이용 구분" value={service} onChange={e=>setService(e.target.value)}>{['전체','개인상담','검사·해석상담'].map(s=><option key={s}>{s}</option>)}</select></div><div className="hubTableWrap"><table className="hubTable"><thead><tr><th>내담자</th><th>이용 구분</th><th>검사 구성</th><th>총 금액</th><th>상태</th><th>일정</th></tr></thead><tbody>{visible.map(list=>{
  const e=list[0],open=list.find(t=>!t.appointmentId&&t.status!=='해석 완료'),reserved=list.find(t=>t.appointmentId&&t.scheduledAt)
  const state=e.examTime?'실시 예정':reserved?'해석 예정':list.every(t=>t.status==='해석 완료')?'해석 완료':list.some(t=>t.status==='검사 진행 중')?'검사 진행 중':open?.status||e.status
  const href='/admin/calendar?client='+e.clientId
  return <Fragment key={e.key}><tr onClick={ev=>{if(!(ev.target as HTMLElement).closest('a'))void toggle(e)}} style={{cursor:'pointer'}}>
  <td><button className="examName" aria-expanded={expanded===e.key}>{e.clientName} {expanded===e.key?'⌃':'⌄'}</button></td>
- <td>{e.usage||e.service||'구분 미입력'}</td>
+ <td>{e.usage!=='개인상담 중 심리검사'&&e.plan?<><span style={{background:'#edf4ff',color:'#245ba7',padding:'4px 9px',borderRadius:8,fontSize:13,fontWeight:600}}>{planTitle[e.plan]}</span><small style={{display:'block',marginTop:7,color:'#586b85'}}>해석 {interpretationMinutes(list,60)}분</small></>:e.usage||e.service||'구분 미입력'}</td>
  <td style={{whiteSpace:'normal',minWidth:145,maxWidth:265,overflowWrap:'anywhere'}}>{list.map(t=>t.testName).join(' · ')}</td>
  <td>{e.price===undefined?'—':e.fee==='3회기 무료'?'상담 포함':e.price.toLocaleString('ko-KR')+'원'}</td>
  <td><span className={'hubBadge '+(state==='해석 완료'?'done':state.endsWith('예정')?'reserved':'waiting')}>{state}</span></td>

@@ -1,0 +1,11 @@
+.officeHome .officeVisits{display:flex;flex-wrap:wrap;align-items:center;gap:5px 30px;margin:16px 0 22px;padding:14px 20px;background:linear-gradient(108deg,#f0f6ff,#f9fbff);border:1px solid #dfeafb;border-radius:16px;color:#1e385d}
+.officeHome .officeVisits strong,.officeHome .officeVisits dl,.officeHome .officeVisits dl div{display:flex;align-items:center;gap:9px;font-size:15px;margin:0}
+.officeHome .officeVisits svg{color:#2963ba}
+.officeHome .officeVisits dl{gap:26px}
+.officeHome .officeVisits dt{font-size:14px;color:#516784}
+.officeHome .officeVisits dd{margin:0;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.officeHome .officeVisits small{font-size:12px;color:#566b89;font-weight:450}
+.officeHome .officeVisits dd small{margin-left:3px;font-size:14px}
+.officeHome .officeVisits>small{flex-basis:100%}
+.officeHome .officeVisits button{display:grid;place-items:center;margin-left:auto;padding:9px;border:1px solid #dbe6f6;border-radius:50%;background:#fff;cursor:pointer}
+@media(max-width:620px){.officeHome .officeVisits{padding:12px 16px;gap:8px}.officeHome .officeVisits dl{order:2;flex-basis:100%}.officeHome .officeVisits>small{order:3;line-height:1.5}}

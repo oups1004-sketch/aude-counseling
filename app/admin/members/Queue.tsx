@@ -2,7 +2,8 @@ import Link from 'next/link'
 import {redirect} from 'next/navigation'
 import {admin,validId} from '../../lib/tat'
 import {supabaseAdminRequest as db} from '../../lib/supabase'
-import {visible,fieldKey,type Doc,type Answers} from '../../forms/model'
+import IntakeSummary from '../IntakeSummary'
+import {type Doc,type Answers} from '../../forms/model'
 import {ageLabel} from './Profile'
 import {Count} from './Tabs'
 import Sheet from './Sheet'
@@ -50,12 +51,7 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  const member=members[0],legacy=records[0]?.details
  const answers:Answers=legacy?.receipt?.answers||{}
  const docs:Doc[]=Array.isArray(legacy?.docs)?legacy.docs:[]
- const fields=docs.filter(d=>['counseling','assessment'].includes(d.key)).flatMap(d=>
- visible(d,answers).flatMap(f=>{
- const key=fieldKey(d,f),values=answers[key]?.filter(v=>v.trim())
- if(!values?.length||['안내문','제목','동의','이미지'].includes(f.type))return []
- return [{key,label:f.label,file:f.type==='파일',values}]
- }))
+
  return <main className={styles.directory}>
  <h1 className={styles.title}>신청 관리</h1><nav className="memberTabs"><Link href="/admin/applications" aria-current={!fresh?"page":undefined}>현재 신청</Link><Link href="/admin/applications?tab=new" aria-current={fresh?"page":undefined}>신규 신청 <Count/></Link></nav>
  {request&&!r&&<p role="alert">신청을 찾을 수 없습니다.</p>}<div className="intakeList compactRequests">
@@ -75,15 +71,11 @@ export default async function Queue({fresh,request,error,page}:{fresh:boolean;re
  <div style={{color:'#58687e'}}>{stamp(r.sent_at)} 신청</div>
  </div></section>
  <h2 style={{margin:'22px 0 0'}}>신청서 작성 내용</h2>
- <div className="requestSummary">
- <div><small>신청 항목</small><p>{legacy?.selected?.label||r.body}</p></div>
- {fields.length?fields.map(f=><div key={f.key}><small>{f.label}</small><p>{f.file?
- (/^data:(application\/pdf|image\/(jpeg|png));base64,/.test(f.values[0])?<a download="첨부파일" href={f.values[0]}>첨부파일 저장</a>:'첨부파일 있음')
- :f.values.join(' · ')}</p></div>):<>
+ {docs.length&&legacy?.receipt?.answers?<IntakeSummary docs={docs} answers={answers} label={legacy?.selected?.label||r.body}/>:<div className="requestSummary">
+ <div><small>신청 항목</small><p>{r.body}</p></div>
  {legacy?.time&&<div><small>희망 일정</small><p>{legacy.time}</p></div>}
  {legacy?.reason&&<div><small>신청 이유</small><p>{legacy.reason}</p></div>}
- </>}
- </div>
+ </div>}
  {error==='decision'&&<p role="alert">처리 상태가 바뀌었습니다. 신청 내역을 확인해 주세요.</p>}</div>
  <form action={review.bind(null,r.id,r.client_id)}><Link href={'/admin/messages?member='+r.client_id}>1:1 대화</Link>
  {['등록','접수'].includes(r.state)?<Link href={r.linked_case?'/admin/clients?client='+r.linked_case:'/admin/members?member='+r.client_id}>기록 보기 ↗</Link>:<>
