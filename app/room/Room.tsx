@@ -78,6 +78,7 @@ export default function Room({
   const composer=useRef<HTMLTextAreaElement>(null)
   const thread = useRef("");
   const sequence = useRef(0);
+  const lastSeenBubble = useRef<{thread:string;id?:string}|undefined>(undefined)
   const feed = useRef<HTMLDivElement>(null);
   const request = useCallback((action:string, target?:string, fields:object={}) =>
     roomRequest(action,target,memberId ? {...fields,preview:true,memberId} : fields),[memberId]);
@@ -182,6 +183,17 @@ export default function Room({
   useEffect(() => {
     onDirty?.(!!draft || busy || !!out);
   }, [draft, busy, onDirty,out]);
+  useEffect(() => {
+    const last=data?.messages.at(-1)
+    const previous=lastSeenBubble.current
+    lastSeenBubble.current=data?{thread:data.key,id:last?.id}:undefined
+    if(!memberId||!data||!last||last.sender===mine||previous?.thread!==data.key||
+       previous.id===last.id||anchor.current!==null||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    feed.current?.querySelector('[data-latest]')?.animate(
+      [{opacity:.35,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:165,easing:'ease-out'}
+    )
+  },[data?.key,data?.messages,memberId,mine])
   useEffect(() => {
     const node = feed.current;
     if (node) node.scrollTop = node.scrollHeight;
@@ -409,7 +421,7 @@ export default function Room({
             )}
             {!data.messages.length && !out && <p>아직 메시지가 없습니다.</p>}
             {data.messages.map((m,i) => (
-              <div key={m.id} data-mine={mine === m.sender}>
+              <div key={m.id} data-latest={i===data.messages.length-1?"":undefined} data-mine={mine === m.sender}>
                 {(!i||day.format(new Date(data.messages[i-1].sent_at))!==day.format(new Date(m.sent_at)))&&<time style={{display:'block',textAlign:'center',width:'100%',margin:'14px auto',fontSize:12,color:'#65758a'}}>{day.format(new Date(m.sent_at))}</time>}
                 <small>
                   {m.sender === "office" ? "아우데" : "내담자"} ·{" "}
@@ -433,7 +445,7 @@ export default function Room({
                 </div>
               </div>
             ))}
-            {out&&out.key===data.key&&!data.messages.some(m=>m.id===out.id)&&<div data-mine="true">
+            {out&&out.key===data.key&&!data.messages.some(m=>m.id===out.id)&&<div data-sending="" data-mine="true">
               <small role="status">{out.failed?'전송 확인 실패':'보내는 중…'}</small>
               <div>{out.body}</div>
               {out.failed&&<span><button type="button" disabled={busy} onClick={()=>void send(out)}>다시 보내기</button>

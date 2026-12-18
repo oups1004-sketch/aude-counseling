@@ -1,0 +1,32 @@
+.doorLight{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .hero-scroll-track .hero-scroll-image{container-type:size;overflow:hidden}
+ /* Match the crop and focal point of the 1440 × 810 hero photograph. */
+ .hero-scroll-image .doorLight{
+  --focus:50%;display:block;position:absolute;width:max(100cqw,177.778cqh);aspect-ratio:16/9;
+  top:50%;left:var(--focus);transform:translate(calc(-1 * var(--focus)),-50%);pointer-events:none
+ }
+ .doorGlow,.doorShadow,.doorLight i{position:absolute}
+ .doorGlow{
+  inset:4% 14% -8% 36%;
+  background:radial-gradient(ellipse 14% 55% at 73% 49%,#ffd18b99,transparent),
+   radial-gradient(ellipse 44% 20% at 61% 80%,#fff1baad,transparent);
+  animation:doorWarmth 18s ease-in-out infinite
+ }
+ .doorShadow{
+  left:38%;top:6%;width:27%;height:66%;
+  background:radial-gradient(ellipse 10% 17% at 45% 29%,#664321,transparent),
+   radial-gradient(ellipse 12% 19% at 66% 45%,#452f20,transparent),
+   radial-gradient(ellipse 16% 14% at 55% 60%,#724a24,transparent),
+   radial-gradient(ellipse 11% 16% at 80% 72%,#4f3827,transparent);
+  animation:doorShade 13s ease-in-out infinite alternate
+ }
+ .doorLight i{width:2px;height:2px;border-radius:50%;background:#fffbe7;box-shadow:0 0 4px 1px #ffdd9280;animation:doorDust 14s ease-in-out infinite}
+ .hero-scroll-image:not([data-lit]) .doorLight>*{animation-play-state:paused}
+ @keyframes doorWarmth{0%,100%{opacity:.08;transform:translateX(-1%)}50%{opacity:.33;transform:translateX(2%)}}
+ @keyframes doorShade{0%{opacity:.04;transform:rotate(-12deg)}44%{opacity:.15;transform:translate(4%,2%) rotate(-9deg)}100%{opacity:.07;transform:translate(-2%,3%) rotate(-14deg)}}
+ @keyframes doorDust{0%,100%{opacity:0}35%{opacity:.78;transform:translate(6px,-13px)}75%{opacity:.34;transform:translate(-5px,-27px)}100%{transform:translate(3px,-38px)}}
+}
+@media(max-width:1199px){.hero-scroll-image .doorLight{--focus:57%}}
+@media(max-width:767px){.hero-scroll-image .doorLight{--focus:67%}}
+@media(max-width:380px){.hero-scroll-image .doorLight{--focus:65%}}

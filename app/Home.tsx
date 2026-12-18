@@ -5,6 +5,7 @@ import { preload } from "react-dom";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import "./story-letter.css";
 import "./home-scroll.css";
+import "./door-light.css";
 import StoryConfirmation from "./StoryConfirmation";
 import { revealHomeSections } from "./home-scroll";
 
@@ -41,7 +42,14 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   const privacyModalOpen=!!privacy;
 
   useEffect(() => {
-    if (home.current) return revealHomeSections(home.current);
+    if (!home.current) return;
+    const cleanup = revealHomeSections(home.current);
+    const layer = home.current.querySelector(".hero-scroll-image");
+    const observer = new IntersectionObserver(([entry]) => {
+      layer?.toggleAttribute("data-lit", entry.isIntersecting);
+    });
+    if (layer) observer.observe(layer);
+    return () => { observer.disconnect(); cleanup?.(); };
   }, []);
 
   useEffect(() => {
@@ -223,7 +231,15 @@ export default function Home({journal}:{journal:React.ReactNode}) {
 
       <div className="hero-scroll-track" id="top">
         <section className="hero">
-          <div className="hero-scroll-image" aria-hidden="true" />
+          <div className="hero-scroll-image" aria-hidden="true">
+            <div className="doorLight">
+              <span className="doorShadow"/>
+              <span className="doorGlow"/>
+              {[[68,44],[71,64],[66,73],[63,82],[70,32],[74,55],[69,76]].map(([x,y],i)=>
+                <i key={i} style={{left:x+'%',top:y+'%',animationDelay:-i*2.7+'s',animationDuration:10+i*1.3+'s'}}/>
+              )}
+            </div>
+          </div>
           <div className="heroCopy">
             <p className="eyebrow">AUDE · 용기를 내다</p>
             <h1>용기는,<br />내 이야기를 꺼내는 데서<br />시작됩니다.</h1>
