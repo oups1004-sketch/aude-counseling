@@ -75,13 +75,15 @@ export async function submitAccount(form: FormData) {
     if(!result||!(await result.json()).length)redirect(back+'input')
     redirect('/account?view=profile&saved='+randomUUID())
   }
+  const rememberKey=preview?"aude_preview_id":"aude_login_id"
+  const forget=()=>jar.delete({name:rememberKey,path:"/account"})
   if(action==="withdraw"){
     const member=await currentMember();
     const token=jar.get(cookie)?.value;
     if(!member||!token||!form.has("confirmWithdrawal"))redirect("/account");
     const r=await supabaseAdminRequest(base+"?id=eq."+member.id+"&session_hash=eq."+digest(token)+"&withdrawn_at=is.null&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({withdrawn_at:new Date().toISOString(),delivery_email:null,room_signal:randomUUID(),session_hash:null,session_until:null,password_digest:await encodePassword(randomBytes(32).toString("hex"))})}).catch(()=>null);
     if(!r||!(await r.json()).length)redirect("/account?error=withdraw");
-    jar.delete(cookie);jar.delete({name:"aude_login_retry",path:"/account"});redirect("/account?withdrawn=1");
+    forget();jar.delete(cookie);jar.delete({name:"aude_login_retry",path:"/account"});redirect("/account?withdrawn=1");
   }
   const identifier=action==="login"&&form.has("identifier")?String(form.get("identifier")).trim():null;
   const channel:Channel=identifier===null?String(form.get("channel")??"") as Channel:identifier.includes("@")?"email":"sms";
@@ -101,7 +103,9 @@ export async function submitAccount(form: FormData) {
   const apply=form.get("apply");
   const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
   const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(intent?intent+"&":"")+"error=";
-  if(action==="login"&&contact)jar.set("aude_login_retry",JSON.stringify({column,contact}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:300});
+  const remember=action==="login"&&form.get("remember")==="yes"
+  if(action==="login"&&!remember)forget()
+  if(action==="login"&&contact)jar.set("aude_login_retry",JSON.stringify({column,contact,remember}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:300});
   if (signup && !validBirth(birth)) redirect(back+"birth");
   if (!contact || (signup && (!phone||!email)) || (!signup && !reset && action!=="login") || password.length < 8 || password.length > 128 ||
       (reset && (!smsReady || password!==form.get("confirm"))) ||
@@ -132,12 +136,18 @@ export async function submitAccount(form: FormData) {
       })});
     } else {
 
-      const allow=await supabaseAdminRequest("/rest/v1/rpc/aude_signin_attempt",{method:"POST",body:JSON.stringify({tag:digest("login:"+contact)})})
-      if(!await allow.json())failure="limited"
+      // Overlap independent reads. Never derive a password or issue a session before approval.
+      const [allowed,accounts]=await Promise.all([
+        supabaseAdminRequest("/rest/v1/rpc/aude_signin_attempt",{method:"POST",body:JSON.stringify({tag:digest("login:"+contact)})}).then(r=>r.json()),
+        supabaseAdminRequest(target+"&select=id,password_digest&limit=1").then(r=>r.json())
+      ])
+      if(allowed!==true)failure="limited"
       else {
-      const [member] = await (await supabaseAdminRequest(target + "&select=password_digest")).json();
-      if (await passwordMatches(password,member?.password_digest))
-        await supabaseAdminRequest(target,{method:"PATCH",body:JSON.stringify(session)});
+      const member=accounts[0]
+      if (await passwordMatches(password,member?.password_digest)){
+        const updated=await supabaseAdminRequest(target+"&id=eq."+member.id+"&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(session)})
+        if(!(await updated.json()).length)failure="login"
+      }
       else failure = "login";
       }
     }
@@ -146,6 +156,7 @@ export async function submitAccount(form: FormData) {
   }
   if (failure) redirect(back + failure);
   jar.delete({name:"aude_login_retry",path:"/account"});
+  if(remember)jar.set(rememberKey,contact,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:60*60*24*30})
   jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
   redirect(intent?"/account?"+intent:"/account");
 }

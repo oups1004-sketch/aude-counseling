@@ -1,3 +1,4 @@
+import {Suspense} from 'react'
 import RoomWelcome from './RoomWelcome'
 import RoomCalendar from './RoomCalendar'
 import Link from 'next/link'
@@ -31,9 +32,26 @@ function Appointment({row}:{row:EventRow}){
  <h3>{date(row.start)}</h3><p>{time(row.start)} · {row.duration}분</p></div>
  {row.status==='예약'&&row.link?.startsWith('https://meet.google.com/')&&<a className="arMeet" href={row.link} target="_blank" rel="noreferrer">화상상담 입장 <ArrowUpRight size={16}/></a>}</div>
 }
-export default async function MemberRoom({member:m,view,intent,saved,error}:{member:Member;view?:string;intent?:string;saved?:string;error?:string}){
- const id=m.id,caseId=m.linked_case
+type RoomProps={member:Member;view?:string;intent?:string;saved?:string;error?:string}
+export default function MemberRoom(props:RoomProps){
+ const {member:m,view,intent,error,saved}=props
  const screen=[...tabs,...profile].some(t=>t[0]===view)||view==='apply'&&intent?view!:'home'
+ const title=profile.find(p=>p[0]===screen)?.[1]
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
+ return <div className="memberDesk arDesk">
+ <div className="arTop"><Link href="/account" className="arBrand">AUDE <span>Room</span></Link>
+ <nav aria-label="내 상담실">{tabs.map(([v,label,Icon])=><Link key={v} href={href(v)} prefetch={false} aria-current={screen===v||v==='profile'&&title?'page':undefined}><Icon size={19}/>{label}</Link>)}</nav>
+ </div>
+ {error&&<p role="alert">{error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
+ {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
+ {screen==='home'&&<RoomWelcome name={m.name} today={today}/>}
+ <Suspense key={screen} fallback={<div className="arBlock" role="status" aria-busy="true">{screen==='home'||screen==='schedule'?'일정을 불러오고 있어요…':'불러오는 중…'}</div>}>
+  <RoomBody {...props} screen={screen}/>
+ </Suspense>
+ </div>
+}
+async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:string}){
+ const id=m.id,caseId=m.linked_case
  const home=screen==='home',apply=screen==='apply'
  const needBookings=home||screen==='schedule'
  const needOps=needBookings||screen==='payments'
@@ -42,7 +60,7 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  const [rows,ops,packets]:[Entry[],OperationRow[],Awaited<ReturnType<typeof listPackets>>]=await Promise.all([
    needBookings||['chat','papers','requests'].includes(screen)?read('member_preview_items?select=id,kind,sent_at,body'+(needBookings||screen==='papers'?',start:details->>start,link:details->>link,category:details->>category':'')+'&kind=in.('+kinds+')&order=sent_at.desc&client_id=eq.'+id+(screen==='chat'?'&limit=1':'' )).then(list=>list.map((r:Entry&{start?:string;link?:string;category?:string})=>({...r,details:{start:r.start,link:r.link,category:r.category}}))):[],
    needOps&&caseId?read('counseling_requests?select=id,data,created_at&data->>type=in.(aude-appointment,aude-charge)&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
-   home||screen==='papers'?listPackets(id):[]
+   home?read('aude_form_packets?select=id&cancelled_at=is.null&signed_at=is.null&client_id=eq.'+id):screen==='papers'?listPackets(id):[]
  ])
  const requests=rows.filter(r=>r.kind==='request')
  const appointments=ops.filter(r=>r.data.type==='aude-appointment')
@@ -60,14 +78,8 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  const title=profile.find(p=>p[0]===screen)?.[1]
  const choices=<div className="arChoices">{([['counseling','개인상담',MessagesSquare],['assessment','심리검사',ClipboardList]] as const).map(([type,label,Icon])=>
   <Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청</span><ArrowUpRight size={18}/></Link>)}</div>
- return <div className="memberDesk arDesk">
- <div className="arTop"><Link href="/account" className="arBrand">AUDE <span>Room</span></Link>
- <nav aria-label="내 상담실">{tabs.map(([v,label,Icon])=><Link key={v} href={href(v)} prefetch={false} aria-current={screen===v||v==='profile'&&title?'page':undefined}><Icon size={19}/>{label}</Link>)}</nav>
- </div>
- {error&&<p role="alert">{error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
- {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
+ return <>
  {home&&<>
- <RoomWelcome name={m.name} today={today}/>
  <RoomCalendar mini today={today} requested={!!requests.length} rows={calendarRows.map(({id,kind,start,status,duration})=>({id,kind,start,status,duration}))}/>
  {(unsigned>0||due>0)&&<div className="arBlock"><h2>확인이 필요해요</h2>
  {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
@@ -92,5 +104,5 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  {rows.filter(r=>r.kind==='file'&&!['학생 인증 완료','재학증명서'].includes(r.details?.category||'')).map(r=><a className="arLine" key={r.id} href={'/account/file?member='+id+'&file='+r.id}>{r.body}<ChevronRight size={17}/></a>)}</>}
  {screen==='payments'&&<>{!charges.length&&<p>결제 내역이 없어요.</p>}{charges.map(({id,data:d})=><div className="arLine" key={id}><span>{d.title}<br/><small>{d.date} · {chargeStatus(d)}</small></span><strong>{won(d.amount||0)}</strong></div>)}{due>0&&<Link href={href('chat')}>결제 방법 문의하기 →</Link>}</>}
  </div>}
- </div>
+ </>
 }

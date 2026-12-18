@@ -31,8 +31,10 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   const reset = mode === "reset";
   const suffix=intent?"&apply="+intent:"";
   const member = await currentMember();
-  let retry="";
-  if(error&&!signup&&!reset){try{const value=JSON.parse((await cookies()).get("aude_login_retry")?.value||"{}");if(value.column===via&&typeof value.contact==="string")retry=value.contact}catch{}}
+  const jar=await cookies()
+  const remembered=jar.get(preview?'aude_preview_id':'aude_login_id')?.value||''
+  let retry=remembered,checked=!!remembered;
+  if(error&&!signup&&!reset){try{const value=JSON.parse((await cookies()).get("aude_login_retry")?.value||"{}");if(value.column===via&&typeof value.contact==="string"){retry=value.contact;checked=value.remember===true}}catch{}}
 
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>
     {!member&&<div className="accountHeading"><small>AUDE</small>
@@ -66,6 +68,9 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
           {signup && <label className="ageCheck"><input name="privacy" type="checkbox" required/> 개인정보 수집·이용에 동의합니다. (필수)</label>}
           {signup && <label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}
         </>}
+        {!signup&&!reset&&<label className="ageCheck" style={{cursor:'pointer',fontSize:14,color:'#554f45',width:'fit-content',minHeight:32}}>
+          <input type="checkbox" name="remember" value="yes" defaultChecked={checked}/>아이디 저장
+        </label>}
         {error && <p role="alert">{errors[error]}</p>}
         <AuthButton disabled={(!preview||reset) && !smsReady} action={signup?"signup":reset?"reset":"login"}/>
       </form>
