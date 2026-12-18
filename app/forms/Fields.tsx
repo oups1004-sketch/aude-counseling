@@ -19,7 +19,7 @@ function Attach({name,required}:{name:string,required?:boolean}){
  useEffect(()=>{const el=field.current;if(el)el.setCustomValidity(el.files?.length&&!src?'첨부 파일을 확인하세요.':'')},[src])
  return <><Attachment inputRef={field} caption="파일 첨부" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
 }
-export function Fields({docs,record,preview=false,flow=false,email,summary}:{summary?:string;email?:string;docs:Doc[],record?:Receipt,preview?:boolean,flow?:boolean}){
+export function Fields({docs,record,preview=false,flow=false,email,summary,onBack}:{onBack?:()=>void;summary?:string;email?:string;docs:Doc[],record?:Receipt,preview?:boolean,flow?:boolean}){
  const [step,go]=useState(0)
  const root=useRef<HTMLDivElement>(null)
  const {pending}=useFormStatus()
@@ -111,7 +111,7 @@ export function Fields({docs,record,preview=false,flow=false,email,summary}:{sum
  })}</div>)}</article>})}
  {wizard&&last&&<div className="flowStep tcReview"><strong>{summary}</strong>{review.map(([q,v],i)=><div key={i}><small>{q}</small><p>{v}</p></div>)}</div>}
  {wizard&&<div className="flowNav">
- {step>0&&<button type="button" disabled={pending} onClick={()=>move(step-1)}>이전</button>}
+ {(step>0||onBack)&&<button type="button" disabled={pending} onClick={()=>step>0?move(step-1):onBack?.()}>이전</button>}
  {last?<button key="send" type="submit" disabled={pending}>{pending?'신청 중…':'신청하기'}</button>:<button key="next" type="button" onClick={()=>move(step+1)} disabled={step===0&&(a['privacy:consent']?.[0]!=='동의'||a['privacy:sensitiveConsent']?.[0]!=='동의')}>{step===3?'희망 일정 선택하기':'다음'}　→</button>}
  </div>}</div>
 }

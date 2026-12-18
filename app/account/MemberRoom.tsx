@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import {CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
+import {Mail,MessageCircle,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
 import {randomUUID} from 'node:crypto'
 import {supabaseAdminRequest} from '../lib/supabase'
 import {trustedOperation} from '../lib/operations'
@@ -54,7 +54,6 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
  const birth=m.birth_date
  const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0
- const info=[m.name,m.phone,birth&&birth+' (만 '+age+'세)',m.gender,m.region].filter(Boolean).join(' · ')
  const title=profile.find(p=>p[0]===screen)?.[1]
  const choices=<div className="arChoices">{([['counseling','개인상담',MessagesSquare],['assessment','심리검사',ClipboardList]] as const).map(([type,label,Icon])=>
   <Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청</span><ArrowUpRight size={18}/></Link>)}</div>
@@ -71,15 +70,15 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
  {due>0&&<Link className="arLine" href={href('payments')}><WalletCards size={19}/>결제 예정 {won(due)}<ChevronRight size={17}/></Link>}</div>}
  <div className="arBlock"><h2>{requests.length||upcoming.length?'새로 신청하기':'어떤 도움이 필요하세요?'}</h2>{choices}</div>
- <div className="arFoot"><div><a href={'mailto:'+contactEmail}>이메일 문의</a><a target="_blank" rel="noreferrer" href="https://pf.kakao.com/_leZDX/chat">카카오톡 문의</a></div><Exit/></div>
+ <div className="arFoot"><div className="arHelp"><a href={'mailto:'+contactEmail}><span><Mail size={18} aria-hidden="true"/></span>이메일 문의</a><a target="_blank" rel="noreferrer" href="https://pf.kakao.com/_leZDX/chat"><span><MessageCircle size={18} fill="currentColor" aria-hidden="true"/></span>카카오톡 문의</a></div><Exit/></div>
  </>}
  {screen==='schedule'&&<><h1>내 일정</h1><div className="arBlock"><h2>예정된 일정 · 한국 시간</h2>{upcoming.map(row=><Appointment key={row.id} row={row}/>)}{!upcoming.length&&<p>아직 예약된 일정이 없어요.</p>}</div>
  {!!past.length&&<div className="arBlock"><h2>지난 일정 · 취소 내역</h2>{past.map(row=><Appointment key={row.id} row={{...row,status:row.status==='예약'?'지난 일정':row.status,link:undefined}}/>)}</div>}</>}
  {screen==='chat'&&(requests.length?<div id="conversation"><Room key={id} memberId={id}/></div>:<div className="arBlock"><h1>1:1 대화</h1><p>신청서가 접수되면 상담자와 대화를 시작할 수 있어요.</p>{choices}<a href={'mailto:'+contactEmail}>신청 전 문의하기</a></div>)}
- {apply&&<div className="application arBlock"><Link href="/account">← 홈</Link><h1>{intent==='assessment'?'심리검사':'개인상담'} 신청</h1>
+ {apply&&<div className="application arBlock">
  <form key={intent} action={save.bind(null,id,false,randomUUID())}><input type="hidden" name="kind" value="request"/>
  {birth?<input type="hidden" name="age" value={age>=50?'50대 이상':Math.floor(age/10)+'0대'}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{['10대','20대','30대','40대','50대 이상'].map(a=><option key={a}>{a}</option>)}</select></label>}
- <div className="applyProfile">{info}</div><ServicePicker key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
+ <ServicePicker key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
  {title&&<div className="arBlock"><h1>{title}</h1>
  {screen==='profile'&&<><Profile key={saved||error||id} m={{name:m.name,gender:m.gender,birth_date:birth,region:m.region,phone:m.phone,email:m.email,delivery_email:m.delivery_email}} channel={channels.sms?'sms':channels.kakao?'kakao':null}/>
  {profile.slice(1).map(([v,label])=><Link key={v} className="arLine" href={href(v)}>{label}<ChevronRight size={17}/></Link>)}</>}
