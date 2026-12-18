@@ -1,6 +1,5 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {Pause,Play} from 'lucide-react'
 // Korean adaptations. Each entry retains its source for the attribution.
 const lines=[
  ['칼 로저스','진정한 사람되기','나를 있는 그대로 받아들일 때, 비로소 나는 달라질 수 있다.'],
@@ -47,7 +46,6 @@ export default function RoomWelcome({name,today}:{name:string;today:string}){
  <ReadingLight playing={visible&&!paused}/>
  <div className="arGreeting"><h1>{name}님, 반가워요.</h1>
  <blockquote><p>“{line.text}”</p><cite title={line.source+' · 의역'}>— {line.author}</cite></blockquote></div>
- <button className="arMotion" type="button" aria-label={paused?'배경 재생':'배경 일시정지'} onClick={()=>pause(!paused)}>{paused?<Play size={13}/>:<Pause size={13}/>}</button>
  </section>
 }
 
