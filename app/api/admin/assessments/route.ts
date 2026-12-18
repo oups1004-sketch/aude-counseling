@@ -46,6 +46,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const data = await client(params.get("clientId") || "");
     const records = (slots(data.assessments)) as RecordItem[];
+    if(params.get('kind')==='records')return NextResponse.json({records},{headers:{'Cache-Control':'private, no-store'}})
     const record = records.find((r) => r.id === params.get("recordId") && !r.deletedAt);
     const file = params.get("kind") === "summary" ? record?.summaryFile : record?.resultFile;
     if (!file) return NextResponse.json({ error: "파일을 찾지 못했습니다." }, { status: 404 });
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
       record[key] = { path, name: clean(file.name, 160) || "검사결과.pdf" };
     }
     if(form.has('shareResult')&&record.resultFile)record.sharedPath=record.resultFile.path
-    else if(!manualOnly)delete record.sharedPath
+    else if(!manualOnly||old?.resultFile?.path!==record.resultFile?.path)delete record.sharedPath
     if (old) records[records.findIndex((r) => r.id === record.id)] = record;
     else records.unshift(record);
     // Compare the JSON snapshot so simultaneous memo/session saves cannot be overwritten.

@@ -1,7 +1,7 @@
 'use client';
 import { officeFetch } from "../officeData";
 import OfficeLoading from "../loading";
-import { FormEvent,useMemo,useCallback,useEffect,useState } from 'react';
+import { useRef,FormEvent,useMemo,useCallback,useEffect,useState } from 'react';
 import Link from 'next/link';
 
 import {direct} from '../../lib/exam-order'
@@ -13,6 +13,7 @@ const ProjectiveTests=dynamic(()=>import('./ProjectiveTests'),{loading:()=> <Off
 import { paymentMethods,seoulDate,seoulLocal } from '../../lib/operations-model';
 import {planTitle,interpretationMinutes,type AssessmentEntry,type StockItem} from '../../lib/assessment-hub-model';
 import '../assessment-hub.css';
+import '../exam-work.css'
 async function api(method='GET',body?:unknown){const r=await officeFetch('/api/admin/assessment-hub',{method,cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw new Error(d.error||'불러오지 못했습니다.');return d;}
 export default function Assessments(){
  const [expanded,expand]=useState(''),[records,setRecords]=useState<Record<string,any[]>>({})
@@ -36,12 +37,22 @@ export default function Assessments(){
     [e.clientName,e.plan?planTitle[e.plan]:"",...list.map(t=>t.testName)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   })
  },[entries,status,service,query])
+ const drawer=useRef<HTMLDialogElement>(null),serial=useRef(0)
+ const [target,setTarget]=useState<AssessmentEntry>()
+ function close(){
+ if(dirty&&!confirm('저장되지 않은 변경사항을 버릴까요?'))return
+ serial.current++;drawer.current?.close();setTarget(undefined);expand('');setDirty(false)
+ }
  async function toggle(e:AssessmentEntry){
- if(dirty&&!confirm('작성 중인 내용을 버릴까요?'))return
- setDirty(false)
- if(expanded===e.key){expand('');return}
- expand(e.key);setRecords({})
- try{const res=await officeFetch('/api/admin/clients?client='+e.clientId);if(!res.ok)throw Error();const [c]=await res.json();setRecords(old=>({...old,[e.clientId]:c.assessments||[]}))}catch{setError('검사 기록을 열지 못했습니다.');expand('')}
+ const token=++serial.current
+ void officeFetch("/api/admin/assessment-hub?detail=1&clientId="+e.clientId).catch(()=>{})
+ expand(e.key);setTarget(e);setRecords({});drawer.current?.showModal()
+ try{
+ const res=await officeFetch('/api/admin/assessments?kind=records&clientId='+e.clientId)
+ if(!res.ok)throw Error()
+ const data=await res.json()
+ if(token===serial.current)setRecords({[e.clientId]:data.records})
+ }catch{if(token===serial.current){close();setError('검사 기록을 열지 못했습니다.')}}
  }
  function tab(v:string){if(register&&!confirm("등록 중인 검사를 취소할까요?"))return;setRegister(false);if(dirty&&!confirm('저장하지 않은 입력을 버리고 이동할까요?'))return;expand('');setDirty(false);setView(v);setError('');if(v!=='projective')void load().catch(e=>setError(e.message));}
  return <main data-office-dirty={dirty} className="adminShell adminDesign" onClickCapture={e=>{if(dirty&&(e.target as HTMLElement).closest('a')&&!confirm('저장하지 않은 입력을 버리고 이동할까요?')){e.preventDefault();e.stopPropagation();}}}><section className="adminDashboard workspacePage assessmentHub"><div className="hubHeading"><div><h1>심리검사</h1></div>{view==="overview"&&<button className="hubPrimary" disabled={dirty} onClick={()=>setRegister(v=>!v)}>＋ 검사 등록</button>}</div>{notice&&<p role="status">{notice}</p>}{register&&view==="overview"&&<Registration onClose={()=>setRegister(false)} onSaved={async n=>{setNotice(n);setRegister(false);setQuery("");setService("전체");setStatus("전체");await load().catch(()=>setError("등록 완료 · 목록을 새로고침해 주세요."))}}/>}<nav className="hubTabs" aria-label="심리검사 메뉴">{[['overview','검사 현황'],['projective','투사검사'],['stock','검사지 재고']].map(([v,label])=><button key={v} aria-pressed={view===v} onClick={()=>tab(v)}>{label}</button>)}</nav>{error&&<p role="alert" className="hubError">{error} <button onClick={()=>{setError('');void load().catch(e=>setError(e.message));}}>다시 불러오기</button></p>}
@@ -58,9 +69,12 @@ export default function Assessments(){
  <td>{e.orderId&&!e.examTime&&!e.examDone&&list.some(t=>direct.includes(t.testName)&&t.status!=='해석 완료'&&!t.appointmentId)&&<div><Link prefetch={false} href={href+'&exam='+e.orderId}>실시 일정 등록</Link></div>}{e.examTime&&<div><Link href={href+'&appointment='+e.examAppointmentId}>실시 {seoulLocal(e.examTime).replace('T',' ')}</Link></div>}
  {reserved&&<div><Link href={href+'&appointment='+reserved.appointmentId}>해석 {seoulLocal(reserved.scheduledAt).replace('T',' ')}</Link></div>}
  {open&&(open.orderId||open.status!=='검사 대기')?<Link prefetch={false} href={href+'&interpret='+encodeURIComponent(open.key)+(open.scheduledDate?'&new='+open.scheduledDate:'')}>{open.scheduledDate} 해석 일정 등록</Link>:!reserved&&!e.examTime&&e.interpretationDate}</td></tr>
- {expanded===e.key&&<tr><td className="examBody" colSpan={6}>{records[e.clientId]?<Records key={e.key} focusKey={e.key} orderId={e.orderId} clientName={e.clientName} clientId={e.clientId} initial={records[e.clientId]} onDirty={setDirty} onRecordsChange={list=>{setRecords({[e.clientId]:list});void load().catch(()=>setError('다시 불러와 주세요.'))}}/>:'불러오는 중…'}</td></tr>}</Fragment>
+ </Fragment>
  })}</tbody></table>{!visible.length&&<p className="hubEmpty">검사 기록 없음</p>}</div></>}
- </section></main>;
+ <dialog ref={drawer} className="examDrawer" aria-label="심리검사 상세" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.clientX<e.currentTarget.getBoundingClientRect().left)close()}}>
+ {target&&<><div className="reportBar"><h2>{target.clientName}</h2><button aria-label="닫기" onClick={close}>×</button></div>
+ {records[target.clientId]?<Records key={target.key} focusKey={target.key} orderId={target.orderId} clientName={target.clientName} clientId={target.clientId} initial={records[target.clientId]} onDirty={setDirty} onRecordsChange={list=>{setRecords({[target.clientId]:list});void load().catch(()=>setError('다시 불러와 주세요.'))}}/>:'불러오는 중…'}</>}
+ </dialog></section></main>;
 }
 function StockPanel({stock,entries,onSaved,onDirty}:{stock:StockItem[];entries:AssessmentEntry[];onSaved:()=>Promise<void>;onDirty:(value:boolean)=>void}){
  const [adding,setAdding]=useState(false),[itemId,setItemId]=useState(''),[kind,setKind]=useState('purchase'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[requestId,setRequestId]=useState(()=>crypto.randomUUID()),[newId,setNewId]=useState(()=>crypto.randomUUID()),[dirty,setDirty]=useState(false);

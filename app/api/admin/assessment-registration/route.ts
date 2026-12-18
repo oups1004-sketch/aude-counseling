@@ -21,12 +21,12 @@ async function pendingExam(id:string){
  const used=new Set(slots(clients[0]?.assessments).map(x=>x.sourceRequest))
  const request=rows.find((x:{id:string})=>!used.has(x.id))
  if(!request)return null
- const [r]=await (await db('/rest/v1/member_preview_items?select=selected:details->selected&id=eq.'+request.id+'&kind=eq.request')).json()
+ const [r]=await (await db('/rest/v1/member_preview_items?select=selected:details->selected,answers:details->receipt->answers&id=eq.'+request.id+'&kind=eq.request')).json()
  const info=r?.selected
  if(!info)return null
  const plan=selection(info.plan==='single'?'단일 심리검사':info.plan==='basic'?'심리검사 패키지':'맞춤형 검사',info.plan==='single'?info.names[0]:'')
  if(!plan||plan.label!==info.label)return null
- return {...plan,id:request.id}
+ return {...plan,id:request.id,reason:r.answers?.['assessment:reason']?.[0],goal:r.answers?.['assessment:goal']?.[0]}
 }
 export async function GET(req:Request){
  if(!await admin())return new Response(null,{status:403})

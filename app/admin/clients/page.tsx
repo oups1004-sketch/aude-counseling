@@ -15,8 +15,14 @@ export default async function Clients({searchParams}:{searchParams:Promise<{clie
  if(!client||!validId(client))return <Directory openAction={openCase}/>
  const [m]=await (await db('/rest/v1/aude_members?select=id,name,phone,email,gender,region,birth_date,case_no&linked_case=eq.'+client)).json()
  return <Directory key={client} detail={client} initialTab={tab} member={m?.id} meta={m?[m.case_no,m.gender,ageLabel(m.birth_date),m.region]:[]}
- papers={m&&<Suspense fallback={<p>불러오는 중…</p>}><div className="auOffice casePapers">{error&&<p role="alert">발송 정보를 확인해 주세요.</p>}<Preference id={m.id} office/><Panel office id={m.id}/><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="papers"/></div></div></Suspense>}
- requests={m&&<Suspense fallback={<p>불러오는 중…</p>}><div className="auOffice casePapers"><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="registered"/></div></div></Suspense>}/>
+ papersAction={m?readPapers.bind(null,client,error,saved):undefined}/>
+}
+async function readPapers(client:string,error?:string,saved?:string){
+ 'use server'
+ if(!validId(client)||!await admin())redirect('/admin')
+ const [m]=await (await db('/rest/v1/aude_members?select=id,name,phone,email,gender,region,birth_date,case_no&linked_case=eq.'+client)).json()
+ if(!m)return <p>연결된 회원이 없습니다.</p>
+ return <><Suspense fallback={<p>불러오는 중…</p>}><div className="auOffice casePapers"><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="registered"/></div></div></Suspense><Suspense fallback={<p>불러오는 중…</p>}><div className="auOffice casePapers">{error&&<p role="alert">발송 정보를 확인해 주세요.</p>}<Preference id={m.id} office/><Panel office id={m.id}/><div className="memberPreview"><Desk member={m} office error={error} saved={saved} section="papers"/></div></div></Suspense></>
 }
 
 async function openCase(client:string,tab:string){

@@ -69,7 +69,7 @@ export default function AdminHeader() {
   }
 
   function warm(href: string) {
-    if(href==="/admin/members"&&pathname!==href){router.prefetch(href);return}
+    if(pathname!==href)router.prefetch(href)
     if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage, .letters, .threadPage")) return;
     const resources: Record<string,string[]> = {
       "/admin": ["submissions?view=home","operations","home-counts","member-applications"],
