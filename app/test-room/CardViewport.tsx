@@ -1,4 +1,5 @@
 'use client';
+import './viewport.css'
 import { useEffect,useRef,useState } from 'react';
 export default function CardViewport({src,onView}:{src:string;onView?:(scale:number,angle:number)=>void}){
  const defaultAngle=new URL(src,'https://www.audecounseling.com').searchParams.get('card')==='14'?90:0;
@@ -16,3 +17,4 @@ export default function CardViewport({src,onView}:{src:string;onView?:(scale:num
  <div className="tatTools" aria-label="도판 조작"><button aria-label="축소" onClick={()=>setScale(s=>Math.max(.5,s-.2))}>−</button><span>{Math.round(scale*100)}%</span><button aria-label="확대" onClick={()=>setScale(s=>Math.min(4,s+.2))}>＋</button><i/><button aria-label="왼쪽으로 회전" onClick={()=>setAngle(a=>a-90)}>↶</button><button aria-label="오른쪽으로 회전" onClick={()=>setAngle(a=>a+90)}>↷</button><button onClick={reset}>원래대로</button><button onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void box.current?.requestFullscreen().catch(()=>undefined);}}>전체화면</button></div>
  </div>;
 }
+

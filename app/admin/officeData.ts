@@ -57,6 +57,7 @@ export function watchOfficeSession() {
   const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("aude-office") : null;
   if (channel) channel.onmessage = ({data}) => {
     if (data === "logout") {
+      clearJournalDrafts();
       clearOfficeData();
       window.location.replace("/admin");
     } else if (data === "changed") revision++;
@@ -69,3 +70,12 @@ export function watchOfficeSession() {
   };
 }
 
+
+export function clearJournalDrafts() {
+  window.dispatchEvent(new Event("office-logout"));
+  try {
+    for (const k of Object.keys(sessionStorage)) {
+      if (k.startsWith("aude:journal:")) sessionStorage.removeItem(k);
+    }
+  } catch { /* Storage may be blocked. */ }
+}

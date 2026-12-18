@@ -8,8 +8,6 @@
 .balanceLine>div:first-child strong,.ledgerRow[data-kind=수납] strong{color:#205ed2}
 .ledgerBar,.ledgerBar nav{display:flex;align-items:center;gap:18px}
 .ledgerBar{justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
-.officeFrame .financePage .ledgerBar nav button{background:none;color:#68778c;border:none;border-bottom:2px solid transparent;border-radius:0;font-size:15px;padding:11px 0;white-space:nowrap}
-.officeFrame .financePage .ledgerBar nav button[aria-pressed=true]{border-color:#2465df;color:#205fd6;font-weight:700}
 .ledgerBar nav small{background:#eef4ff;color:#2465df;padding:2px 7px;border-radius:12px;margin-left:4px}
 .ledgerTable{background:white;overflow:hidden;border-radius:16px;border:1px solid var(--admin-line)}
 .ledgerTable>p{text-align:center;font-size:14px;color:#738198;padding:46px 0}
@@ -36,7 +34,6 @@
 .officeFrame .financePage .ledgerTable .ledgerHead,.ledgerRow svg{display:none}
 .officeFrame .financePage .ledgerTable button.ledgerRow{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:16px}
 .ledgerRow time{grid-area:1/1}.ledgerRow em{grid-area:1/2;justify-self:end}.ledgerRow strong{grid-area:2/2}.ledgerName{grid-area:2/1}.ledgerMethod{grid-area:3/1}
-.officeFrame .financePage .ledgerBar nav button{font-size:14px}
 }
 
 .officeFrame .financePage .opsDetail>details[open]:first-child>summary{display:none}

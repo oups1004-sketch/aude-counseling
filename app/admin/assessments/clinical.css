@@ -1,0 +1,41 @@
+.officeFrame .assessmentHub .tatPage{--clinic-blue:#215db8;--clinic-line:#dfe6ee;color:#233347}
+.assessmentHub .tatPage .tatHero{align-items:center;margin:12px 0 20px;gap:12px}
+.assessmentHub .tatPage .tatHero h1{font-weight:700;line-height:1.4;font-family:inherit;font-size:20px;color:#1d2e42}
+.assessmentHub .tatPage .tatHero p{font-size:14px;color:#58697e;line-height:1.6;margin:5px 0 0}
+.assessmentHub .tatPage .assessmentChooser>button{padding:clamp(20px,3vw,32px);border-radius:18px;border:1px solid var(--clinic-line);background:#fff;color:#172d47;transition:border-color .15s,box-shadow .15s}
+.assessmentHub .tatPage .assessmentChooser svg{color:var(--clinic-blue);margin-bottom:8px}
+.assessmentHub .tatPage .assessmentChooser>button strong{font-family:inherit;letter-spacing:-.03em;font-size:27px}
+.assessmentHub .tatPage .assessmentChooser .assessmentCardAction{color:var(--clinic-blue);margin-top:14px}
+.assessmentHub .tatPage .assessmentChooser>button:hover{border-color:#93b7e9;box-shadow:0 6px 20px #1d427610}
+.assessmentHub .tatPage :is(.tatPanel,.rorPresentation,.tatStage,.rorRecordPane){border-radius:16px;border-color:var(--clinic-line);min-width:0;scroll-margin-top:145px}
+.assessmentHub .tatPage :is(.tatPanel,.rorPresentation,.tatStage,.rorRecordPane) h2{font-family:inherit;font-size:17px;letter-spacing:-.025em}
+.assessmentHub .tatPage button:not(:disabled),.assessmentHub .tatPage summary{cursor:pointer}
+.assessmentHub .tatPage :is(.tatPrimary,.rorPresentCards button[aria-pressed=true]){background:var(--clinic-blue);border-color:var(--clinic-blue);color:white}
+.assessmentHub .tatPage :is(.tatFocus,.rorLiveGrid){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(345px,1fr);align-items:start;gap:18px}
+.assessmentHub .tatPage :is(.tatStage,.rorPresentation){position:sticky;top:106px;background:white;border:1px solid var(--clinic-line);padding:14px}
+.assessmentHub .tatPage .tatFocus>aside{min-width:0;scroll-margin-top:100px}
+.assessmentHub .tatPage .tatFocus .tatRecordEditor{margin-top:0}
+.assessmentHub .tatPage :is(.tatStage,.rorPresentation) .tatViewport:not(:fullscreen){height:clamp(320px,51dvh,650px);min-height:0}
+.assessmentHub .tatPage :is(.tatLive,.liveContext){display:flex;flex-wrap:wrap;gap:8px 15px;align-items:center;padding:12px 14px;background:#f0f5fc;border:1px solid #dbe6f5;border-radius:12px;font-size:13px;color:#405872;margin:0 0 12px}
+.assessmentHub .tatPage .liveContext{position:sticky;top:0;z-index:5}
+.assessmentHub .tatPage .liveContext strong{color:var(--clinic-blue)}
+.assessmentHub .tatPage .liveContext small{margin-left:auto;font-size:12px}
+.assessmentHub .tatPage .tatStage>.tatRow{gap:6px;flex-wrap:wrap}
+.assessmentHub .tatPage .tatStage>.tatRow button{padding:7px 10px;min-height:35px;font-size:13px}
+.assessmentHub .tatPage .clinicJump{display:none}
+.assessmentHub .tatPage .rorRoomBar{border-radius:12px;background:#f7f9fc;border:1px solid var(--clinic-line);padding:12px}
+.assessmentHub .tatPage :is(.rorSave,.tatRecordSave){background:#fff;position:sticky;bottom:0;z-index:3;border-top:1px solid var(--clinic-line);padding-block:10px}
+@media(max-width:940px){
+ .assessmentHub .tatPage :is(.tatFocus,.rorLiveGrid){grid-template-columns:minmax(0,1fr)}
+ .assessmentHub .tatPage .clinicJump{display:inline-flex;padding:6px 10px;border-radius:8px;background:white;color:var(--clinic-blue);font-size:13px}
+ .assessmentHub .tatPage .tatFocus>aside>.clinicJump{margin-bottom:10px}
+ .assessmentHub .tatPage :is(.tatStage,.rorPresentation){position:static;padding:9px}
+ .assessmentHub .tatPage .liveContext{gap:6px 10px;padding:9px}
+}
+@media(max-height:760px){.assessmentHub .tatPage :is(.tatStage,.rorPresentation){position:static}}
+.assessmentHub .tatPage .rorWorkspace>.tatRow:first-child h2{display:none}
+.assessmentHub .tatPage .rorWorkspace>.tatRow:first-child{justify-content:flex-end;margin:0 0 10px}
+.assessmentHub .tatPage .rorWorkspace .rorMeta{margin-block:8px}
+.assessmentHub .tatPage .rorWorkspace .rorRoomBar{margin-block:10px}
+.assessmentHub .tatPage .rorWorkspace .rorInvite:not([open]){margin-block:8px;padding:8px 12px}
+.assessmentHub .tatPage .rorWorkspace .rorLiveGrid{margin-top:10px}

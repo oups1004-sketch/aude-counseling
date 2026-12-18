@@ -1,49 +1,42 @@
-import {redirect} from "next/navigation";
-import {admin} from "../../lib/tat";
-import {supabaseAdminRequest as db} from "../../lib/supabase";
-import {topics,Post,table,imageUrl,videoUrl} from "../../journal/data";
-import Cover from "./Cover"
+import {redirect} from "next/navigation"
+import {admin} from "../../lib/tat"
+import {supabaseAdminRequest as db} from "../../lib/supabase"
+import {topics,type Post,table,imageUrl,videoUrl} from "../../journal/data"
+import {Library,Writer} from './Studio'
+import './studio.css'
 
-const home="/admin/journal";
+const valid=(s:string)=>/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s)
 async function save(data:FormData){
-  "use server";
-  if(!await admin()) redirect("/admin");
-  const get=(key:string)=>String(data.get(key)||"").trim();
-  const id=get("id"),action=get("action");
-  if(id && !/^[0-9a-f-]{36}$/.test(id)) redirect(home);
-  const url=id?table+"?id=eq."+id:table;
-  if(action==="delete" && id && get("confirm")==="on"){
-    await db(url,{method:"DELETE"});
-    redirect(home);
+ "use server"
+ if(!await admin())return '로그인이 만료됐어요. 다시 로그인해 주세요.'
+ const get=(k:string)=>String(data.get(k)||'').trim()
+ const id=get('id'),action=get('action')
+ if(id&&!valid(id))return '글 번호를 확인해 주세요.'
+ const url=table+(id?'?id=eq.'+id:'')
+ try{
+  if(action==='delete'){
+   if(!id||get('confirm')!=='on')return '삭제 여부를 확인해 주세요.'
+   await db(url,{method:'DELETE'})
+  }else{
+   const post={title:get('title'),topic:get('topic'),body:get('body'),issue_date:get('issue_date'),published:action==='publish',cover:imageUrl(get('cover')),video:videoUrl(get('video'))}
+   if(!['draft','publish'].includes(action)||!post.title||post.title.length>150||!post.body||!post.issue_date||!topics.includes(post.topic))return '제목, 본문, 주제와 날짜를 확인해 주세요.'
+   if(get('video')&&!post.video)return '유튜브 영상 주소를 확인해 주세요.'
+   if(get('cover')&&!post.cover)return '표지 주소를 확인해 주세요.'
+   const response=await db(url+(id?'&':'?')+'select=id',{method:id?'PATCH':'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(post)})
+   if(!(await response.json()).length)return '저장할 글을 찾지 못했어요.'
   }
-  const post={title:get("title"),topic:get("topic"),body:get("body"),issue_date:get("issue_date"),published:action==="publish",cover:imageUrl(get("cover")),video:videoUrl(get("video"))};
-  if(!post.title || !post.body || !topics.includes(post.topic) || (get("video")&&!post.video) || (get("cover")&&!post.cover)) redirect(home+"?invalid=1"+(id?"&edit="+id:""));
-  await db(url,{method:id?"PATCH":"POST",body:JSON.stringify(post)});
-  redirect(home+"?saved=1");
+  return ''
+ }catch{return '저장하지 못했어요. 작성 내용은 그대로 있어요. 연결을 확인해 주세요.'}
 }
-export default async function Editor({searchParams}:{searchParams:Promise<{edit?:string;invalid?:string;saved?:string}>}){
- if(!await admin()) redirect("/admin");
- const q=await searchParams;
- const list:Post[]=await (await db(table+"?order=issue_date.desc")).json();
- const p=list.find(x=>x.id===q.edit);
- const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
- return <main className="journalAdmin">
-  <h1>저널 관리</h1>
-  {q.saved && <p role="status">저장했습니다.</p>}
-  {q.invalid && <p role="alert">저장하지 못했습니다. 글과 이미지·영상 주소를 확인해 주세요.</p>}
-  <nav><a href={home}>새 글</a><a href="/journal">저널 보기 ↗</a></nav>
-  <form action={save} key={p?.id||"new"}>
-   <input type="hidden" name="id" value={p?.id||""}/>
-   <label>제목<input name="title" required maxLength={150} defaultValue={p?.title}/></label>
-   <label>주제<select name="topic" defaultValue={p?.topic}>{topics.map(t=><option key={t}>{t}</option>)}</select></label>
-   <label>표시 날짜<input type="date" name="issue_date" required defaultValue={p?.issue_date||today}/></label>
-   <Cover initial={p?.cover||""}/>
-   <label>본문<textarea rows={14} name="body" required defaultValue={p?.body} placeholder="본문 이미지는 앞뒤로 한 줄씩 비우고 https 이미지 주소를 넣으세요."/></label>
-   <label>유튜브 주소 · 선택<input name="video" type="url" defaultValue={p?.video}/></label>
-   <div><button name="action" value="draft">{p?.published?"비공개로 저장":"초안 저장"}</button> <button name="action" value="publish">공개하기</button></div>
-  </form>
-  {p && <form action={save}><input type="hidden" name="id" value={p.id}/><label><input type="checkbox" required name="confirm"/> 이 글을 삭제합니다.</label><button name="action" value="delete">삭제</button></form>}
-  {list.map(x=><a key={x.id} className="journalRow" href={home+"?edit="+x.id}>{x.title}<span>{x.published?"공개":"초안"} · 조회 {x.views}</span></a>)}
- </main>
+export default async function Editor({searchParams}:{searchParams:Promise<{edit?:string;saved?:string}>}){
+ if(!await admin())redirect('/admin')
+ const {edit,saved}=await searchParams
+ if(edit){
+  if(edit!=='new'&&!valid(edit))redirect('/admin/journal')
+  const post:Post|undefined=edit==='new'?undefined:(await (await db(table+'?id=eq.'+edit+'&limit=1')).json())[0]
+  if(edit!=='new'&&!post)redirect('/admin/journal')
+  return <Writer key={edit} post={post} save={save} today={new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})}/>
+ }
+ const rows=await (await db(table+'?select=id,title,topic,issue_date,cover,published,views&order=issue_date.desc,id.desc')).json()
+ return <Library rows={rows} saved={saved}/>
 }
-

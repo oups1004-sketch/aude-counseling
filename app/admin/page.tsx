@@ -388,7 +388,7 @@ export default function AdminPage() {
       <header><h1>사연 관리</h1>
         <label className="letterSearch"><Search size={17}/><input type="search" aria-label="사연 검색" placeholder="닉네임, 사연, 메모 검색" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       </header>
-      <nav aria-label="사연 분류">{filters.map(v=><button key={v} aria-pressed={current===v} onClick={()=>choose(v)}>{v} <small>{items.filter(i=>v==="전체"||(v==="신규"?isNew(i):i.status===v)).length}</small></button>)}</nav>
+      <OfficeSegments className="storySegments" aria-label="사연 분류">{filters.map(v=><button key={v} aria-pressed={current===v} onClick={()=>choose(v)}>{v} <small>{items.filter(i=>v==="전체"||(v==="신규"?isNew(i):i.status===v)).length}</small></button>)}</OfficeSegments>
       <div className="letterTools">
         <button aria-pressed={onlyImportant} onClick={()=>setOnlyImportant(!onlyImportant)}><Star size={15} fill={onlyImportant?"currentColor":"none"}/>중요</button>
         <span>{filtered.length}건</span>
@@ -442,7 +442,7 @@ export default function AdminPage() {
         </div>
 
         <div className="intakeFilterbar">
-        {activeTab !== "story" && <div className="decisionFilters">{["전체", "신규", "확인", "보류", "확정", "거절"].map((value) => <button key={value} className={decisionFilter === value ? "active" : ""} aria-pressed={decisionFilter === value} onClick={() => { setOnlyNew(false); setDecisionFilter(value); }}>{value}<span>{items.filter((i) => i.kind !== "story" && (activeTab === "all" || i.kind === activeTab) && (value === "전체" || i.status === value)).length}</span></button>)}</div>}
+        {activeTab !== "story" && <OfficeSegments className="decisionFilters" aria-label="신청 상태">{["전체", "신규", "확인", "보류", "확정", "거절"].map((value) => <button key={value} className={decisionFilter === value ? "active" : ""} aria-pressed={decisionFilter === value} onClick={() => { setOnlyNew(false); setDecisionFilter(value); }}>{value}<span>{items.filter((i) => i.kind !== "story" && (activeTab === "all" || i.kind === activeTab) && (value === "전체" || i.status === value)).length}</span></button>)}</OfficeSegments>}
 
 
           <div className="adminActions">

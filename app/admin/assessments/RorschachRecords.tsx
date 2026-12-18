@@ -1,6 +1,7 @@
 'use client';
+import OfficeSegments from '../OfficeSegments'
 import { officeFetch } from "../officeData";
-import { useCallback,useEffect,useRef,useState } from 'react';
+import { useCallback,useMemo,useEffect,useRef,useState } from 'react';
 import { rorschachCards,recordsCsv,responseQuestions } from '../../lib/rorschach-records';
 import type { RorschachDraft,RorschachResponse,RorschachRow,RorschachRoom,RorschachPoint } from '../../lib/rorschach-records';
 import RorschachAssetUpload from './RorschachAssetUpload';
@@ -24,17 +25,22 @@ export default function RorschachRecords({clients,initialClientId,onDirty}:{clie
  const [card,setCard]=useState<string>('I'),[selected,setSelected]=useState('');
  const rowRef=useRef(row),draftRef=useRef(draft),baselineRef=useRef(baseline),savingRef=useRef<Promise<RorschachRow>|null>(null),roomVersion=useRef(-1),mounted=useRef(true);
  rowRef.current=row;draftRef.current=draft;baselineRef.current=baseline;
- const dirty=editing&&JSON.stringify(draft)!==baseline;
+ const dirty=useMemo(()=>editing&&JSON.stringify(draft)!==baseline,[draft,baseline,editing]);
  const active=!!room&&!room.endedAt&&Date.parse(room.expiresAt)>now;
  const currentResponse=draft.responses.find(r=>r.id===selected&&r.card===card);
  const presented=room?.card;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  useEffect(()=>{onDirty(dirty);},[dirty,onDirty]);
  useEffect(()=>{Promise.all([api(),officeFetch('/api/admin/rorschach-assets',{cache:'no-store'}).then(async r=>{const result=await r.json();if(!r.ok)throw new Error(result.error);return result;})]).then(([records,assets])=>{setRows(records);setAvailable(assets);const target=new URLSearchParams(location.search).get('record');if(target)void open(target);}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
+ useEffect(()=>{if(!room?.expiresAt||room.endedAt)return
+  setNow(Date.now())
+  const t=setTimeout(()=>setNow(Date.now()),Math.max(0,Date.parse(room.expiresAt)-Date.now()+50))
+  return()=>clearTimeout(t)
+ },[room?.expiresAt,room?.endedAt]);
  useEffect(()=>{if(!dirty&&!saving)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,saving]);
- const acceptRoom=useCallback((result:{room:RorschachRoom|null;version:number})=>{if(result.version>=roomVersion.current){roomVersion.current=result.version;setRoom(result.room);}},[]);
- useEffect(()=>{if(!row?.id)return;let stopped=false;let timer:ReturnType<typeof setTimeout>;const id=row.id;async function poll(){try{const result=await api('GET',undefined,id,true);if(!stopped){acceptRoom(result);setConnected(true);}}catch{if(!stopped)setConnected(false);}if(!stopped)timer=setTimeout(poll,1500);}void poll();return()=>{stopped=true;clearTimeout(timer);};},[row?.id,acceptRoom]);
+ const acceptRoom=useCallback((result:{room:RorschachRoom|null;version:number})=>{if(result.version>=roomVersion.current){roomVersion.current=result.version;setRoom(old=>JSON.stringify(old)===JSON.stringify(result.room)?old:result.room);}},[]);
+ useEffect(()=>{if(!row?.id||!active)return;let stopped=false;let timer:ReturnType<typeof setTimeout>|undefined;const id=row.id;async function poll(){timer=undefined;try{const result=await api('GET',undefined,id,true);if(!stopped){acceptRoom(result);setConnected(true);}}catch{if(!stopped)setConnected(false);}if(!stopped)timer=setTimeout(poll,1500);}const online=()=>{if(timer){clearTimeout(timer);void poll()}}
+ window.addEventListener('online',online);void poll();return()=>{stopped=true;clearTimeout(timer);window.removeEventListener('online',online)};},[row?.id,acceptRoom,active]);
  const save=useCallback(async():Promise<RorschachRow>=>{
   if(savingRef.current)return savingRef.current;
   const snapshot=draftRef.current,old=rowRef.current;
@@ -70,9 +76,8 @@ export default function RorschachRecords({clients,initialClientId,onDirty}:{clie
  function updateQuestion(id:string,index:number,key:'question'|'answer',value:string){setDraft(d=>({...d,responses:d.responses.map(r=>r.id===id?{...r,questions:responseQuestions(r).map((q,n)=>n===index?{...q,[key]:value}:q)}:r)}));}
  return <section className="rorWorkspace" aria-label="로르샤흐 검사실">
  <div className="tatRow"><h2>{editing?'로르샤흐 검사실':'로르샤흐'}</h2>{!editing?<button className="tatPrimary" disabled={busy||loading} onClick={start}>새 검사 준비</button>:<button disabled={busy||saving} onClick={()=>{if(canLeave()){setEditing(false);setRow(null);setRoom(null);onDirty(false);api().then(setRows).catch(e=>setError(e.message));}}}>검사 목록</button>}</div>
- <p className="rorIntro">상담자가 도판을 제시하고, 반응과 질문단계 내용을 기록합니다.</p>
  {error&&<p className="tatError" role="alert">{error}</p>}{saveError&&<p className="tatError" role="alert">기록 저장 실패 · {saveError} <button disabled={saving} onClick={()=>{setSaveError('');void save().catch(()=>undefined);}}>다시 저장</button></p>}{notice&&<p role="status">{notice}</p>}
- {!loading&&<RorschachAssetUpload available={available} onUpdated={setAvailable} onBusy={setUploading}/>}
+ {!loading&&!active&&<RorschachAssetUpload available={available} onUpdated={setAvailable} onBusy={setUploading}/>}
  {loading?<p>검사 기록을 불러오는 중…</p>:editing?<>
  <div className="rorMeta rorFields"><label>내담자<select value={clientId} disabled={!!row||busy||saving} onChange={e=>setClientId(e.target.value)}><option value="">내담자를 선택해 주세요</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}{row&&!clients.some(c=>c.id===clientId)&&<option value={clientId}>{row.data.clientName}</option>}</select></label><label>검사일<input type="date" disabled={busy} value={draft.examDate} onChange={e=>setDraft(d=>({...d,examDate:e.target.value}))}/></label></div>
  <div className="rorRoomBar"><div><b>{room?(active?'검사 진행 가능':'종료·만료'):'검사 준비'}</b><span>{room?.joinedAt?'내담자 접속 이력 있음':'내담자 접속 대기'}</span>{room&&!connected&&<span role="status">연결 확인 중 · 도판 조작을 잠시 멈춰 주세요.</span>}</div>
@@ -80,13 +85,14 @@ export default function RorschachRecords({clients,initialClientId,onDirty}:{clie
  </div>
  {room&&<details className="rorInvite" open={!!code}><summary>내담자 접속 정보{code?' · 새 코드가 발급되었습니다.':''}</summary><p className="rorLink">{typeof location==='undefined'?'':location.origin}/rorschach-room?id={row?.id}</p>{code?<code>{code}</code>:<p>기존 코드는 다시 표시되지 않습니다. 필요하면 새 코드를 발급해 주세요.</p>}<small>유효기간 · {new Date(room.expiresAt).toLocaleString('ko-KR')}</small></details>}
  {!room&&<p className="rorIntro">화상통화는 별도로 연결합니다. 시작 전에 공식 원본과 화면의 색·명암, 도판 크기를 확인해 주세요.</p>}
+ <div className="liveContext"><strong>내담자 화면　{active&&!room?.hidden?presented:'대기'}</strong><span>기록 도판　{card}</span><small role="status">{saving?'저장 중…':saveError?'저장 실패':dirty?'변경됨':row?'저장 완료':'새 기록'}</small><button type="button" className="clinicJump" onClick={()=>document.querySelector('.rorPresentation')?.scrollIntoView()}>도판</button><button type="button" className="clinicJump" onClick={()=>document.querySelector('.rorRecordPane')?.scrollIntoView()}>기록</button></div>
  <div className="rorLiveGrid"><div className="rorPresentation">
- <div className="rorStage" aria-label="검사 단계">{(['response','inquiry'] as const).map(stage=><button key={stage} aria-pressed={(room?.stage||'response')===stage} disabled={!active||busy||!connected} onClick={()=>{if(stage!==room?.stage)void changeStage(stage);}}>{stage==='response'?'01 반응단계':'02 질문단계'}</button>)}</div>
+ <OfficeSegments className="rorStage" aria-label="검사 단계">{(['response','inquiry'] as const).map(stage=><button key={stage} aria-pressed={(room?.stage||'response')===stage} disabled={!active||busy||!connected} onClick={()=>{if(stage!==room?.stage)void changeStage(stage);}}>{stage==='response'?'01 반응단계':'02 질문단계'}</button>)}</OfficeSegments>
  {!active&&available.includes(card)?<><p className="rorIntro">기록 도판 미리보기 · 내담자에게는 표시되지 않습니다.</p><RorschachViewport src={'/api/rorschach/image?card='+card} resetKey={card} marks={currentResponse?room?.marks[currentResponse.id]||[]:[]}/></>:active&&!room?.hidden?<RorschachViewport src={'/api/rorschach/image?card='+presented} resetKey={`${presented}:${room?.stage}:${room?.activeResponseId||''}`} marks={visibleMarks} canMark={room?.stage==='inquiry'&&!!room.activeResponseId&&room.activeResponseId===selected&&room.card===card&&!busy} author="counselor" onDraw={mark}/>:<div className="tatWait"><strong>Rorschach</strong><p>{!room?'검사실을 만든 뒤 첫 도판을 제시해 주세요.':active?'내담자에게는 대기 화면이 표시됩니다.':'검사가 종료되었거나 접속 시간이 만료되었습니다.'}</p></div>}
  <div className="rorPresentControls"><button disabled={!active||busy||!connected||presented==='I'} onClick={()=>present(rorschachCards[rorschachCards.indexOf(presented as typeof rorschachCards[number])-1])}>← 이전</button><b>제시 도판 {presented||'I'}</b><button disabled={!active||busy||!connected||presented==='X'} onClick={()=>present(rorschachCards[rorschachCards.indexOf(presented as typeof rorschachCards[number])+1])}>다음 →</button><button className="tatPrimary" disabled={!active||busy||!connected} onClick={()=>run('present',{card:presented||'I',hidden:!room?.hidden})}>{room?.hidden||!room?'도판 제시':'화면 가리기'}</button></div>
  <div className="rorPresentCards" aria-label="내담자에게 도판 제시">{rorschachCards.map(c=><button key={c} disabled={!active||busy||!connected} aria-pressed={presented===c} onClick={()=>present(c)}>{c}</button>)}</div>
  {room?.view&&<p className="rorViewInfo">내담자 조작 · {room.view.card} · {room.view.angle}° · {Math.round(room.view.scale*100)}% <small>{new Date(room.view.at).toLocaleTimeString('ko-KR')}</small></p>}
- {room?.stage==='inquiry'&&<p className="rorIntro">오른쪽에서 반응을 선택하면 함께 윤곽을 그릴 수 있습니다. 내담자는 빨강, 상담자는 파랑입니다.</p>}
+ {room?.stage==='inquiry'&&<p className="rorIntro">기록 영역에서 반응을 선택하면 함께 윤곽을 그릴 수 있습니다. 내담자는 빨강, 상담자는 파랑입니다.</p>}
 
  </div><div className="rorRecordPane">
  <div className="rorRecordHeading"><h3>반응 기록</h3><span role="status">{saving?'저장 중…':saveError?'저장 실패':dirty?'저장 대기':row?'저장됨':'검사실을 만들면 자동 저장됩니다.'}</span></div>
@@ -117,3 +123,4 @@ export default function RorschachRecords({clients,initialClientId,onDirty}:{clie
  </>:<div className="tatSessionList">{rows.length===0?<p className="rorEmpty">저장된 로르샤흐 기록이 없습니다.</p>:rows.map(r=><div className="hubProjectiveRow" key={r.id}><button disabled={busy} onClick={()=>open(r.id)}><b>{r.data.clientName} · 로르샤흐</b><span>{r.data.examDate} · 반응 {r.data.responses.length}개 · {r.data.room?'검사실 있음':'기록'}</span></button><button disabled={busy} onClick={async()=>{if(!confirm(r.data.clientName+' · '+r.data.examDate+' 검사를 삭제할까요? 반응·질문·그림·메모도 함께 삭제되며 복구할 수 없습니다. 진행 중인 검사실도 종료됩니다.'))return;setBusy(true);setError('');try{const response=await officeFetch('/api/admin/assessment-hub',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',clientId:r.data.clientId,key:'rorschach:'+r.id})});const result=await response.json();if(!response.ok)throw new Error(result.error);setRows(await api());}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>삭제</button></div>)}</div>}
  </section>;
 }
+

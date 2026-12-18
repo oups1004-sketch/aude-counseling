@@ -141,7 +141,7 @@ export default function Directory(ctx:Context) {
       <section>
         <header><h1>내담자 관리 <small className="peopleCount" aria-live="polite">{filtered.length}명</small></h1>
         <div className="peopleTools"><select aria-label="서비스 유형" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>{['전체','개인상담','심리검사'].map(v=><option key={v} value={v}>{v==='전체'?'전체 서비스':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
-        <div className="caseFilters" role="group" aria-label="상담 상태">{statuses.map(v=><button type="button" key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{v==='진행'?'진행 중':v} <span>{buckets.get(v)?.length||0}</span></button>)}</div>
+        <OfficeSegments className="caseFilters" aria-label="상담 상태">{statuses.map(v=><button type="button" key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{v==='진행'?'진행 중':v} <span>{buckets.get(v)?.length||0}</span></button>)}</OfficeSegments>
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"||serviceFilter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <ScrollList box={box}>{filtered.map(client=>{

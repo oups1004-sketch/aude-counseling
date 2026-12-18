@@ -1,4 +1,5 @@
 'use client'
+import OfficeSegments from '../OfficeSegments'
 import {useState,useEffect,useRef,FormEvent} from 'react'
 import {createPortal} from 'react-dom'
 import {officeFetch} from '../officeData'
@@ -87,12 +88,12 @@ export default function Registration({onClose,onSaved,initialClient=''}:{onClose
  <header><h2 id="exam-title">검사 등록</h2><button type="button" aria-label="닫기" onClick={close}>×</button></header>
  <div className="examScroll"><fieldset disabled={busy}>
  <label>내담자<select required value={client} disabled={!!initialClient} onChange={e=>{if(client!==e.target.value){setFree(null);setClient(e.target.value)}}}><option value="">내담자 선택</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}</select></label>
- <div className="examSwitch">{uses.map(u=><button key={u} type="button" aria-pressed={u===usage} onClick={()=>{if(usage!==u){setFree(null);setUsage(u)}}}>{u}</button>)}</div>
+ <OfficeSegments className="examSwitch" aria-label="이용 유형">{uses.map(u=><button key={u} type="button" aria-pressed={u===usage} onClick={()=>{if(usage!==u){setFree(null);setUsage(u)}}}>{u}</button>)}</OfficeSegments>
  <fieldset disabled={free===null} style={{border:0,margin:0,padding:0,minWidth:0}}>
- <div className="examSwitch typePick">{[['single','단일 검사'],['basic','기본 성격검사'],['custom','맞춤형 검사']].map(([id,name])=><button type="button" key={id} aria-pressed={kind===id} onClick={()=>{
+ <OfficeSegments className="examSwitch typePick" aria-label="검사 유형">{[['single','단일 검사'],['basic','기본 성격검사'],['custom','맞춤형 검사']].map(([id,name])=><button type="button" key={id} aria-pressed={kind===id} onClick={()=>{
  if(kind===id)return
  pick(id);setSource('');setTailored(id==='custom');setOther(false);setCustom('');change(id==='basic'?[...bundle]:[])
- }}>{name}</button>)}</div>
+ }}>{name}</button>)}</OfficeSegments>
  {kind&&<div key={kind} className="examChoices">
  {kind==='custom'&&brief.length>0&&<details><summary>신청 내용 보기</summary>{brief.map((v,i)=><p key={i}>{v}</p>)}</details>}
  {kind==='basic'?<div className="basicTrio">{bundle.map(n=><span key={n}>{n}</span>)}</div>:<>
@@ -102,7 +103,7 @@ export default function Registration({onClose,onSaved,initialClient=''}:{onClose
  <h3 style={{borderTop:"1px solid #dfe7ef",paddingTop:20,marginTop:10}}>투사검사</h3><div className="examChips">{['SCT',...direct].map(chip)}</div>
  </>}</div>}
  </fieldset>
- {!!projective.length&&<><div className="examSwitch">{['나중에 예약','지금 실시 일정 등록'].map((v,i)=><button key={v} type="button" aria-pressed={!!i===now} onClick={()=>setNow(!!i)}>{v}</button>)}</div>
+ {!!projective.length&&<><OfficeSegments className="examSwitch" aria-label="검사 일정">{['나중에 예약','지금 실시 일정 등록'].map((v,i)=><button key={v} type="button" aria-pressed={!!i===now} onClick={()=>setNow(!!i)}>{v}</button>)}</OfficeSegments>
  {now&&<div className="examTime"><label>실시 일시<input required type="datetime-local" min={seoulLocal(new Date().toISOString())} value={when} onChange={e=>setWhen(e.target.value)}/></label><label>시간(분)<input required type="number" min={10} max={480} value={duration||''} onChange={e=>setDuration(Number(e.target.value))}/></label></div>}</>}
  </fieldset></div>
  <footer className="examTotal">

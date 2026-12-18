@@ -6,7 +6,7 @@ function Bars({title,rows,total}:{title:string;rows:[string,number][];total:numb
 export default function Stats({items}:{items:Member[]}){
  const real=items.filter(m=>!m.withdrawn),n=real.length
  const genders=group(real.map(m=>m.gender||'미입력'))
- let at=0;const colors=['#4c79bc','#a7bfe2','#d4deeb','#e9edf3']
+ let at=0;const colors=['#326ac1','#9dbbed','#ceddf2','#e9edf3']
  const arc=genders.map(([,c],i)=>{const start=at;at+=c/Math.max(n,1)*100;return colors[i%colors.length]+' '+start+'% '+at+'%'})
  const ages=group(real.map(m=>{const v=Number(m.age.match(/만 (\d+)세/)?.[1]);return Number.isFinite(v)?(v<20?'10대':v>=60?'60대 이상':Math.floor(v/10)*10+'대'):'미입력'})).sort((a,b)=>a[0].localeCompare(b[0]))
  const regions=group(real.map(m=>m.region==='—'?'미입력':m.region.split(' ')[0])).sort((a,b)=>b[1]-a[1])

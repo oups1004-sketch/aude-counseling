@@ -14,44 +14,35 @@
 .officeFrame :is(.ledgerRow,.clientRow,.hubTable,.qRow,.mpNumbers,.opsDay,.caseFilters){font-variant-numeric:tabular-nums}
 
 /* The selected control remains legible before hydration and in closed dialogs. */
-.officeFrame.adminDesign nav.officeSegments{
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments{
  position:relative;isolation:isolate;display:flex;flex-flow:row nowrap;align-items:stretch;justify-content:flex-start;
  box-sizing:border-box;width:fit-content;max-width:100%;min-width:0;gap:3px;padding:4px;
  border:0;box-shadow:none;border-radius:14px;background:var(--of-track);
  overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#c7d3e4 transparent;overscroll-behavior-x:contain
 }
-.officeFrame.adminDesign nav.officeSegments:is(.memberTabs,.viewTabs,.hubTabs,.adminTabs,.caseSegments,.examModes){margin:16px 0 22px}
-.officeFrame.adminDesign nav.officeSegments.examModes{width:100%}
-.officeFrame.adminDesign nav.officeSegments.opsTabs{flex-shrink:0}
-.officeFrame.adminDesign nav.officeSegments>:is(a,button){
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments:is(.memberTabs,.viewTabs,.hubTabs,.adminTabs,.caseSegments,.examModes){margin:16px 0 22px}
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments.examModes{width:100%}
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments.opsTabs{flex-shrink:0}
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments>:is(a,button){
  position:relative;display:inline-flex;justify-content:center;align-items:center;
  flex:1 0 auto;gap:6px;min-height:38px;height:auto;width:auto;padding:8px 16px;margin:0;
  box-sizing:border-box;white-space:nowrap;border:0!important;border-radius:10px;
  background:transparent!important;box-shadow:none;color:#53647b!important;
  font-size:14px;line-height:1.45;font-weight:600;letter-spacing:-.015em;text-decoration:none;cursor:pointer
 }
-.officeFrame.adminDesign nav.officeSegments>:is(a,button):disabled{cursor:not-allowed;opacity:.58}
-.officeFrame.adminDesign nav.officeSegments>:is(a,button):focus-visible{outline-offset:-2px}
-.officeFrame.adminDesign nav.officeSegments>:is([aria-current=page],[aria-pressed=true],[aria-selected=true]){
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments>:is(a,button):disabled{cursor:not-allowed;opacity:.58}
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments>:is(a,button):focus-visible{outline-offset:-2px}
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments>:is([aria-current=page],[aria-pressed=true],[aria-selected=true]){
  color:#1e56be!important;font-weight:700
 }
-.officeFrame.adminDesign nav.officeSegments:not([data-ready])>:is([aria-current=page],[aria-pressed=true],[aria-selected=true]),
-.officeFrame nav.officeSegments[data-ready]::before{
+:is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments:not([data-ready])>:is([aria-current=page],[aria-pressed=true],[aria-selected=true]),
+:is(.officeFrame,dialog.examDialog) nav.officeSegments[data-ready]::before{
  border-radius:10px;background:#fff!important;box-shadow:0 1px 3px #1836591c,0 0 0 1px #18365906
 }
-.officeFrame nav.officeSegments[data-ready]::before{
+:is(.officeFrame,dialog.examDialog) nav.officeSegments[data-ready]::before{
  content:"";position:absolute;pointer-events:none;z-index:-1;left:0;top:0;
  width:var(--seg-width);height:var(--seg-height);transform:translate(var(--seg-x),var(--seg-y))
 }
-.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav){display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:0}
-.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button{
- min-height:36px;padding:7px 13px;white-space:nowrap;border-radius:18px;border:1px solid var(--admin-line);
- font-size:14px;line-height:1.4;font-weight:600;color:var(--admin-muted);background:white
-}
-.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button[aria-pressed=true]{
- background:var(--of-selected);border-color:#cbdfff;color:#1e56be
-}
-.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button :is(span,small){font-size:12px;color:inherit;font-variant-numeric:tabular-nums}
 .officeFrame :is(.examSwitch,.switcher){background:var(--of-track);border-radius:14px}
 .officeFrame :is(.examSwitch,.switcher) button[aria-pressed=true]{background:white;color:#1e56be;box-shadow:0 1px 3px #1836591c}
 .officeFrame.adminDesign :is(button,a):is(.workspacePrimary,.officePrimary,.opsPrimary,.hubPrimary,.caseSave,.tatPrimary,.jobSave,.rorSave,.replySend),
@@ -68,12 +59,12 @@
 .officeFrame.adminDesign :is(.requestSheet>form,.caseActions,.opsDetailActions,.assessmentFormActions,.examActions){gap:8px;flex-wrap:wrap}
 .officeFrame.adminDesign :is(.requestSheet button[value=거절],button.eraseRecord,button.opsDanger,button.tatDanger){color:var(--of-danger);background:#fff2f2;border-radius:10px}
 @media(max-width:760px){
- .officeFrame.adminDesign nav.officeSegments>:is(a,button){padding:9px 11px;font-size:13px;min-height:40px}
- .officeFrame.adminDesign nav.officeSegments:is(.memberTabs,.viewTabs,.hubTabs,.adminTabs,.caseSegments){margin:12px 0 16px}
+ :is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments>:is(a,button){padding:9px 11px;font-size:13px;min-height:40px}
+ :is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments:is(.memberTabs,.viewTabs,.hubTabs,.adminTabs,.caseSegments){margin:12px 0 16px}
  .officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button{padding:7px 10px;font-size:13px}
 }
 @media(hover:hover) and (pointer:fine){
- .officeFrame.adminDesign nav.officeSegments>:is(a,button:enabled):not([aria-pressed=true],[aria-current=page],[aria-selected=true]):hover{
+ :is(.officeFrame.adminDesign,dialog.examDialog) nav.officeSegments>:is(a,button:enabled):not([aria-pressed=true],[aria-current=page],[aria-selected=true]):hover{
   background:#e4ebf6!important;color:#234d90!important
  }
  .officeFrame.adminDesign :is(.qRow,.clientRow,.submissionRow,.hubTable tbody tr,.opsClickableRow,.ledgerRow):hover{background-color:#f3f7ff}
@@ -81,8 +72,8 @@
  .officeFrame :is(.caseSave,.opsPrimary,.hubPrimary,.workspacePrimary,.officePrimary,.tatPrimary):enabled:hover{filter:brightness(.93)}
 }
 @media(prefers-reduced-motion:no-preference){
- .officeFrame nav.officeSegments[data-ready]::before{transition:transform .2s var(--of-ease),width .18s var(--of-ease)}
- .officeFrame .officeNav nav a,.officeFrame .officeSegments>:is(a,button),.officeFrame :is(.caseFilters,.decisionFilters,.letters>nav)>button,
+ :is(.officeFrame,dialog.examDialog) nav.officeSegments[data-ready]::before{transition:transform .2s var(--of-ease),width .18s var(--of-ease)}
+ .officeFrame .officeNav nav a,:is(.officeFrame,dialog.examDialog) .officeSegments>:is(a,button),.officeFrame :is(.caseFilters,.decisionFilters,.letters>nav)>button,
  .officeFrame :is(.qRow,.clientRow,.submissionRow,.ledgerRow,.hubTable tbody tr,.opsDay,.caseSave,.opsPrimary,.hubPrimary,.workspacePrimary,.officePrimary,.tatPrimary){
   transition:background-color .13s,color .13s,border-color .13s,translate .15s,scale .13s,filter .13s,box-shadow .15s
  }
@@ -100,4 +91,59 @@
 @media(prefers-reduced-motion:reduce){
  .officeFrame.adminDesign dialog:is(.requestSheet,.caseDrawer,.mpDialog,.examDrawer,.submissionDrawer)[open],
  .officeFrame.adminDesign .officeSegments>:is(button,a){animation:none;transition:none}
+}
+/* Shared workspace rhythm */
+dialog.examDialog{--of-track:#f1f4f8;--of-ease:cubic-bezier(.2,.75,.25,1)}
+dialog.examDialog nav.officeSegments{width:100%;margin:0}
+dialog.examDialog nav.officeSegments button{flex:1 1 0;white-space:normal;padding:7px 3px;word-break:keep-all;line-height:1.35}
+dialog.examDialog nav.officeSegments button:enabled{cursor:pointer}
+.officeFrame.adminDesign nav.officeSegments:is(.caseFilters,.storySegments,.decisionFilters,.docSegments){gap:3px;flex-wrap:nowrap;padding:4px;background:var(--of-track);border-radius:14px}
+.officeFrame.adminDesign nav.officeSegments:is(.storySegments,.caseFilters){margin:16px 0 20px}
+.officeFrame.adminDesign nav.officeSegments:is(.caseFilters,.storySegments,.decisionFilters)>button :is(span,small){background:none;color:inherit;opacity:.82;font-size:12px}
+.officeFrame .workspacePage :is(.opsHeading,.hubHeading){padding-block:0 14px;margin:0}
+.officeFrame .workspacePage .opsHeading button,.officeFrame .hubHeading .hubPrimary{padding:10px 16px}
+.officeFrame .slimTools,.officeFrame .ledgerBar,.officeFrame .qTop,.officeFrame .peopleTools{gap:10px;align-items:center;flex-wrap:wrap}
+.officeFrame :is(.ledgerBar,.peopleTools,.qTop,.hubFilters,.slimTools,.threadGrid aside) :is(input,select){min-height:40px;border-radius:10px;min-width:0;font-size:14px}
+.officeFrame .ledgerBar{margin:18px 0}
+.officeFrame .ledgerBar .financeSegments{margin:0}
+.officeFrame .ledgerTable :is(.ledgerRow,.ledgerHead)>:nth-child(5){font-variant-numeric:tabular-nums;text-align:right}
+.officeFrame .ledgerTable button.ledgerRow:hover{background:#f3f7ff}
+.officeFrame .threadGrid aside{padding-top:0;scroll-padding-top:58px}
+.officeFrame .threadGrid aside input{position:sticky;top:0;z-index:2;margin:12px 0 8px;box-shadow:0 0 0 9px white}
+.officeFrame .threadGrid aside a{padding:14px;border-radius:12px}
+.officeFrame .threadGrid aside a[aria-current]{box-shadow:inset 3px 0 #2563eb}
+.officeFrame .threadGrid aside a span{font-size:13px}
+.officeFrame .officeVisits,.officeFrame .qRow,.officeFrame .docTile,.officeFrame .clientTable,.officeFrame .threadGrid,.officeFrame .hubTableWrap,.officeFrame .ledgerTable{border-radius:16px;border-color:var(--admin-line)}
+.officeFrame .caseDrawer .drawerTools,.officeFrame .requestSheet>header,.officeFrame .examDrawer .reportBar{background:white;border-bottom:1px solid var(--admin-line)}
+.officeFrame .caseDrawer .caseActions,.officeFrame .requestSheet>form{padding-block:14px;gap:10px}
+.officeFrame .caseActions [data-state="종결"]{color:#ac3842;background:#fff2f2}
+.officeFrame .caseActions [data-state="휴식"]{color:#905c17;background:#fff7e8}
+.officeFrame .caseActions .caseSave{margin-left:auto}
+.officeFrame .officeNav nav a:focus-visible{outline-offset:-2px}
+.officeFrame .slimTools .opsMonth,.officeFrame .opsDayNumber{font-variant-numeric:tabular-nums}
+@media(max-width:660px){
+ .officeFrame.adminDesign nav.officeSegments.caseSegments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ .officeFrame.adminDesign nav.officeSegments.caseSegments button{padding-inline:1px;min-width:0}
+ .officeFrame.adminDesign nav.officeSegments:is(.memberTabs,.financeSegments,.hubTabs,.storySegments,.caseFilters) :is(a,button){padding-inline:9px}
+ .officeFrame .ledgerBar .financeSegments{width:100%}
+ .officeFrame .ledgerBar input{width:100%}
+ .officeFrame .threadGrid[data-open=true] .memberPreview{min-width:0}
+ .officeFrame .caseActions .caseSave{padding-inline:12px}
+}
+@media(max-width:359px){
+ .officeFrame.adminDesign nav.officeSegments:is(.memberTabs,.financeSegments,.hubTabs) :is(a,button){padding-inline:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.officeFrame,dialog.examDialog) nav.officeSegments[data-ready]::before{transition:none}
+}
+@media(max-width:520px){
+ .officeFrame.adminDesign nav.officeSegments.storySegments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ .officeFrame.adminDesign nav.officeSegments.storySegments>button{min-width:0;padding-inline:2px}
+ .officeFrame.adminDesign nav.officeSegments:is(.financeSegments,.hubTabs,.rorStage)>:is(button,a){padding-inline:7px}
+}
+@media(max-width:520px){
+ .officeFrame.adminDesign nav.officeSegments.storySegments{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .officeFrame.adminDesign nav.officeSegments.storySegments>button{grid-column:span 2}
+ .officeFrame.adminDesign nav.officeSegments.storySegments>button:nth-child(n+4){grid-column:span 3}
+ .officeFrame.adminDesign nav.officeSegments:is(.financeSegments,.rorStage){width:100%}
 }

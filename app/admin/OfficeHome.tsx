@@ -39,7 +39,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
   useEffect(()=>{
     let live=true
     officeFetch('/api/admin/home-counts',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(live&&v)setCounts(v)}).catch(()=>{})
-    officeFetch('/api/admin/member-applications?count=1',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(live)updateCount(Number(v))}).catch(()=>{})
+    officeFetch('/api/admin/member-applications?count=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(live&&v!=null&&Number.isSafeInteger(Number(v)))updateCount(Number(v))}).catch(()=>{})
     officeFetch('/api/admin/member-applications',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{if(live)setApplications(rows)}).catch(()=>{if(live)flag(true)})
     return ()=>{live=false}
   },[])

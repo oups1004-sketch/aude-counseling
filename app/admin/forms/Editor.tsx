@@ -1,4 +1,5 @@
 'use client'
+import OfficeSegments from '../OfficeSegments'
 import {FileText,PenLine,Globe,X} from 'lucide-react'
 import {useState,useRef} from 'react'
 import {type Doc} from '../../forms/model'
@@ -15,7 +16,7 @@ export default function Editor({initial:docs,packets}:{initial:Doc[],packets:Pac
  return group.length?<section className="docShelf" style={{flexGrow:Math.min(3,group.length),flexBasis:Math.min(3,group.length)*164-14}} key={g}><h2>{g} <small>{group.length}</small></h2><div>
  {group.map(x=><button key={x.key} className="docTile" onClick={()=>{pick(x);drawer.current?.showModal()}}>
  <Icon size={21} strokeWidth={1.7}/><strong>{x.title}</strong></button>)}</div></section>:null})}</div>
- <article className="docLog"><div className="auRow"><h2>요청 내역</h2>{['전체','작성 대기','제출 완료'].map(t=><button key={t} aria-pressed={filter===t} className={filter===t?'primary':''} onClick={()=>setFilter(t)}>{t}</button>)}</div>
+ <article className="docLog"><div className="auRow"><h2>요청 내역</h2><OfficeSegments className="docSegments" aria-label="서류 상태">{['전체','작성 대기','제출 완료'].map(t=><button key={t} aria-pressed={filter===t} className={filter===t?'primary':''} onClick={()=>setFilter(t)}>{t}</button>)}</OfficeSegments></div>
  {!history.length&&<p>내역 없음</p>}{history.map(p=><a className="auLine" key={p.id} href={'/admin/members?member='+p.client_id+'&tab=papers#papers'}>{p.titles}<small>{new Date(p.created_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} · {p.signed_at?'제출 완료':'작성 대기'}</small></a>)}</article>
  <dialog className="docDrawer" aria-label="서류 미리보기" ref={drawer} onClose={()=>pick(undefined)} onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close()}}>
  <div><div className="auRow"><strong>서류 미리보기</strong><button aria-label="닫기" onClick={()=>drawer.current?.close()}><X size={18}/></button></div>

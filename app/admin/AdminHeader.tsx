@@ -3,7 +3,7 @@ import { usePathname,useRouter } from "next/navigation";
 import {Count} from './members/Tabs'
 import {forgetPeople} from "./PeopleSearch";
 import { useEffect, useRef, useState } from "react";
-import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
+import { clearJournalDrafts, clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
   BookOpen, Mail, House, MessagesSquare,
@@ -60,7 +60,7 @@ export default function AdminHeader() {
     try {
       const response = await fetch("/api/admin/logout", { method: "POST" });
       if (!response.ok) throw Error();
-      forgetPeople();clearOfficeData();
+      forgetPeople();clearOfficeData();clearJournalDrafts();
       notifyTabs("logout");
       window.location.replace("/admin");
     } catch {

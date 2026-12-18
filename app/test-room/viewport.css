@@ -1,0 +1,37 @@
+/* Neutral surround. Do not style the stimulus itself. */
+:is(.tatPage,.tatClient) .tatViewport{container-type:inline-size;background:#ededeb;border:1px solid #d9dcd9;border-radius:14px}
+:is(.tatPage,.tatClient) .tatViewport .tatTools{
+ display:flex;align-items:center;justify-content:center;gap:2px;padding:4px;background:#fff;
+ border:1px solid #dce1e1;box-shadow:0 3px 12px #2030280d;max-width:calc(100% - 12px);bottom:9px
+}
+:is(.tatPage,.tatClient) .tatViewport .tatTools button{padding:6px 9px;min-width:34px;min-height:34px;line-height:1.25;font-size:13px;border-radius:8px;color:#34443f}
+:is(.tatPage,.tatClient) .tatViewport .tatTools button:hover{background:#e9eee9}
+:is(.tatPage,.tatClient) .tatViewport .tatTools span{font-size:12px;font-variant-numeric:tabular-nums;padding:0 4px}
+:is(.tatPage,.tatClient) .tatViewport .tatCanvas{inset:0 0 58px}
+:is(.tatPage,.tatClient) .rorViewport[data-mark=true] .tatTools{bottom:56px}
+:is(.tatPage,.tatClient) .rorViewport[data-mark=true] .tatCanvas{bottom:105px}
+:is(.tatPage,.tatClient) .tatViewport .rorMarkTools{gap:4px}
+:is(.tatPage,.tatClient) .tatViewport .rorMarkTools button{font-size:12px;min-height:34px}
+:is(.tatPage,.tatClient) .tatViewport .rorMarkTools button:nth-child(4){order:8;background:#fff4f3;color:#983a3c;border-color:#ebd2ce;margin-left:6px}
+@container(max-width:440px){
+ :is(.tatPage,.tatClient) .tatViewport .tatTools{width:calc(100% - 12px);gap:0}
+ :is(.tatPage,.tatClient) .tatViewport .tatTools button{flex:auto;min-width:26px;padding:6px 2px;font-size:12px}
+ .tatViewport .tatTools i{display:none}
+ :is(.tatPage,.tatClient) .tatViewport .tatTools span{font-size:11px;padding:0 2px}
+ :is(.tatPage,.tatClient) .tatViewport .rorMarkTools{flex-wrap:wrap;gap:3px}
+ :is(.tatPage,.tatClient) .tatViewport .rorMarkTools button{font-size:12px;padding:5px}
+ :is(.tatPage,.tatClient) .tatViewport .rorMarkTools small{order:9}
+ :is(.tatPage,.tatClient) .rorViewport[data-mark=true] .tatTools{bottom:70px}
+ :is(.tatPage,.tatClient) .rorViewport[data-mark=true] .tatCanvas{bottom:120px}
+}
+@container(max-width:290px){
+ .tatViewport .tatTools button[aria-label="왼쪽으로 회전"]+span{display:none}
+}
+.tatClient .tatClientFooter{color:#596353;line-height:1.6}
+.tatClient .tatClientHeader{border-bottom:1px solid #dcded6;padding-bottom:12px;margin-bottom:14px}
+.tatClient .tatClientMain .tatViewport:not(:fullscreen){height:calc(100dvh - 158px)}
+.tatClient .tatViewport:fullscreen,.tatPage .tatViewport:fullscreen{height:100dvh!important;min-height:0!important;border-radius:0}
+@media(max-height:550px){
+ .tatClient .tatClientMain .tatViewport:not(:fullscreen){min-height:245px;height:calc(100dvh - 90px)}
+ .tatClient .tatClientHeader{padding-bottom:4px;margin-bottom:4px}
+}

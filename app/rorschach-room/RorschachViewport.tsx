@@ -1,4 +1,5 @@
 'use client';
+import '../test-room/viewport.css'
 import { useEffect,useId,useRef,useState } from 'react';
 import type { RorschachMark,RorschachPoint } from '../lib/rorschach-records';
 export type DrawingCommand={action:'erasePath'|'mark'|'eraseMark'|'clearMarks'|'undoMark';points?:RorschachPoint[];markId?:string};
@@ -21,7 +22,7 @@ export default function RorschachViewport({src,resetKey,marks=[],canMark=false,a
   const color=writer==='counselor'?'#2563eb':'#dc2626';
   return points.length===1?<circle key={key} cx={points[0].x*1000} cy={points[0].y*1000} r="4" style={{stroke:color,fill:color}}/>:<polyline key={key} points={points.map(p=>`${p.x*1000},${p.y*1000}`).join(' ')} style={{stroke:color}}/>;
  }
- return <div><div className="tatViewport rorViewport" ref={box} aria-label="검사 도판">
+ return <div><div className="tatViewport rorViewport" data-mark={canMark} ref={box} aria-label="검사 도판">
  <div className="tatCanvas" onPointerDown={e=>{if(mode!=='move'||e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,left:offset.x,top:offset.y};}} onPointerMove={e=>{const d=drag.current;if(d)setOffset({x:d.left+e.clientX-d.x,y:d.top+e.clientY-d.y});}} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
  {failed?<p role="alert">도판을 불러오지 못했습니다. 연결 상태를 확인해 주세요.</p>:<div className={'rorImageLayer mode-'+mode} style={{width:w,height:w/aspect,transform:`translate(${offset.x}px,${offset.y}px) rotate(${angle}deg) scale(${scale})`}}>
  <img src={src} alt="현재 검사 도판" draggable={false} onLoad={e=>setAspect(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight)} onError={()=>setFailed(true)}/>
@@ -31,6 +32,7 @@ export default function RorschachViewport({src,resetKey,marks=[],canMark=false,a
  </svg></div>}
  </div>
  <div className="tatTools"><button aria-label="축소" onClick={()=>setScale(s=>Math.max(.5,s-.2))}>−</button><span>{Math.round(scale*100)}%</span><button aria-label="확대" onClick={()=>setScale(s=>Math.min(4,s+.2))}>＋</button><i/><button aria-label="왼쪽으로 회전" onClick={()=>setAngle(a=>(a+270)%360)}>↶</button><span>{angle}°</span><button aria-label="오른쪽으로 회전" onClick={()=>setAngle(a=>(a+90)%360)}>↷</button><button onClick={reset}>원래대로</button><button onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void box.current?.requestFullscreen().catch(()=>setMessage('이 브라우저에서는 전체화면을 사용할 수 없습니다.'));}}>전체화면</button></div>
- {canMark&&<div className="rorMarkTools">{(['draw','erase','move'] as const).map(m=><button key={m} aria-pressed={mode===m} disabled={sending} onClick={()=>setMode(m)}>{m==='draw'?'펜':m==='erase'?'지우개':'이동'}</button>)}<button disabled={sending} onClick={()=>{if(confirm(author==='counselor'?'빨간 선과 파란 선을 모두 지울까요? 되돌리기로 복구할 수 있습니다.':'내가 그린 선을 모두 지울까요? 되돌리기로 복구할 수 있습니다.'))void command({action:'clearMarks'});}}>전체 지우개</button><button disabled={sending} onClick={()=>void command({action:'undoMark'})}>되돌리기</button><small style={{color:author==='counselor'?'#2563eb':'#dc2626'}}>{author==='counselor'?(mode==='erase'?'두 색 모두 지우기':'파란 펜'):(mode==='erase'?'내 빨간 선 지우기':'빨간 펜')}</small>{sending&&<small>표시 저장 중…</small>}</div>}
+ {canMark&&<div className="rorMarkTools">{(['draw','erase','move'] as const).map(m=><button key={m} aria-pressed={mode===m} disabled={sending} onClick={()=>setMode(m)}>{m==='draw'?'펜':m==='erase'?'지우개':'이동'}</button>)}<button disabled={sending} onClick={()=>{if(confirm(author==='counselor'?'빨간 선과 파란 선을 모두 지울까요? 되돌리기로 복구할 수 있습니다.':'내가 그린 선을 모두 지울까요? 되돌리기로 복구할 수 있습니다.'))void command({action:'clearMarks'});}}>전체 지우기</button><button disabled={sending} onClick={()=>void command({action:'undoMark'})}>되돌리기</button><small style={{color:author==='counselor'?'#2563eb':'#dc2626'}}>{author==='counselor'?(mode==='erase'?'두 색 모두 지우기':'파란 펜'):(mode==='erase'?'내 빨간 선 지우기':'빨간 펜')}</small>{sending&&<small>표시 저장 중…</small>}</div>}
  </div>{message&&<p role="alert" className="tatError">{message}</p>}</div>;
 }
+
