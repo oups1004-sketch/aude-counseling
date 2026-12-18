@@ -18,7 +18,7 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
  position:relative;overflow:hidden;isolation:isolate;background:#faf6ed;
  box-shadow:inset 0 0 0 1px #614a3010
 }
-.arDesk .arHero>div{display:grid;gap:clamp(12px,1.8vw,20px);width:57%;min-width:0}
+.arDesk .arHero>.arGreeting{display:grid;gap:clamp(12px,1.8vw,20px);width:57%;min-width:0}
 .memberPreview .arDesk .arHero h1{font-family:Georgia,'Noto Serif KR','Batang',serif;font-size:clamp(21px,3.7vw,36px);font-weight:500;line-height:1.35;color:#382a20;letter-spacing:-.045em;text-wrap:balance}
 .arDesk .arHero p{font-size:clamp(14px,1.8vw,18px);line-height:1.72;letter-spacing:-.025em;color:#56483c}
 .arDesk .arBlock.arNext{gap:5px}
@@ -46,7 +46,7 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
  .arDesk .arTop nav a{flex:1;flex-direction:column;gap:4px;padding:8px 2px;font-size:12px}
  .arDesk .arTop nav a[aria-current]{box-shadow:none;background:#f1f4ee}
  .arDesk .arHero{aspect-ratio:1.95;padding:5%}
- .arDesk .arHero>div{width:62%;gap:10px}
+ .arDesk .arHero>.arGreeting{width:62%;gap:10px}
  .memberPreview .arDesk .arHero h1{font-size:clamp(19px,5.5vw,28px)}
  .arDesk .arHero p{font-size:clamp(12px,3.55vw,16px)}
 
@@ -97,50 +97,83 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
  .memberPreview .arDesk .arHelp a{justify-content:center;padding:10px 3px;gap:6px;font-size:13px}
  .arDesk .arHelp a span{width:27px;height:27px}
 }
-.arHero .arSky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.arGreeting small{display:block;color:#866443;font-size:12px;font-weight:650;margin-bottom:5px;letter-spacing:.04em}
-.arDesk .arGreeting p{text-wrap:balance;line-height:1.55}
-.arDesk .arHero .arMotion{position:absolute;right:12px;bottom:12px;padding:0;margin:0;border:1px solid #ffffff85;color:#fff;background:#28474094;border-radius:50%;display:grid;place-items:center;width:32px;height:32px;cursor:pointer}
-.arMotion svg:last-child,.arHero[data-motion=off] .arMotion svg:first-child{display:none}
-.arHero[data-motion=off] .arMotion svg:last-child{display:block}
-.arSun{animation:auDawn 12s ease-in-out infinite alternate}
-.arCloud{animation:auDrift 19s ease-in-out infinite alternate}
-.arFar{animation:auFar 14s ease-in-out infinite alternate}
-.arNear{animation:auNear 10s ease-in-out infinite alternate}
-.arBirds{animation:auFlight 14s ease-in-out infinite alternate}
-.arWing{animation:auWings 3.6s ease-in-out infinite}
-.arBirds g:nth-child(2) .arWing{animation-delay:-1.1s}
-.arBirds g:nth-child(3) .arWing{animation-delay:-2.7s}
-@keyframes auDawn{from{transform:translateY(13px);opacity:.88}to{transform:translateY(-16px);opacity:1}}
-@keyframes auDrift{from{transform:translateX(-52px)}to{transform:translateX(68px)}}
-@keyframes auFar{to{transform:translate(-27px,9px)}}
-@keyframes auNear{from{transform:translate(-22px,7px)}to{transform:translate(40px,-7px)}}
-@keyframes auFlight{0%{transform:translate(0,8px)}45%{transform:translate(63px,-15px)}100%{transform:translate(155px,4px)}}
-@keyframes auWings{0%,60%,100%{transform:scaleY(1)}22%{transform:scaleY(.18)}40%{transform:scaleY(.88)}}
-.arHero[data-motion=off] .arSky *{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){
-.arHero[data-motion=auto] .arSky *{animation:none}
-.arHero[data-motion=auto] .arMotion svg:first-child{display:none}
-.arHero[data-motion=auto] .arMotion svg:last-child{display:block}
+.arDesk .arTop{padding-bottom:16px;border-bottom:1px solid #ddd7cc}
+.arDesk .arTop nav{background:transparent}
+.arDesk .arTop nav a[aria-current]{background:#e3e9d9;box-shadow:none}
+.arDesk .arHero{background:radial-gradient(ellipse at 95% 72%,#b5c3a2,transparent 48%),linear-gradient(115deg,#faf8f3 42%,#eedcbb);border:1px solid #eae4d92e}
+.arHero .arSilk{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.arDesk .arGreeting blockquote{margin:0;font-family:Georgia,'Noto Serif KR',serif}
+.arDesk .arGreeting blockquote p{font-size:clamp(15px,2vw,20px);line-height:1.6;letter-spacing:-.03em}
+.arGreeting cite{display:block;font-style:italic;font-size:14px;color:#5c503d;margin-top:10px}
+.arGreeting cite span{font-size:.85em}
+.arDesk .arHero .arMotion{position:absolute;right:12px;bottom:12px;padding:0;margin:0;border:1px solid #fff8;color:#474d39;background:#fff9;border-radius:50%;display:grid;place-items:center;width:34px;height:34px;cursor:pointer}
+.arDesk .arBlock.arCal{grid-template-columns:1.18fr 1fr;gap:0;padding:clamp(18px,3vw,32px) 0;align-items:stretch}
+.arDesk .arBlock.arCal.arMini{grid-template-columns:.96fr 1.04fr}
+.arCal>div{padding:0 clamp(18px,3vw,36px);display:grid;align-content:center}
+.arCal .arSelected{border-left:1px solid var(--edge);gap:16px}
+.arDesk .arCalTop,.arDesk .arFacts>div,.arReveal>strong,.arDesk .arSee,.arLedger summary{display:flex;align-items:center;gap:10px}
+.arCalTop{justify-content:space-between;padding-bottom:12px}
+.arDesk .arCal button,.arDesk .arLedger button{appearance:none;display:grid;place-items:center;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit;min-width:0;width:auto;cursor:pointer;min-height:36px;font-size:14px;border-radius:12px}
+.arDesk .arCalTop button{min-width:36px;font-size:18px}
+.arDesk .arCalTop button:hover{background:#f6f5f1}
+.arDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;row-gap:5px}
+.arDays small{font-size:12px;padding:6px 0;color:#796d5f}
+.arDays small:first-child{color:#a25d4c}
+.arDays button span{display:grid;place-items:center;position:relative;width:35px;height:35px;border-radius:50%;font-variant-numeric:tabular-nums}
+.arDays button:hover span{background:#f3f3eb}
+.arDays [aria-current]{box-shadow:inset 0 0 0 1px #988163}
+.arDays button span[data-selected=true]{background:#556849;color:white}
+.arDays b{position:absolute;bottom:2px;display:flex;gap:2px}
+.arDays i{width:5px;height:5px;background:#bcb7ad;border-radius:50%}
+.arDays i[data-tag=개인상담]{background:#5b7741}
+.arDays i[data-tag=심리검사]{background:#b97739}
+.arDays [data-selected=true] i{box-shadow:0 0 0 1px #fffc}
+.arDays [data-selected=true] i[data-tag=개인상담]{background:#cfe3ad}
+.arMini .arDays{row-gap:1px}
+.arMini .arDays button{min-height:32px;font-size:13px}
+.arMini .arDays button span{width:31px;height:31px}
+.arDesk .arSelected h2{padding-bottom:16px;border-bottom:1px solid var(--edge);font:600 clamp(18px,2.4vw,24px) Georgia,'Noto Serif KR',serif}
+.arReveal,.arFacts{display:grid;gap:14px;font-size:15px;line-height:1.5}
+.arFacts+ .arFacts{border-top:1px solid var(--edge);padding-top:14px}
+.arFacts svg{width:17px;height:17px}
+.arFacts small,.arReveal>small{color:#746756;font-size:12px}
+.arDesk .arSee{margin-top:8px;color:#49623b;font-weight:600}
+.arDesk .arCal .arMeet,.arDesk .arLedger .arMeet{background:#37543a;color:white;justify-content:center;width:100%;box-sizing:border-box}
+.arTotals{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;background:white;padding:22px 0;border-radius:19px;border:1px solid var(--edge);font-size:14px}
+.arTotals>div+div{border-left:1px solid var(--edge)}
+.arTotals strong{display:block;font-size:clamp(21px,3vw,29px);color:#405839;margin-top:6px}
+.arLedger>div{display:flex;gap:8px;margin:18px 0}
+.arDesk .arLedger button{padding:7px 17px;background:white;border-radius:32px;border:1px solid var(--edge)}
+.arDesk .arLedger [aria-pressed=true]{background:#566a46;color:white}
+.arLedger details{background:white;border-bottom:1px solid var(--edge)}
+.arLedger summary{padding:18px;cursor:pointer;font-size:14px;list-style:none}
+.arLedger summary::-webkit-details-marker{display:none}
+.arLedger time{width:25%;color:#75695a}
+.arLedger summary small{margin-left:auto;padding:5px 10px;border-radius:18px;background:#f3f1eb;white-space:nowrap}
+.arLedger summary small[data-status=예약]{background:#e6eddc;color:#405937}
+.arLedger details[open] summary svg{transform:rotate(90deg)}
+.arLedger .arFacts{padding:0 18px 22px}
+.arDesk .arChoices a{background:#fff;border:1px solid var(--edge)}
+.arChoices small{display:block;margin-top:5px;font-weight:400;color:#736d61;font-size:13px}
+@media(prefers-reduced-motion:no-preference){.arReveal,.arLedger details[open] .arFacts{animation:arReveal .22s ease-out}}
+@media(max-width:680px){
+.arDesk .arTop nav{background:white}
+.arDesk .arHero>.arGreeting{width:73%;gap:14px}
+.arHero .arSilk{left:-22%;right:-7%}
+.arHero .arSilk:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#faf7f1 18%,#faf7f1b5 56%,transparent 82%)}
+.arGreeting cite{font-size:12px}
+.arDesk .arGreeting blockquote p{font-size:14px}
+.arDesk .arBlock.arCal,.arDesk .arBlock.arCal.arMini{grid-template-columns:1fr;gap:16px}
+.arCal .arSelected{border-left:none;border-top:1px solid var(--edge);padding-top:16px;gap:10px}
+.arDesk .arSelected h2{border:0;padding:0}
+.arMini .arReveal,.arMini .arFacts{gap:7px;font-size:14px}
+.arLedger summary{font-size:13px;gap:6px;padding:14px 8px}
+.arLedger time{width:auto;white-space:nowrap}
+.arDesk .arLedger button{padding:7px 12px}
+.arTotals{font-size:12px}
 }
-.arDesk .arBlock.arCal{gap:12px;padding:clamp(15px,2.6vw,26px)}
-.arCalTop,.arCalTop>div,.arDesk .arCalTop a,.arDesk .arCal .arCalLine{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.arDesk .arCal :is(button,.arCalTop a,.arDays a){appearance:none;display:flex;align-items:center;justify-content:center;margin:0;padding:0;min-width:0;width:auto;min-height:36px;background:none;color:var(--olive);border:0;font:inherit;font-size:14px;cursor:pointer}
-.arDesk .arCalTop button{min-width:36px}
-.arDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:5px 0}
-.arDays small,.arSelected small{font-size:12px;color:#776f65}
-.arDays small:first-child{color:#b15e51}
-.arDays :is(button,a)>span{display:grid;place-items:center;width:36px;aspect-ratio:1;border-radius:50%;position:relative;font-variant-numeric:tabular-nums}
-.arDays :is(button,a):hover>span{background:#f6f3ed}
-.arDays [aria-current]{box-shadow:inset 0 0 0 1px #a7987c}
-.arDesk .arDays :is(button,a)>span[data-selected=true]{background:#4e6256;color:white}
-.arDays i{position:absolute;bottom:2px;width:5px;height:5px;background:#aeaba3;border-radius:50%}
-.arDays i[data-booked=true]{background:#d58b48}
-.arDays [data-selected=true] i[data-booked=true]{background:#ffcf8c}
-.arDesk .arCal .arCalLine,.arSelected{border-top:1px solid var(--edge);padding-top:14px;font-size:14px;line-height:1.55}
-.arCalLine strong{color:#586656;white-space:nowrap}
-.arCalLine span{flex:1}
-.arSelected p{font-size:14px;color:#756e64}
-.arSelected .arAppointment:last-child{padding-bottom:0}
-@media(max-width:480px){.arDesk .arCal .arCalLine{font-size:13px}.arDesk .arGreeting p{font-size:13px}.arDesk .arHero .arMotion{right:8px;bottom:8px}.arGreeting small{font-size:11px}}
-@media(max-width:680px){.arSun .arDisc{ry:41px}}
+.arHero .arSilk{inset:-4% -5%}
+@media(max-width:680px){.arHero .arSilk{inset:-20% -45%}}
+.arDesk .arHero{min-height:fit-content}
+.arDesk .arGreeting blockquote p{text-wrap:balance}
+.arDesk .arSelected .arSee{color:#425b36}
