@@ -1,3 +1,4 @@
+import {contactEmail} from './office-contact'
 const notices={
  story:[
   ["수집 항목","사연 본문과 선택한 닉네임·연령대·성별·이메일"],
@@ -24,7 +25,7 @@ export type Scope=keyof typeof notices;
 export function Privacy({scope}:{scope:Scope}){
  return <div className="privacyCopy">
   {notices[scope].map(([label,body])=><p key={label}><strong>{label}</strong><span>{body}</span></p>)}
-  {scope==="account"&&<p><strong>문의·철회</strong><span><a href="mailto:oups1004@gmail.com">oups1004@gmail.com</a></span></p>}
+  {scope==="account"&&<p><strong>문의·철회</strong><span><a href={"mailto:"+contactEmail}>{contactEmail}</a></span></p>}
  </div>
 }
 export function Sensitive({story=false}:{story?:boolean}){

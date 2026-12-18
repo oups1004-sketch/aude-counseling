@@ -8,7 +8,7 @@ import "./home-scroll.css";
 import StoryConfirmation from "./StoryConfirmation";
 import { revealHomeSections } from "./home-scroll";
 
-const contactEmail = "oups1004@gmail.com";
+import {contactEmail} from "./office-contact";
 const openChatUrl = "https://m.site.naver.com/2hPA6";
 
 function ArrowIcon() {
