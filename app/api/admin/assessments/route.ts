@@ -1,7 +1,8 @@
 import {notify} from '../../../forms/delivery'
 import {getOperations} from '../../../lib/operations'
 import { validDate } from '../../../lib/operations-model';
-import { stockMovements } from '../../../lib/assessment-hub';
+import { stockMovements,assessmentSources } from '../../../lib/assessment-hub';
+import { stockSummary } from '../../../lib/assessment-hub-model';
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { supabaseAdminRequest, verifyAdminSession } from "../../../lib/supabase";
@@ -13,7 +14,7 @@ const bucket = "aude-assessment-private";
 const states = assessmentStates;
 const clean = (v: unknown, max = 2000) => String(v ?? "").trim().slice(0, max);
 type Attachment = { path: string; name: string };
-type RecordItem = {sharedPath?:string; completedDate?:string; scheduledDate?:string; id: string; testName: string; date: string; status: string; scores: string; note: string; deliveryText?: string; interpretationDate: string; reaction: string; resultFile?: Attachment; summaryFile?: Attachment; updatedAt: string; stockItemId?: string; deletedAt?: string };
+type RecordItem = {sharedPath?:string; performedDate?:string; completedDate?:string; scheduledDate?:string; id: string; testName: string; date: string; status: string; scores: string; note: string; deliveryText?: string; interpretationDate: string; reaction: string; resultFile?: Attachment; summaryFile?: Attachment; updatedAt: string; stockItemId?: string; deletedAt?: string };
 async function authorized() {
   return verifyAdminSession((await cookies()).get("aude_admin_token")?.value);
 }
@@ -81,14 +82,22 @@ export async function POST(request: Request) {
     if ((date&&!validDate(date))||(interpretationDate&&!validDate(interpretationDate))) throw new Error("날짜를 확인해 주세요.");
     if(date&&interpretationDate&&interpretationDate<date) throw new Error("해석일은 실시일보다 빠를 수 없습니다.");
     const stockItemId=old?.stockItemId||clean(form.get("stockItemId"),80);
-    if(stockItemId&&!(await stockMovements(await getOperations())).some(m=>m.itemId===stockItemId)) throw new Error("보유 검사지를 확인해 주세요.");
+    if(stockItemId&&!old?.stockItemId){
+      const operations=await getOperations()
+      const [movements,sources]=await Promise.all([stockMovements(operations),assessmentSources()])
+      const item=stockSummary(movements,sources.entries,sources.usage).find(s=>s.id===stockItemId)
+      if(!item||item.remaining<=0||item.name.trim().toLowerCase()!==testName.trim().toLowerCase())throw Error('검사명과 보유 검사지 수량을 확인해 주세요.')
+    }
+    const manualOnly=form.get('manualOnly')==='1'
+    const performedDate=form.has('performedDate')?clean(form.get('performedDate'),20):old?.performedDate||''
+    if(performedDate&&!validDate(performedDate)||performedDate&&interpretationDate&&interpretationDate<performedDate)throw Error('검사 실시일을 확인해 주세요.')
     const completedDate=form.has('completedDate')?clean(form.get('completedDate'),20):old?.completedDate||''
     const scheduledDate=form.has('scheduledDate')?clean(form.get('scheduledDate'),20):old?.scheduledDate||''
     if([completedDate,scheduledDate].some(d=>d&&!validDate(d))||date&&completedDate&&completedDate<date||completedDate&&scheduledDate&&scheduledDate<completedDate)throw Error('검사 진행 날짜를 확인해 주세요.')
     const stage=clean(form.get('stage'),30)||old?.status||'발송 전'
     const status=interpretationDate||(old&&!old.interpretationDate&&assessmentStatus(old.status)==="해석 완료")?"해석 완료":stage;
     if (!testName || !states.includes(status)) throw new Error("검사명과 진행 상태를 확인해 주세요.");
-    const record: RecordItem = { ...old, completedDate,scheduledDate, id: old?.id || requestId || crypto.randomUUID(), testName, stockItemId, date: clean(form.get("date"), 20), status, deliveryText: form.has("deliveryText") ? clean(form.get("deliveryText"), 16000) : old?.deliveryText || "", scores: clean(form.get("scores"), 16000), note: clean(form.get("note"), 8000), interpretationDate: clean(form.get("interpretationDate"), 20), reaction: clean(form.get("reaction"), 4000), updatedAt: new Date().toISOString() };
+    const record: RecordItem = { ...old, performedDate,completedDate,scheduledDate, id: old?.id || requestId || crypto.randomUUID(), testName, stockItemId, date: clean(form.get("date"), 20), status, deliveryText: form.has("deliveryText") ? clean(form.get("deliveryText"), 16000) : old?.deliveryText || "", scores: form.has("scores")?clean(form.get("scores"),16000):old?.scores||"", note: clean(form.get("note"), 8000), interpretationDate: clean(form.get("interpretationDate"), 20), reaction: form.has("reaction")?clean(form.get("reaction"),4000):old?.reaction||"", updatedAt: new Date().toISOString() };
     for (const key of ["resultFile", "summaryFile"] as const) {
       const file = form.get(key);
       if (!(file instanceof File) || !file.size) continue;
@@ -102,7 +111,7 @@ export async function POST(request: Request) {
       record[key] = { path, name: clean(file.name, 160) || "검사결과.pdf" };
     }
     if(form.has('shareResult')&&record.resultFile)record.sharedPath=record.resultFile.path
-    else delete record.sharedPath
+    else if(!manualOnly)delete record.sharedPath
     if (old) records[records.findIndex((r) => r.id === record.id)] = record;
     else records.unshift(record);
     // Compare the JSON snapshot so simultaneous memo/session saves cannot be overwritten.
@@ -117,7 +126,7 @@ export async function POST(request: Request) {
       }
     }
     let notice=''
-    if(status==='검사 진행 중'&&old?.status!==status){
+    if(!manualOnly&&status==='검사 진행 중'&&old?.status!==status){
      notice='발송 상태 저장 · 안내 미전송'
      try{
       const [m]=await (await supabaseAdminRequest('/rest/v1/aude_members?select=id&linked_case=eq.'+id)).json()

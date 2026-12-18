@@ -83,7 +83,12 @@ export async function GET(request: Request) {
     }
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
-    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined)]);
+    const [rows, operations, requests] = await Promise.all([getRows(detail), getOperations(detail||undefined),
+      supabaseAdminRequest('/rest/v1/aude_request_queue?select=linked_case,body&state=in.('+encodeURIComponent('등록,접수,확정')+')&linked_case='+(detail?'eq.'+detail:'not.is.null')+'&limit=1000').then(r=>r.json()).catch(()=>[])
+    ]);
+    const requestTypes=new Map<string,Set<string>>()
+    if(Array.isArray(requests))for(const r of requests){if(!r.linked_case||typeof r.body!=='string')continue;const types=requestTypes.get(r.linked_case)||new Set<string>();if(r.body.startsWith('개인상담'))types.add('개인상담');else if(/심리검사|맞춤형 검사|해석상담/.test(r.body))types.add('심리검사');requestTypes.set(r.linked_case,types)}
+
     const appointments = operations.filter(r => r.data.type === "aude-appointment" && !r.data.archived);
     const byClient=new Map<string,typeof appointments>()
     const now=Date.now()
@@ -116,8 +121,12 @@ export async function GET(request: Request) {
       const stages=item.assessments.filter(a=>a&&!a.deletedAt).map(a=>own.some(r=>r.data.status==='완료'&&r.data.assessmentKeys?.includes('slot:'+a.id))?'해석 완료':a.status)
       const examStage=['발송 전','검사 진행 중','해석 대기','해석 완료'].find(v=>stages.includes(v))
       const lastDate=counseling.filter(r=>r.data.status==='완료').map(r=>r.data.startAt!).sort().at(-1)
-      const summary={balance:balances.get(id)||"내역 없음",lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
-      return {...(detail?{...item,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: byClient.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
+      // Only separately requested tests count as a service, not tests included in counseling.
+      const serviceTypes:string[]=[]
+      if(requestTypes.get(id)?.has('개인상담')||/개인상담|온라인|대면상담/.test(service||'')||counseling.some(r=>!['취소','불참'].includes(r.data.status||''))||item.assessments.some(a=>a?.usage==='개인상담 중 심리검사'))serviceTypes.push('개인상담')
+      if(requestTypes.get(id)?.has('심리검사')||/심리검사|해석상담|맞춤형 검사/.test(service||'')||item.assessments.some(a=>!a?.deletedAt&&a?.usage==='심리검사 신청'))serviceTypes.push('심리검사')
+      const summary={serviceTypes,balance:balances.get(id)||"내역 없음",lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
+      return {...(detail?{...item,serviceTypes,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: byClient.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {

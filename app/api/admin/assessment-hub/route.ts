@@ -13,7 +13,8 @@ export async function GET(request:Request){
  const [sources,operations]=await Promise.all([assessmentSources(),getOperations()]);
  await Promise.all(sources.clients.filter(c=>c.data.assessmentFileCleanup?.length).map(c=>cleanupAssessmentFiles(c.id)));
  const all=sources;
- return NextResponse.json({entries:sources.entries.filter(e=>!clientId||e.clientId===clientId).map(e=>linkInterpretation(e,operations)),stock:stockSummary(await stockMovements(operations),all.entries,all.usage)},{headers:privateHeaders});
+ const operationIndex=new Map<string,typeof operations>();for(const row of operations){const id=row.data.clientId;if(!id)continue;const group=operationIndex.get(id);if(group)group.push(row);else operationIndex.set(id,[row]);}
+ return NextResponse.json({entries:sources.entries.filter(e=>!clientId||e.clientId===clientId).map(e=>linkInterpretation(e,operationIndex.get(e.clientId)||[])),stock:stockSummary(await stockMovements(operations),all.entries,all.usage)},{headers:privateHeaders});
  }catch(e){return NextResponse.json({error:error(e)},{status:400,headers:privateHeaders});}
 }
 export async function POST(request:Request){
@@ -39,10 +40,10 @@ export async function PATCH(request:Request){
   if(entry.source==='slot')throw new Error('검사 슬롯에서 수정해 주세요.');
   if(entry.deletedAt)throw new Error('삭제된 검사 기록입니다.');
   if((entry.updatedAt||'')!==(i.updatedAt||''))throw new Error('검사 정보가 변경되었습니다. 다시 열어 주세요.');
-  if((i.date&&!validDate(i.date))||(i.interpretationDate&&!validDate(i.interpretationDate)))throw new Error('날짜를 확인해 주세요.');
+  if((i.date&&!validDate(i.date))||(i.interpretationDate&&!validDate(i.interpretationDate))||(i.scheduledDate&&!validDate(i.scheduledDate)))throw new Error('날짜를 확인해 주세요.');
   if(i.date&&i.interpretationDate&&i.interpretationDate<i.date)throw new Error('해석일은 실시일보다 빠를 수 없습니다.');
   const row=projectives.find(r=>r.id===entry.id)!;const d=row.data;
-  const data={...d,examDate:i.date||'',interpretationDate:i.interpretationDate||'',version:(d.version||0)+1,...(entry.source==='rorschach'?{recordsVersion:(d.recordsVersion||0)+1}:{})};
+  const data={...d,examDate:i.date||'',scheduledDate:i.scheduledDate??d.scheduledDate??'',interpretationDate:i.interpretationDate||'',version:(d.version||0)+1,...(entry.source==='rorschach'?{recordsVersion:(d.recordsVersion||0)+1}:{})};
   const saved=await supabaseAdminRequest('/rest/v1/counseling_requests?id=eq.'+row.id+'&data->>version='+(d.version===undefined?'is.null':'eq.'+d.version),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data})});if(!(await saved.json()).length)throw new Error('검사 내용이 변경되었습니다. 다시 시도해 주세요.');
  }else{
   if(entry.chargeId){const charge=await getOperation(entry.chargeId);if(!charge.data.archived)throw Error('연결된 수납 항목을 먼저 취소해 주세요. 결제 이력은 보존됩니다.')}

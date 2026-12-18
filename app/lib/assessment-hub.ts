@@ -18,13 +18,16 @@ export async function assessmentSources(clientId?:string){
  const clients=rawClients.filter(r=>isConfirmedClient(r.data));
  const projectives=rawProjectives.filter(r=>isTrustedSession(r as never)||trustedRecord(r as never));
  const entries:AssessmentEntry[]=[];
+ const projectivesByClient=new Map<string,Row[]>()
+ for(const row of projectives){const id=row.data.clientId;const list=projectivesByClient.get(id);if(list)list.push(row);else projectivesByClient.set(id,[row]);}
+
  for(const c of clients){
   const service=String(c.data.service||'');const clientName=String(c.data.clientName||c.data.name||'내담자');
   const base={clientId:c.id,clientName,service,interpretationDate:'',scheduledAt:'',appointmentId:'',status:'해석 대기'};
   for(const r of c.data.assessments||[])entries.push({...base,key:'slot:'+r.id,id:r.id,source:'slot',usage:r.usage,fee:r.fee,price:r.price,chargeId:r.chargeId,completedDate:r.completedDate,scheduledDate:r.scheduledDate,status:r.status||'해석 대기',testName:r.testName,date:r.date||'',manualInterpretationDate:r.interpretationDate||'',legacyCompleted:!r.interpretationDate&&['해석 완료','해석상담 완료'].includes(r.status),deletedAt:r.deletedAt,stockItemId:r.stockItemId,updatedAt:r.updatedAt});
-  for(const r of projectives.filter(p=>p.data.clientId===c.id)){
+  for(const r of projectivesByClient.get(c.id)||[]){
    const source=r.data.type==='tat-session'?'tat':'rorschach';const key=source+':'+r.id;const meta=r.data;
-   entries.push({...base,key,id:r.id,source,testName:source==='tat'?'TAT':'로르샤흐',date:meta.examDate??(source==='tat'?seoulDate(r.created_at):''),manualInterpretationDate:meta.interpretationDate||'',deletedAt:r.data.deletedAt,updatedAt:String(meta.recordsVersion??meta.version??0)});
+   entries.push({...base,key,id:r.id,source,testName:source==='tat'?'TAT':'로르샤흐',scheduledDate:meta.scheduledDate,date:meta.examDate??(source==='tat'?seoulDate(r.created_at):''),manualInterpretationDate:meta.interpretationDate||'',deletedAt:r.data.deletedAt,updatedAt:String(meta.recordsVersion??meta.version??0)});
   }
  }
  const usage:Record<string,number>={};for(const c of clients)for(const [id,n] of Object.entries(c.data.assessmentUsage||{}))usage[id]=(usage[id]||0)+Number(n);

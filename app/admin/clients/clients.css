@@ -104,3 +104,5 @@ body:has(.caseDrawer[open]){overflow:hidden}
 .caseLaunch small{font-size:11px}
 }
 @media(max-width:530px){.caseLaunch span svg{display:none}.drawerTools button:first-child{display:none}}
+
+.caseServiceTags{display:flex;gap:4px;flex-wrap:wrap}.caseServiceTags span{font-size:11px;padding:3px 7px;border-radius:6px;background:#e8f0fc;color:#315d9b}.caseServiceTags span[data-service="심리검사"]{background:#e5f4eb;color:#29694c}

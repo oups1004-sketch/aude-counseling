@@ -38,6 +38,7 @@ type Client = {
   sessionCount: number;
   nextNo?:number; lastDate?:string;examStage?:string;examDate?:string;completed?:number; booked?:boolean; tests?:string[];
   sourceReason: string | null;
+  serviceTypes?: string[];
 };
 
 const statuses = ["진행", "휴식", "종결"];
@@ -61,7 +62,6 @@ export default function Directory(ctx:Context) {
     panel.current?.querySelector(".drawerScroll")?.scrollTo(0,0)
     render(<p role="status">불러오는 중…</p>)
     panel.current?.showModal()
-    void officeFetch('/api/admin/clients?client='+client.id).catch(()=>{})
     try{
       const node=await ctx.openAction(client.id,tab)
       if(token===serial.current)render(node)
@@ -83,6 +83,7 @@ export default function Directory(ctx:Context) {
   }
   const {query,change,box}=usePeople(ctx.detail?'':'clients',auth==='ready')
   const [filter,setFilter]=useState('전체')
+  const [serviceFilter,setServiceFilter]=useState('전체')
   const [selected, setSelected] = useState<Client | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -111,7 +112,7 @@ export default function Directory(ctx:Context) {
     return () => { active = false; clearInterval(timer); };
   }, [auth, selected]);
 
-  const filtered=useMemo(()=>clients.filter(c=>(filter==='전체'||filter===c.status)&&matches(query,c.clientCode,c.name,c.contact,c.service)),[clients,filter,query])
+  const filtered=useMemo(()=>clients.filter(c=>(filter==='전체'||filter===c.status)&&(serviceFilter==='전체'||c.serviceTypes?.includes(serviceFilter))&&matches(query,c.clientCode,c.name,c.contact,c.service)),[clients,filter,serviceFilter,query])
   if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
@@ -120,14 +121,14 @@ export default function Directory(ctx:Context) {
     <main className="casePage">
       <section>
         <header><h1>내담자 관리 <small className="peopleCount" aria-live="polite">{filtered.length}명</small></h1>
-        <div className="peopleTools"><select aria-label="상담 상태" value={filter} onChange={e=>setFilter(e.target.value)}>{['전체',...statuses].map(v=><option value={v} key={v}>{v==='진행'?'상담 중':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
+        <div className="peopleTools"><select aria-label="서비스 유형" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>{['전체','개인상담','심리검사'].map(v=><option key={v} value={v}>{v==='전체'?'전체 서비스':v}</option>)}</select><select aria-label="상담 상태" value={filter} onChange={e=>setFilter(e.target.value)}>{['전체',...statuses].map(v=><option value={v} key={v}>{v==='진행'?'상담 중':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
         <div className="clientTable">
-          {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
+          {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"||serviceFilter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <div ref={box}>{filtered.map(client=>{
             const fresh=unread.includes(client.id)
             const info=[displayPhone(client.contact)||'보기','보기',client.sessionCount+'회기',(client.tests?.length||0)+'건',client.balance||'보기',fresh?'새 메시지':'열기']
             return <div className="caseLaunch" key={client.id}>
-              <button onClick={()=>open(client,0)}><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)} · {client.status==='진행'?'상담 중':client.status}</small></button>
+              <button onClick={()=>open(client,0)}><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)} · {client.status==='진행'?'상담 중':client.status}</small><div className="caseServiceTags">{(client.serviceTypes||[]).map(t=><span key={t} data-service={t}>{t}</span>)}</div></button>
               {labels.map((label,i)=>{
                 const Icon=icons[i]
                 return <button key={label} aria-label={client.name+' '+label+' '+info[i]} onClick={()=>open(client,i)}>
@@ -157,7 +158,6 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":labels.find(t=>t===ctx.initialTab)||"기본정보")
   const [goal,setGoal]=useState(client.goal||"")
   const [visited,visit]=useState(tab==="1:1 대화")
-  useEffect(()=>{const timer=setTimeout(()=>{void import("../AssessmentRecords").catch(()=>{});void officeFetch("/api/admin/assessment-hub?clientId="+client.id).catch(()=>{})},250);return ()=>clearTimeout(timer)},[client.id])
   const [sessionDirty,mark]=useState(false)
   const [name, setName] = useState(client.name);
   const [contact, setContact] = useState(client.contact || "");
