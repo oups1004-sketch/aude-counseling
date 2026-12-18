@@ -2,18 +2,16 @@
 import './apply-flow.css'
 import {Fields} from "../forms/Fields";
 import type {Doc} from "../forms/model";
-import {useState,useRef,useEffect} from "react";
+import {useState} from "react";
 import {singleAssessmentTests} from "../prices";
 
 export default function ServicePicker({intent,forms,email}:{email?:string;intent?:string,forms?:Doc[]}) {
   const [service,setService]=useState(intent==="assessment"?"단일 심리검사":"개인상담 · 60분");
-  const start=useRef<HTMLDivElement>(null)
-  useEffect(()=>{if(intent)start.current?.closest("details")?.scrollIntoView({block:"start"})},[intent])
   const key=service==="개인상담 · 60분"?"counseling":"assessment";
   const docs=forms?[forms.find(d=>d.key===key)!,forms.find(d=>d.key==="privacy")!]:[];
   return <>
-    <div ref={start} className="applyChoice" role="group" aria-label="신청 항목">
-    {['개인상담 · 60분','단일 심리검사','심리검사 패키지','맞춤형 검사'].map((v,i)=><button key={v} type="button" aria-pressed={v===service} onClick={()=>setService(v)}>{['개인상담','단일 검사','검사 패키지','맞춤형 검사'][i]}</button>)}</div>
+    {intent!=='counseling'&&<div className="applyChoice" style={intent==='assessment'?{gridTemplateColumns:'repeat(3,minmax(0,1fr))'}:undefined} role="group" aria-label="신청 항목">
+    {['개인상담 · 60분','단일 심리검사','심리검사 패키지','맞춤형 검사'].map((v,i)=>intent==='assessment'&&!i?null:<button key={v} type="button" aria-pressed={v===service} onClick={()=>setService(v)}>{['개인상담','단일 검사','검사 패키지','맞춤형 검사'][i]}</button>)}</div>}
     <input type="hidden" name="service" value={service}/>
     <div className="applyIntro">
     {service==="개인상담 · 60분" && <div>

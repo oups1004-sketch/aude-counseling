@@ -65,11 +65,11 @@ export async function complete(id:string,data:FormData){
  const member=await currentMember()
  if(!member)redirect('/account')
  const p=await packet(id,member.id,false)
- if(!p||p.receipt)redirect('/account#papers')
+ if(!p||p.receipt)redirect('/account?view=papers')
  const ink=String(data.get('ink')||'')
  if(p.docs.some(d=>d.sign)&&(!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(ink)||ink.length<400||ink.length>160000||!data.has('confirm')))throw Error('서명을 확인하세요.')
  const r=receipt(p.docs,readAnswers(p.docs,data),member.name,member.id,id,ink)
  const saved=await db(packets+'?cancelled_at=is.null&id=eq.'+id+'&client_id=eq.'+member.id+'&signed_at=is.null',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({receipt:r,signed_at:r.at})})
- if(!(await saved.json()).length)redirect('/account#papers')
+ if(!(await saved.json()).length)redirect('/account?view=papers')
  redirect('/forms?id='+id+'&member='+member.id)
 }

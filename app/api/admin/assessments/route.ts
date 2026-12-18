@@ -1,7 +1,7 @@
 import {slots} from '../../../lib/exam-order'
 import {notify} from '../../../forms/delivery'
 import {getOperations} from '../../../lib/operations'
-import { validDate } from '../../../lib/operations-model';
+import { seoulDate,validDate } from '../../../lib/operations-model';
 import { stockMovements,assessmentSources } from '../../../lib/assessment-hub';
 import { stockSummary } from '../../../lib/assessment-hub-model';
 import { cookies } from "next/headers";
@@ -15,7 +15,7 @@ const bucket = "aude-assessment-private";
 const states = assessmentStates;
 const clean = (v: unknown, max = 2000) => String(v ?? "").trim().slice(0, max);
 type Attachment = { path: string; name: string };
-type RecordItem = {sharedPath?:string; performedDate?:string; completedDate?:string; scheduledDate?:string; id: string; testName: string; date: string; status: string; scores: string; note: string; deliveryText?: string; interpretationDate: string; reaction: string; resultFile?: Attachment; summaryFile?: Attachment; updatedAt: string; stockItemId?: string; deletedAt?: string };
+type RecordItem = {reportSentDate?:string;sharedPath?:string; performedDate?:string; completedDate?:string; scheduledDate?:string; id: string; testName: string; date: string; status: string; scores: string; note: string; deliveryText?: string; interpretationDate: string; reaction: string; resultFile?: Attachment; summaryFile?: Attachment; updatedAt: string; stockItemId?: string; deletedAt?: string };
 async function authorized() {
   return verifyAdminSession((await cookies()).get("aude_admin_token")?.value);
 }
@@ -98,7 +98,9 @@ export async function POST(request: Request) {
     const stage=clean(form.get('stage'),30)||old?.status||'발송 전'
     const status=interpretationDate||(old&&!old.interpretationDate&&assessmentStatus(old.status)==="해석 완료")?"해석 완료":stage;
     if (!testName || !states.includes(status)) throw new Error("검사명과 진행 상태를 확인해 주세요.");
-    const record: RecordItem = { ...old, performedDate,completedDate,scheduledDate, id: old?.id || requestId || crypto.randomUUID(), testName, stockItemId, date: clean(form.get("date"), 20), status, deliveryText: form.has("deliveryText") ? clean(form.get("deliveryText"), 16000) : old?.deliveryText || "", scores: form.has("scores")?clean(form.get("scores"),16000):old?.scores||"", note: clean(form.get("note"), 8000), interpretationDate: clean(form.get("interpretationDate"), 20), reaction: form.has("reaction")?clean(form.get("reaction"),4000):old?.reaction||"", updatedAt: new Date().toISOString() };
+    const reportSentDate=form.has('reportSentDate')?clean(form.get('reportSentDate'),20):old?.reportSentDate||''
+    if(reportSentDate&&(!validDate(reportSentDate)||reportSentDate>seoulDate()))throw Error('결과지 발송일을 확인해 주세요.')
+    const record: RecordItem = { ...old, reportSentDate, performedDate,completedDate,scheduledDate, id: old?.id || requestId || crypto.randomUUID(), testName, stockItemId, date: clean(form.get("date"), 20), status, deliveryText: form.has("deliveryText") ? clean(form.get("deliveryText"), 16000) : old?.deliveryText || "", scores: form.has("scores")?clean(form.get("scores"),16000):old?.scores||"", note: clean(form.get("note"), 8000), interpretationDate: clean(form.get("interpretationDate"), 20), reaction: form.has("reaction")?clean(form.get("reaction"),4000):old?.reaction||"", updatedAt: new Date().toISOString() };
     for (const key of ["resultFile", "summaryFile"] as const) {
       const file = form.get(key);
       if (!(file instanceof File) || !file.size) continue;

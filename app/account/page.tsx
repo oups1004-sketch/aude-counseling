@@ -3,7 +3,7 @@ import AuthButton from "./AuthButton";
 import {cookies} from "next/headers";
 import Region from "./Region";
 import {Privacy} from "../Privacy";
-import Desk from "./Desk";
+import MemberRoom from "./MemberRoom";
 import PhoneField from "./PhoneField";
 import {smsReady,channels} from "./phone";
 import { admin } from "../lib/tat";
@@ -22,9 +22,9 @@ const errors: Record<string,string> = {
   withdraw:"탈퇴 처리에 실패했습니다. 다시 시도해 주세요.",
 };
 
-export default async function Account({searchParams}:{searchParams:Promise<{via?:string;changed?:string;withdrawn?:string;apply?:string;mode?:string;error?:string;saved?:string}>}) {
+export default async function Account({searchParams}:{searchParams:Promise<{view?:string;via?:string;changed?:string;withdrawn?:string;apply?:string;mode?:string;error?:string;saved?:string}>}) {
   const preview=await admin();
-  const {mode,error,saved,apply,changed,via,withdrawn} = await searchParams;
+  const {view,mode,error,saved,apply,changed,via,withdrawn} = await searchParams;
   const intent=apply==="assessment"||apply==="counseling"?apply:"";
   const signup = mode === "signup";
   const reset = mode === "reset";
@@ -34,12 +34,10 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
   if(error&&!signup&&!reset){try{const value=JSON.parse((await cookies()).get("aude_login_retry")?.value||"{}");if(value.column===via&&typeof value.contact==="string")retry=value.contact}catch{}}
 
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>
-    <div className="accountHeading"><small>AUDE</small>
-    <h1>{member ? "내 상담실" : signup ? "회원가입" : reset?"비밀번호 찾기":"로그인"}</h1></div>
+    {!member&&<div className="accountHeading"><small>AUDE</small>
+    <h1>{member ? "내 상담실" : signup ? "회원가입" : reset?"비밀번호 찾기":"로그인"}</h1></div>}
     {member ? <>
-      <Suspense fallback={<p role="status">상담실을 열고 있어요…</p>}><Desk intent={intent} member={member} error={error} saved={saved}/></Suspense>
-      <div className="accountEnd"><form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
-      <details><summary>회원 탈퇴</summary><form action={submitAccount}><p>탈퇴하면 내 상담실을 이용할 수 없습니다. 상담·거래 기록 중 보관이 필요한 정보는 별도 검토 후 파기됩니다.</p><label><input type="checkbox" name="confirmWithdrawal" required/> 탈퇴에 동의합니다.</label><button name="action" value="withdraw">탈퇴하기</button></form></details></div>
+      <Suspense fallback={<p role="status">상담실을 열고 있어요…</p>}><MemberRoom view={view} intent={intent} member={member} error={error} saved={saved}/></Suspense>
     </> : <>
       {withdrawn==="1"&&<p role="status">회원 탈퇴가 접수되어 계정 이용이 종료되었습니다.</p>}
       {changed==="1" && !signup && !reset && <p role="status">비밀번호가 변경됐습니다. 새 비밀번호로 로그인해 주세요.</p>}
