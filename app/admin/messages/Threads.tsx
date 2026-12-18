@@ -1,4 +1,5 @@
 'use client'
+import {listen} from '../../room/signal'
 import Room from '../../room/Room'
 import {useState,useEffect} from 'react'
 import Link from 'next/link'
@@ -8,19 +9,26 @@ export default function Threads({selected}:{selected?:string}){
  const [list,set]=useState<Thread[]>(),[error,warn]=useState(false),[draft,dirty]=useState(false),[q,search]=useState('')
  const router=useRouter()
  useEffect(()=>{
- let live=true, pending=false
+ let live=true, pending=false,again=false,topic=""
+ let disconnect:(()=>void)|undefined
  const controller=new AbortController()
  async function refresh(){
- if(document.hidden||pending)return
+ if(!live||document.hidden)return
+ if(pending){again=true;return}
  pending=true
  try{const r=await fetch('/api/admin/threads',{cache:'no-store',signal:controller.signal});if(r.status===401){set([]);router.replace('/admin');return}
  if(!r.ok)throw Error()
  const rows=await r.json()
- if(live){set(rows);warn(false)}}catch{if(live)warn(true)}finally{pending=false}}
+ if(live){
+  set(rows);warn(false)
+  const signal=r.headers.get('X-Room-Signal')
+  if(signal&&topic!==signal){disconnect?.();topic=signal;disconnect=listen(signal,refresh)}
+ }}catch{if(live)warn(true)}finally{pending=false;if(again){again=false;void refresh()}}}
  refresh()
  const timer=setInterval(refresh,10000)
+ document.addEventListener('visibilitychange',refresh)
  window.addEventListener('focus',refresh)
- return()=>{live=false;controller.abort();clearInterval(timer);window.removeEventListener('focus',refresh)}
+ return()=>{live=false;disconnect?.();document.removeEventListener("visibilitychange",refresh);controller.abort();clearInterval(timer);window.removeEventListener('focus',refresh)}
  },[router,selected])
  const needle=q.trim().toLowerCase()
  const active=list?.find(t=>t.id===selected)

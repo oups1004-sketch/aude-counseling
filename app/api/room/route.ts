@@ -1,3 +1,5 @@
+import {roomTopic,wakeRoom} from '../../lib/room-events'
+import {after} from 'next/server'
 import {notify,notifyOffice} from '../../forms/delivery'
 import { currentMember } from "../../account/actions";
 import { encodePassword, passwordMatches } from "../../lib/room-login";
@@ -187,7 +189,7 @@ export async function POST(request: Request) {
     }
     if (input.preview) {
       if (!["read","send","seen"].includes(action)) return denied();
-      const member = await currentMember();
+      const member = staff ? null : await currentMember();
       const id = staff ? input.clientId : member?.id;
       if (!validId(id || "") || (!staff && input.memberId !== id)) return denied();
       const [allowed] = await rows("member_preview_items?select=id&kind=eq.request&limit=1&client_id=eq." + id);
@@ -287,7 +289,7 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
           messageId +
           "))";
       }
-      const [messages, schedule] = await Promise.all([
+      const [messages, schedule,signals] = await Promise.all([
         rows(
           table + "?" +
             thread +
@@ -295,9 +297,10 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
             cursor,
         ),
         preview || staff || cursor ? [] : appointments(id),
+        preview&&!cursor?rows('aude_members?select=room_signal&id=eq.'+id):[],
       ]);
       return reply({
-        signal:preview?(await rows('aude_members?select=room_signal&id=eq.'+id))[0]?.room_signal:undefined,
+        signal:preview?signals[0]?.room_signal:roomTopic(key),
         messages: messages.slice(0, 100).reverse(),
         hasMore: messages.length > 100,
         configured: preview || !!room?.login_id,
@@ -324,6 +327,7 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
         "PATCH",
         { seen: true },
       );
+      after(()=>wakeRoom(key,preview))
       return reply({ ok: true });
     }
     if (
@@ -347,6 +351,7 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
       file={attachment:b,details:{ext}}
     }
     const message = {
+      ...(preview?{kind:"chat"}:{}),
       ...file,
       client_id: id,
       id: input.id,
@@ -359,10 +364,11 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
       message,
       "resolution=ignore-duplicates,return=representation",
     );
-    if(preview&&inserted.length){
+    if(inserted.length)after(()=>wakeRoom(key,preview))
+    if(preview&&inserted.length)after(async()=>{
       const recent=await rows(table+'?'+thread+'&sender=eq.'+message.sender+'&select=id&sent_at=gte.'+encodeURIComponent(new Date(Date.now()-300000).toISOString())+'&order=sent_at.asc,id.asc&limit=1').catch(()=>[])
       if(recent[0]?.id===input.id)await (staff?notify(id,'MESSAGE',input.id):notifyOffice(id,input.id)).catch(()=>false)
-    }
-    return reply({ ok: true });
+    })
+    const saved=inserted[0]
+    return reply({ok:true,message:saved?{id:saved.id,body:message.body,sender:message.sender,sent_at:saved.sent_at,seen:!!saved.seen,details:saved.details?.ext?{ext:saved.details.ext}:undefined}:undefined})
 }
-

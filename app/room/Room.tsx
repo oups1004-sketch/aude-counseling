@@ -71,7 +71,11 @@ export default function Room({
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const last = useRef({ id: "", body: "" });
+  type Outgoing={id:string;key:string;body:string;attachment?:string;failed?:boolean}
+  const [out,setOut]=useState<Outgoing>()
+  const sending=useRef(false)
+  const refreshAfterPage=useRef(false)
+  const composer=useRef<HTMLTextAreaElement>(null)
   const [file,attach]=useState<{name:string;data:string}>()
   const thread = useRef("");
   const sequence = useRef(0);
@@ -103,25 +107,27 @@ export default function Room({
       });
     } catch (e) {
       if (e instanceof AccessError) {
-        setData(undefined);
+        setData(undefined);setOut(undefined);attach(undefined);
         setLogin(!clientId);
       }
       setError("이전 대화를 불러오지 못했습니다.");
     } finally {
       paging.current = false;
+      if(refreshAfterPage.current){refreshAfterPage.current=false;void read()}
     }
   }
   const read = useCallback(async () => {
-    if (paging.current) return;
+    if (paging.current){refreshAfterPage.current=true;return}
     const version = ++sequence.current;
     try {
       const value: RoomData = await request("read", clientId);
       if (version !== sequence.current) return;
       if (thread.current && thread.current !== value.key) {
         setDraft("");
-        last.current = { id: "", body: "" };
+        setOut(undefined);
       }
       thread.current = value.key;
+      setOut(old=>old&&value.messages.some(m=>m.id===old.id)?undefined:old)
       setData((previous) => {
         if (!previous || previous.key !== value.key || !value.messages.length)
           return value;
@@ -140,7 +146,7 @@ export default function Room({
     } catch (e) {
       if (version !== sequence.current) return;
       if (e instanceof AccessError) {
-        setData(undefined);
+        setData(undefined);setOut(undefined);attach(undefined);
         setInvite("");
         setDraft("");
         if (!clientId) {
@@ -175,8 +181,8 @@ export default function Room({
     return listen(data.signal,()=>{if(!document.hidden)void read()})
   },[data?.signal,login,read,active]);
   useEffect(() => {
-    onDirty?.(!!draft || busy || !!file);
-  }, [draft, busy, onDirty,file]);
+    onDirty?.(!!draft || busy || !!file || !!out);
+  }, [draft, busy, onDirty,file,out]);
   useEffect(() => {
     const node = feed.current;
     if (node) node.scrollTop = node.scrollHeight;
@@ -188,12 +194,37 @@ export default function Room({
       node.scrollTop = node.scrollHeight - anchor.current;
       anchor.current = null;
     } else if (
-      node.scrollHeight - node.scrollTop - node.clientHeight < 160 ||
+      out || node.scrollHeight - node.scrollTop - node.clientHeight < 160 ||
       data?.messages.at(-1)?.sender === mine
     ) {
       node.scrollTop = node.scrollHeight;
     }
-  }, [data?.messages.at(-1)?.id, data?.messages[0]?.id]);
+  }, [data?.messages.at(-1)?.id, data?.messages[0]?.id,out?.id]);
+  async function send(item:Outgoing){
+    if(sending.current||busy||!data||data.key!==item.key)return
+    sending.current=true
+    setBusy(true)
+    setOut({...item,failed:false})
+    setError("")
+    if(!item.failed){setDraft("");attach(undefined)}
+    composer.current?.focus({preventScroll:true})
+    try{
+      const response=await request("send",clientId,{id:item.id,key:item.key,body:item.body,attachment:item.attachment})
+      if(thread.current!==item.key)return
+      const saved:Message|undefined=response.message
+      if(saved&&saved.id===item.id){
+        setData(old=>!old||old.key!==item.key||old.messages.some(m=>m.id===saved.id)?old:{...old,messages:[...old.messages,saved]})
+      }
+      setOut(undefined)
+      void read()
+    }catch(e){
+      if(e instanceof AccessError){setOut(undefined);await read()}
+      else if(thread.current===item.key){
+        setOut(old=>old?.id===item.id?{...item,failed:true}:old)
+        void read()
+      }
+    }finally{sending.current=false;setBusy(false)}
+  }
   async function perform(action: string, fields: object = {}) {
     if (busy) return;
     setBusy(true);
@@ -212,11 +243,6 @@ export default function Room({
       if (action === "revoke") {
         setInvite("");
         setDraft("");
-      }
-      if (action === "send") {
-        attach(undefined)
-        setDraft("");
-        last.current = { id: "", body: "" };
       }
       await read();
     } catch (e) {
@@ -366,12 +392,12 @@ export default function Room({
                 이전 대화 보기
               </button>
             )}
-            {!data.messages.length && <p>아직 메시지가 없습니다.</p>}
+            {!data.messages.length && !out && <p>아직 메시지가 없습니다.</p>}
             {data.messages.map((m) => (
               <div key={m.id} data-mine={mine === m.sender}>
                 <small>
                   {m.sender === "office" ? "아우데" : "내담자"} ·{" "}
-                  {display(m.sent_at)}
+                  {display(m.sent_at)}{m.sender==='client'&&m.seen?' · 읽음':''}
                 </small>
                 <div>
                   {memberId&&m.details?.ext&&<a href={'/api/room/file?member='+memberId+'&id='+m.id}>첨부파일 저장 ↓ </a>}
@@ -391,22 +417,26 @@ export default function Room({
                 </div>
               </div>
             ))}
+            {out&&out.key===data.key&&!data.messages.some(m=>m.id===out.id)&&<div data-mine="true">
+              <small role="status">{out.failed?'전송 확인 실패':'보내는 중…'}</small>
+              <div>{out.attachment?'첨부 파일 · ':''}{out.body}</div>
+              {out.failed&&<span><button type="button" disabled={busy} onClick={()=>void send(out)}>다시 보내기</button>
+              <button type="button" disabled={busy} onClick={()=>setOut(undefined)}>닫기</button></span>}
+            </div>}
           </div>
           {data.state!=="closed"&&memberId&&<label style={{display:'block',fontSize:13,margin:'12px 0',cursor:'pointer',color:'#546881'}}>＋ 파일 첨부 · PDF / JPG / PNG · 700KB
           <input hidden type="file" disabled={busy} accept=".pdf,.png,.jpg,.jpeg" onChange={e=>{
            const f=e.target.files?.[0];e.target.value='';if(!f)return
            if(f.size>700000||!f.size){setError('700KB 이하 파일을 선택해 주세요.');return}
-           const reader=new FileReader();reader.onload=()=>{last.current={id:'',body:''};attach({name:f.name,data:String(reader.result).split(',')[1]})};reader.readAsDataURL(f)
+           const reader=new FileReader();reader.onload=()=>{attach({name:f.name,data:String(reader.result).split(',')[1]})};reader.readAsDataURL(f)
           }}/></label>}
-          {file&&<button type="button" disabled={busy} onClick={()=>{attach(undefined);last.current={id:'',body:''}}}>{file.name} ×</button>}
+          {file&&<button type="button" disabled={busy} onClick={()=>{attach(undefined)}}>{file.name} ×</button>}
           {data.state !== "closed" && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!draft.trim()&&!file) return;
-                if (!last.current.id||last.current.body !== draft)
-                  last.current = { id: crypto.randomUUID(), body: draft };
-                void perform("send", { ...last.current,body:draft.trim()||"파일",attachment:file?.data,key: data.key });
+                if (out||busy||(!draft.trim()&&!file)) return;
+                void send({id:crypto.randomUUID(),body:draft.trim()||"파일",attachment:file?.data,key:data.key})
               }}
             >
               <textarea
@@ -415,10 +445,15 @@ export default function Room({
                 rows={2}
                 maxLength={1500}
                 value={draft}
-                disabled={busy}
+                ref={composer}
+                onKeyDown={e=>{
+                  if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229&&window.matchMedia('(pointer:fine)').matches){
+                    e.preventDefault();e.currentTarget.form?.requestSubmit()
+                  }
+                }}
                 onChange={(e) => setDraft(e.target.value)}
               />
-              <button className="roomPrimary" disabled={busy || (!draft.trim()&&!file)}>
+              <button className="roomPrimary" disabled={busy || !!out || (!draft.trim()&&!file)}>
                 <Send size={15} />
                 보내기
               </button>

@@ -17,7 +17,7 @@ export default function PhoneField({channels,reset,login,preview,emailFirst,init
   const value=email?address:number;
   const verify=!login && (!preview || reset);
   const enabled=channels[channel];
-  const label=email?"이메일":"휴대전화 번호";
+  const label=email?(reset||login?"이메일":"이메일 (필수)"):"휴대전화 번호";
   const options:Channel[]=[phone,"email"];
   function clear(){setTicket("");setNote("");}
   async function send(){
@@ -73,6 +73,10 @@ export default function PhoneField({channels,reset,login,preview,emailFirst,init
       {!verify&&!login&&preview&&<small>관리자 미리보기에서는 인증을 생략합니다.</small>}
       {note&&<p role="status">{note}</p>}
     </div>
+    {!login&&!reset&&<>
+     {!email&&<label>이메일 (필수)<input name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="name@example.com" value={address} onChange={e=>setAddress(e.target.value)} aria-describedby="deliveryHint"/></label>}
+     <small id="deliveryHint">심리검사 결과지와 상담 관련 자료가 발송될 수 있어요. 본인만 사용하는 이메일 주소를 정확히 입력해 주세요.</small>
+    </>}
     {verify&&<>
       <input type="hidden" name="ticket" value={ticket}/>
       <label>인증번호<input key={ticket+channel} name="code" disabled={!ticket||busy} required inputMode="numeric"

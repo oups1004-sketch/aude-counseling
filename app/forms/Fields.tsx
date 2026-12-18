@@ -1,4 +1,5 @@
 'use client'
+import {contactValue} from '../account/contact'
 import {useFormStatus} from 'react-dom'
 import Attachment from '../Attachment'
 import {useState,useRef,useEffect} from 'react'
@@ -17,7 +18,7 @@ function Attach({name,required}:{name:string,required?:boolean}){
  useEffect(()=>{const el=field.current;if(el)el.setCustomValidity(el.files?.length&&!src?'첨부 파일을 확인하세요.':'')},[src])
  return <><Attachment inputRef={field} caption="파일 첨부" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
 }
-export function Fields({docs,record,preview=false,flow=false}:{docs:Doc[],record?:Receipt,preview?:boolean,flow?:boolean}){
+export function Fields({docs,record,preview=false,flow=false,email}:{email?:string;docs:Doc[],record?:Receipt,preview?:boolean,flow?:boolean}){
  const [step,go]=useState(0)
  const root=useRef<HTMLDivElement>(null)
  const {pending}=useFormStatus()
@@ -25,7 +26,7 @@ export function Fields({docs,record,preview=false,flow=false}:{docs:Doc[],record
  const steps=['동의',docs[1]?.key==='assessment'?'검사 목적':'상담 주제',docs[1]?.key==='assessment'?'결과 활용':'상담 목표','나와 가족','희망 일정']
  const last=step===steps.length-1
  function move(n:number){
-  if(pending||n>step&&step===0&&(a["privacy:consent"]?.[0]!=="동의"||!a["privacy:sensitiveConsent"]?.length))return
+  if(pending||n>step&&step===0&&(a["privacy:consent"]?.[0]!=="동의"||a["privacy:sensitiveConsent"]?.[0]!=="동의"))return
   const el=root.current
   if(!el)return
   if(n>step){
@@ -47,12 +48,12 @@ export function Fields({docs,record,preview=false,flow=false}:{docs:Doc[],record
  },[wizard,last])
 
  const [values,set]=useState<Answers>({})
- const a:Answers=record?.answers||(preview?{'privacy:sensitiveConsent':['동의'],...values}:values)
+ const a:Answers=record?.answers||(preview?{'privacy:historyConsent':['동의'],'privacy:sensitiveConsent':['동의'],...values}:values)
  return <div ref={root} className={wizard?'auForms applyFlow':'auForms'} tabIndex={wizard?-1:undefined}
  onKeyDown={e=>{if(wizard&&!last&&e.key==='Enter'&&e.target instanceof HTMLInputElement&&!e.nativeEvent.isComposing){e.preventDefault();move(step+1)}}}>
  {wizard&&<div className="flowHead"><div aria-live="polite"><strong>{steps[step]}</strong><span>{step+1} / {steps.length}</span></div><div className="flowTrack"><i style={{width:((step+1)/steps.length*100)+'%'}}/></div></div>}
  {docs.map(d=>{
- const gated=!record&&!preview&&docs[0].key==='privacy'&&d.key!=='privacy'&&(a['privacy:consent']?.[0]!=='동의'||!a['privacy:sensitiveConsent']?.length)
+ const gated=!record&&!preview&&docs[0].key==='privacy'&&d.key!=='privacy'&&(a['privacy:consent']?.[0]!=='동의'||a['privacy:sensitiveConsent']?.[0]!=='동의')
  if(gated&&!wizard)return null
  const sets=[{index:0,fields:[] as Doc['fields']}]
  for(const f of visible(d,a)){
@@ -70,7 +71,7 @@ export function Fields({docs,record,preview=false,flow=false}:{docs:Doc[],record
  if(f.type==='이미지')return <img key={k} src={f.image} alt={f.label}/>
  const props={name:k,required:f.required,maxLength:f.max||2000,'aria-label':f.label}
  return <div key={k} className="auField">{title} <small>{f.required?'필수':f.type==='동의'?'선택 동의':'선택'}</small>
- {record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:f.id==='level'&&f.sensitive?<div className="auScale"><input aria-label={f.label} type="range" min="0" max="10" value={values[0]??'5'} onPointerUp={e=>set({...a,[k]:[e.currentTarget.value]})} onChange={e=>set({...a,[k]:[e.target.value]})}/><output>{values[0]??'—'}</output><input type="hidden" name={k} value={values[0]??''}/><button type="button" onClick={()=>set({...a,[k]:[]})}>초기화</button></div>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
+ {record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:f.id==='deliveryEmail'?<><input {...props} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} defaultValue={email||''} placeholder="name@example.com" onChange={e=>e.currentTarget.setCustomValidity(contactValue('email',e.target.value)?'':'이메일 주소를 정확히 입력해 주세요.')}/><small>심리검사 결과지와 상담 자료가 발송될 수 있어요. 본인만 사용하는 이메일 주소가 맞는지 확인해 주세요.</small></>:f.id==='level'&&f.sensitive?<div className="auScale"><input aria-label={f.label} type="range" min="0" max="10" value={values[0]??'5'} onPointerUp={e=>set({...a,[k]:[e.currentTarget.value]})} onChange={e=>set({...a,[k]:[e.target.value]})}/><output>{values[0]??'—'}</output><input type="hidden" name={k} value={values[0]??''}/><button type="button" onClick={()=>set({...a,[k]:[]})}>초기화</button></div>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
  const next={...a,[k]:f.type==='복수 선택'?e.target.checked?[...values,o]:values.filter(v=>v!==o):[o]}
  const keep=docs.flatMap(doc=>visible(doc,next).map(t=>fieldKey(doc,t)))
  for(const name of Object.keys(next))if(!keep.includes(name)) delete next[name]
@@ -81,7 +82,7 @@ export function Fields({docs,record,preview=false,flow=false}:{docs:Doc[],record
  })}</div>)}</article>})}
  {wizard&&<div className="flowNav">
  {step>0&&<button type="button" disabled={pending} onClick={()=>move(step-1)}>이전</button>}
- {last?<button key="send" type="submit" disabled={pending}>{pending?'신청 중…':'신청하기'}</button>:<button key="next" type="button" onClick={()=>move(step+1)} disabled={step===0&&(a['privacy:consent']?.[0]!=='동의'||!a['privacy:sensitiveConsent']?.length)}>{step===3?'희망 일정 선택하기':'다음'}　→</button>}
+ {last?<button key="send" type="submit" disabled={pending}>{pending?'신청 중…':'신청하기'}</button>:<button key="next" type="button" onClick={()=>move(step+1)} disabled={step===0&&(a['privacy:consent']?.[0]!=='동의'||a['privacy:sensitiveConsent']?.[0]!=='동의')}>{step===3?'희망 일정 선택하기':'다음'}　→</button>}
  </div>}</div>
 }
 export function Signature({name}:{name:string}){

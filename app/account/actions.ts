@@ -24,7 +24,7 @@ const lookupMember=cache(async function lookupMember(){
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
-  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&withdrawn_at=is.null&select=id,name,phone,email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
+  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&withdrawn_at=is.null&select=id,name,phone,email,delivery_email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 })
@@ -47,7 +47,7 @@ export async function submitAccount(form: FormData) {
     const member=await currentMember();
     const token=jar.get(cookie)?.value;
     if(!member||!token||!form.has("confirmWithdrawal"))redirect("/account");
-    const r=await supabaseAdminRequest(base+"?id=eq."+member.id+"&session_hash=eq."+digest(token)+"&withdrawn_at=is.null&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({withdrawn_at:new Date().toISOString(),room_signal:randomUUID(),session_hash:null,session_until:null,password_digest:await encodePassword(randomBytes(32).toString("hex"))})}).catch(()=>null);
+    const r=await supabaseAdminRequest(base+"?id=eq."+member.id+"&session_hash=eq."+digest(token)+"&withdrawn_at=is.null&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({withdrawn_at:new Date().toISOString(),delivery_email:null,room_signal:randomUUID(),session_hash:null,session_until:null,password_digest:await encodePassword(randomBytes(32).toString("hex"))})}).catch(()=>null);
     if(!r||!(await r.json()).length)redirect("/account?error=withdraw");
     jar.delete(cookie);jar.delete({name:"aude_login_retry",path:"/account"});redirect("/account?withdrawn=1");
   }
@@ -55,6 +55,7 @@ export async function submitAccount(form: FormData) {
   const channel:Channel=identifier===null?String(form.get("channel")??"") as Channel:identifier.includes("@")?"email":"sms";
   const column=channel==="email"?"email":"phone";
   const contact=contactValue(channel,identifier??form.get(column));
+  const email=contactValue("email",form.get("email"));
   const phone=contactValue("kakao",form.get("phone"));
   // A number entered for contact only must never be used for login or recovery.
   const target=base+"?preview=is."+preview+"&withdrawn_at=is.null&"+column+"=eq."+encodeURIComponent(contact)
@@ -70,7 +71,7 @@ export async function submitAccount(form: FormData) {
   const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(intent?intent+"&":"")+"error=";
   if(action==="login"&&contact)jar.set("aude_login_retry",JSON.stringify({column,contact}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:300});
   if (signup && !validBirth(birth)) redirect(back+"birth");
-  if (!contact || (signup && !phone) || (!signup && !reset && action!=="login") || password.length < 8 || password.length > 128 ||
+  if (!contact || (signup && (!phone||!email)) || (!signup && !reset && action!=="login") || password.length < 8 || password.length > 128 ||
       (reset && (!smsReady || password!==form.get("confirm"))) ||
       (signup && (!["남성","여성","기타"].includes(gender) || !name || name.length > 40 || !form.has("age") || !form.has("privacy") || password !== form.get("confirm"))))
     redirect(back + "input");
@@ -92,9 +93,9 @@ export async function submitAccount(form: FormData) {
   try {
     if (signup) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
-        name, phone, region:regionValue(form), email:column==="email"?contact:null,
+        name, phone, region:regionValue(form), email:column==="email"?contact:null,delivery_email:email,
         phone_verified_at:!preview && column==="phone"?new Date().toISOString():null,
-        preview, gender, privacy_version:"aude-contact-v2", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
+        preview, gender, privacy_version:"aude-contact-v3", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
     } else {

@@ -1,11 +1,12 @@
+import {contactValue} from '../account/contact'
 export const kinds=['안내문','제목','단답형','장문형','단일 선택','복수 선택','날짜','파일','동의','이미지']
-export type Field={sensitive?:boolean;rich?:import('./Prose').Part[];id:string,label:string,type:string,choices?:string,required?:boolean,max?:number,when?:string,equals?:string,bold?:boolean,underline?:boolean,video?:boolean,image?:string}
+export type Field={optionalHistory?:boolean;sensitive?:boolean;rich?:import('./Prose').Part[];id:string,label:string,type:string,choices?:string,required?:boolean,max?:number,when?:string,equals?:string,bold?:boolean,underline?:boolean,video?:boolean,image?:string}
 export type Doc={key:string,rev:number,title:string,fields:Field[],sign:boolean,hidden?:boolean,group?:string}
 export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?20261218:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026121801:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
  note('schedule','04  희망 일정','제목'),
@@ -13,8 +14,9 @@ const timing=[
  choose('time','가능한 시간대','오전|오후|저녁|조율 가능',true,true),
  note('specific','구체적인 시간이나 요청사항','단답형')]
 const history=(id:string,label:string,detail:string)=>[
- {...choose(id,label,'있어요|없어요'),sensitive:true},
- {...note(id+'Details',detail,'장문형'),when:id,equals:'있어요',sensitive:true}]
+ {...choose(id,label,'있어요|없어요'),sensitive:true,optionalHistory:true},
+ {...note(id+'Details',detail,'장문형'),when:id,equals:'있어요',sensitive:true,optionalHistory:true}]
+const deliveryEmail:Field={...note('deliveryEmail','결과지 수신 이메일','단답형',true),max:254}
 const basic=[
  note('about','03  나와 가족','제목'),
  note('job','직업 또는 현재 하는 일','단답형'),
@@ -25,6 +27,7 @@ const basic=[
 export const defaults:Doc[]=[
  doc('counseling','개인상담 신청서',[
  note('first','01  상담 주제','제목'),
+ deliveryEmail,
  choose('topics','어떤 이야기를 나누고 싶으세요?','우울|불안|스트레스|자존감|대인관계|가족관계|연애·부부|진로·취업|학업|직장생활|감정조절|자기이해|상실|기타',true),
  note('reason','지금 상담을 신청하게 된 계기는 무엇인가요?','장문형',true),
  choose('duration','언제부터 고민이 이어졌나요?','한 달 이내|1~3개월|3~6개월|6개월~1년|1년 이상|잘 모르겠어요'),
@@ -37,6 +40,7 @@ export const defaults:Doc[]=[
  ...basic,...timing]),
  doc('assessment','심리검사 신청서',[
  note('first','01  검사 목적','제목'),
+ deliveryEmail,
  choose('topics','무엇을 알아보고 싶으세요?','성격·기질|정서 상태|대인관계|진로·적성|스트레스|자기이해|기타',true),
  note('reason','검사를 통해 꼭 확인하고 싶은 점이 있나요?','장문형',true),
  note('second','02  결과 활용','제목'),
@@ -47,11 +51,13 @@ export const defaults:Doc[]=[
  ...basic,...timing]),
  doc('privacy','개인정보 및 민감정보 수집·이용 동의서',[
  note('personal','개인정보 수집·이용','제목'),
- note('info','이름, 연락처, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(선택 항목인 결혼 상태와 가족관계 포함)을 신청 내용 확인과 일정 조율, 연락에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
+ note('info','이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(선택 항목인 결혼 상태와 가족관계 포함)을 신청 내용 확인, 일정 조율, 연락, 심리검사 결과지 및 상담 자료 발송에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
  note('consent','개인정보 수집·이용에 동의합니다.','동의',true),
  note('health','민감정보 수집·이용','제목'),
- note('healthInfo','신청 내용에 포함된 건강 상태와 상담·치료 및 검사 경험, 복약 정보를 신청 검토에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하고 목적 달성 시 지체 없이 파기합니다. 거부해도 신청할 수 있습니다. 거부 시 건강정보를 제외해 주세요. 문의·철회 oups1004@gmail.com'),
- note('sensitiveConsent','민감정보 수집·이용에 동의합니다.','동의')]),
+ note('healthInfo','상담·심리검사 신청 사유와 현재 심리 상태에 포함된 건강정보를 신청 검토 및 적합한 상담·검사 준비에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으며, 거부 시 이 온라인 신청서를 제출할 수 없습니다. 일반 문의는 oups1004@gmail.com으로 가능합니다.'),
+ note('sensitiveConsent','상담·검사에 필요한 민감정보 수집·이용에 동의합니다.','동의',true),
+ note('historyInfo','상담·검사·진료 경험과 복약 정보는 상담·검사 준비에만 참고하며 위와 같은 기간 동안 보관합니다. 동의하지 않아도 신청할 수 있습니다. 이 경우 해당 이력을 다른 답변에도 적지 말아 주세요.'),
+ choose('historyConsent','추가 이력 수집·이용에 동의하시나요?','동의|미동의')]),
  doc('session','개인심리상담 동의서',[
  note('a','상담 진행과 선택의 권리','제목'),note('b','상담은 서로 합의한 목표와 일정에 따라 회기당 60분 진행합니다. 질문에 답하지 않거나 상담을 중단할 수 있습니다. 심리검사는 필요성과 비용을 먼저 안내하고 동의를 받아 진행합니다. 예약 변경과 취소·환불은 결제 전 안내한 기준에 따릅니다.'),
  note('c','비밀보장과 기록','제목'),note('d','상담자는 상담 사실과 내용을 보호하며 녹음·녹화하지 않습니다. 상담 진행을 위해 필요한 내용을 기록합니다. 생명이나 신체에 중대한 위험이 있거나 법령상 공개 의무가 있는 경우 필요한 범위에서만 정보를 제공할 수 있습니다.'),
@@ -64,6 +70,7 @@ export const fieldKey=(d:Doc,f:Field)=>d.key+':'+f.id
 export function visible(d:Doc,a:Answers){
  const shown=new Set<string>()
  return d.fields.filter(f=>{
+ if(f.optionalHistory&&a['privacy:historyConsent']?.[0]!=='동의')return false
  if(f.sensitive&&a['privacy:sensitiveConsent']?.[0]!=='동의')return false
  if(f.when&&(!shown.has(f.when)||!a[d.key+':'+f.when]?.includes(f.equals||'')))return false
  shown.add(f.id);return true})
@@ -92,6 +99,7 @@ export function readAnswers(docs:Doc[],data:FormData){
  if(!visible(d,a).includes(f)||['안내문','제목','이미지'].includes(f.type))continue
  const v=data.getAll(k).map(x=>String(x).trim()).filter(Boolean)
  if((f.required&&!v.length)||(f.type==='동의'&&(!v.length||f.required&&v[0]!=='동의'))||(f.type!=='복수 선택'&&v.length>1))throw Error('필수 응답을 확인해 주세요.')
+ if(f.id==='deliveryEmail'&&linked.includes(d.key)&&!contactValue('email',v[0]))throw Error('이메일 주소를 확인해 주세요.')
  for(const x of v){
  if(f.sensitive&&f.id==='level'&&!/^(10|[0-9])$/.test(x))throw Error('점수 오류')
  if(f.type==='파일'){if(x.length>750000||!/^data:(application\/pdf|image\/(png|jpeg));base64,[a-zA-Z0-9+/=]+$/.test(x))throw Error('첨부파일을 확인하세요.')}

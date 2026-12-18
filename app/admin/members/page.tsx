@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { admin } from "../../lib/tat";
 import { supabaseAdminRequest } from "../../lib/supabase";
 
-export type Member = {withdrawn_at?:string;application?:{id:string;state:string;body:string};linked_case?:string;stage?:string;birth_date?:string;region?:string;gender?:string;case_no:string; id:string; name:string; phone:string;phone_verified_at?:string|null;email?:string|null; created_at:string; preview:boolean};
+export type Member = {delivery_email?:string|null;withdrawn_at?:string;application?:{id:string;state:string;body:string};linked_case?:string;stage?:string;birth_date?:string;region?:string;gender?:string;case_no:string; id:string; name:string; phone:string;phone_verified_at?:string|null;email?:string|null; created_at:string; preview:boolean};
 export default async function Members({searchParams}:{searchParams:Promise<{request?:string;page?:string;tab?:string;q?:string;member?:string;error?:string;saved?:string}>}) {
   const query=await searchParams;
   if(!await admin())redirect('/admin')
@@ -20,7 +20,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{requ
   try{
     const read=async(path:string)=>(await supabaseAdminRequest('/rest/v1/'+path)).json()
     const [list,alerts,status,requests]:[Member[],{client_id:string}[],{id:string;stage:string}[],{client_id:string;id:string;state:string;body:string}[]]=await Promise.all([
-      read('aude_members?select=id,name,phone,email,phone_verified_at,created_at,preview,case_no,gender,birth_date,region,linked_case,withdrawn_at&order=created_at.desc&limit=1000'+(id?'&id=eq.'+id:'')),
+      read('aude_members?select=id,name,phone,email,delivery_email,phone_verified_at,created_at,preview,case_no,gender,birth_date,region,linked_case,withdrawn_at&order=created_at.desc&limit=1000'+(id?'&id=eq.'+id:'')),
       [],
       id?read('aude_member_progress?select=id,stage&id=eq.'+id):[],
       id?read('aude_request_queue?select=client_id,id,body,state&order=sent_at.desc,id.desc&client_id=eq.'+id):[]
@@ -43,3 +43,4 @@ export default async function Members({searchParams}:{searchParams:Promise<{requ
         :null}</>
   }))??null}/>
 }
+

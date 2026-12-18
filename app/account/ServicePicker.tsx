@@ -5,7 +5,7 @@ import type {Doc} from "../forms/model";
 import {useState,useRef,useEffect} from "react";
 import {singleAssessmentTests} from "../prices";
 
-export default function ServicePicker({intent,forms}:{intent?:string,forms?:Doc[]}) {
+export default function ServicePicker({intent,forms,email}:{email?:string;intent?:string,forms?:Doc[]}) {
   const [service,setService]=useState(intent==="assessment"?"단일 심리검사":"개인상담 · 60분");
   const start=useRef<HTMLDivElement>(null)
   useEffect(()=>{if(intent)start.current?.closest("details")?.scrollIntoView({block:"start"})},[intent])
@@ -29,7 +29,7 @@ export default function ServicePicker({intent,forms}:{intent?:string,forms?:Doc[
     {service==="심리검사 패키지" && <p>기본 성격검사 · 140,000원<br/>MMPI-2 + TCI + SCT · 해석상담 80분</p>}
     {service==="맞춤형 검사" && <p>검사 구성과 비용은 진행 전에 안내드립니다.</p>}
     </div>
-    {forms&&<><input type="hidden" name="versions" value={docs.map(d=>d.rev).join(',')}/><Fields flow key={key} docs={[docs[1],docs[0]]}/></>}
+    {forms&&<><input type="hidden" name="versions" value={docs.map(d=>d.rev).join(',')}/><Fields email={email} flow key={key} docs={[docs[1],docs[0]]}/></>}
   </>;
 }
 

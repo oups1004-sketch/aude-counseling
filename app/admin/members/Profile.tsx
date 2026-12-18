@@ -78,7 +78,8 @@ export default async function Profile({m,tab,error,saved}:{m:Member,tab?:string,
  {active==='chat'&&!m.application&&<p>신청 후 대화를 시작할 수 있습니다.</p>}{active==='chat'&&m.application&&<div className="memberPreview"><div className="memberDesk"><div id="conversation"><Room memberId={m.id} clientId={m.id}/></div></div></div>}
  {error==='admission'&&<p role='alert'>신청서를 다시 확인해 주세요. 등록하지 못했습니다.</p>}
  {active!=='chat'&&active!=='history'&&<div className="memberPreview"><Desk member={m} office error={error} saved={saved} section='info'/></div>}
- </div><aside><h2>회원 정보</h2><dl>{[['휴대전화',m.phone],['이메일',m.email],['생년월일',m.birth_date],['거주지역',m.region],['가입일',date(m.created_at).split(' 오후')[0].split(' 오전')[0]]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
+ </div><aside><h2>회원 정보</h2><dl>{[['휴대전화',m.phone],['가입 시 수신 이메일',m.delivery_email||m.email],['생년월일',m.birth_date],['거주지역',m.region],['가입일',date(m.created_at).split(' 오후')[0].split(' 오전')[0]]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
  {client&&<><hr/><a href={'/admin/clients?client='+client.id}>상담기록 · 심리검사 ↗</a></>}
  </aside></div></main>
 }
+
