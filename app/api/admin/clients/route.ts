@@ -83,7 +83,7 @@ export async function GET(request: Request) {
     }
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
-    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined,!detail)]);
+    const [rows, operations] = await Promise.all([getRows(detail), getOperations(detail||undefined)]);
     const appointments = operations.filter(r => r.data.type === "aude-appointment" && !r.data.archived);
     const byClient=new Map<string,typeof appointments>()
     const now=Date.now()
@@ -95,6 +95,13 @@ export async function GET(request: Request) {
       else byClient.set(id,[row])
     }
     const futureFor = (list:typeof appointments)=>list.filter(r => r.data.status === "예약" && Date.parse(r.data.startAt!) >= now).sort((a,b) => a.data.startAt!.localeCompare(b.data.startAt!));
+    const balances=new Map<string,string>()
+    for(const {data:d} of operations){
+      if(d.type!=="aude-charge"||d.archived||!d.clientId)continue
+      const status=chargeTotals(d).due?"미수납":chargeStatus(d)
+      const previous=balances.get(d.clientId)
+      balances.set(d.clientId,!previous||previous===status?status:[previous,status].includes("미수납")?"미수납":"내역 보기")
+    }
     const clients = rows.filter((row) => isConfirmedClient(row.data)).map(row => {
       const item = clientItem(row);
       const {id,name,contact,clientCode,status,service,sessionCount}=item
@@ -109,7 +116,7 @@ export async function GET(request: Request) {
       const stages=item.assessments.filter(a=>a&&!a.deletedAt).map(a=>own.some(r=>r.data.status==='완료'&&r.data.assessmentKeys?.includes('slot:'+a.id))?'해석 완료':a.status)
       const examStage=['발송 전','검사 진행 중','해석 대기','해석 완료'].find(v=>stages.includes(v))
       const lastDate=counseling.filter(r=>r.data.status==='완료').map(r=>r.data.startAt!).sort().at(-1)
-      const summary={lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
+      const summary={balance:balances.get(id)||"내역 없음",lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
       return {...(detail?{...item,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: byClient.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
