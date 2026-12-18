@@ -21,7 +21,7 @@ export function pdfFile(images:string[]){
  add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF')
  return new Blob(parts as BlobPart[],{type:'application/pdf'})
 }
-export async function renderPages(name:string,tests:string,date:string,sections:string[][],seal:string){
+export async function renderPages(name:string,tests:string,date:string,sections:string[][],seal:string,gender='미입력'){
  const stamp=new Image();stamp.src=seal;await stamp.decode()
  await document.fonts.ready
  const pages:string[]=[],canvas=document.createElement('canvas')
@@ -64,15 +64,16 @@ export async function renderPages(name:string,tests:string,date:string,sections:
  begin();text('심리검사 해석보고서',55,118,24,'#282725',true)
  text('PSYCHOLOGICAL ASSESSMENT REPORT',55,140,9,'#96765c')
  text('성명    '+name,55,177,11,'#49443e',true)
- if(date)text('해석상담일   '+date,360,177,10)
+ text('성별    '+gender,245,177,11)
+ text('검사실시자    이성민',390,177,11)
+ if(date)text('해석상담일   '+date,390,140,10)
  y=203;paragraph('검사 구성    '+tests)
- sections.forEach(([heading,body],i)=>{
-  room(76);text(String(i+1).padStart(2,'0')+'     '+heading,55,y+9,14,'#805737',true);y+=38
+ sections.forEach(([heading,body])=>{
+  room(76);text(heading,55,y+9,14,'#805737',true);y+=38
   paragraph(body.trim())
  })
  room(106);rule(y);text(new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}),343,y+28,10)
- text('상담심리사  이성민',343,y+49,11)
- text('아우데 심리상담센터',343,y+71,13,'#302e29',true)
+ text('아우데 심리상담센터 대표 노재인',270,y+55,12,'#302e29',true)
  c.drawImage(stamp,459,y+9,69,69);finish()
  return pages
 }

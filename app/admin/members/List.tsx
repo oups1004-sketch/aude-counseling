@@ -1,4 +1,5 @@
 'use client'
+import ScrollList from '../ScrollList'
 import {PeopleSearch,usePeople,hit,matches,displayPhone} from '../PeopleSearch'
 import {useState,useRef} from 'react'
 import Stats from './Stats'
@@ -35,12 +36,12 @@ export default function List({items,tab,openAction}:{openAction:(id:string)=>Pro
  <div className={styles.top}><h1 className={styles.title}>회원 관리 <small className="peopleCount" aria-live="polite">{(stats?items||[]:rows).filter(m=>!m.withdrawn).length}명</small></h1>{!stats&&<PeopleSearch query={query} change={change}/>}</div>
  <div className="viewTabs">{["전체 회원","회원 통계"].map((v,i)=><button key={v} aria-pressed={stats===!!i} onClick={()=>setStats(!!i)}>{v}</button>)}</div>{stats?<Stats items={items||[]}/>:<section className={styles.panel} aria-label="회원 목록">
  <div className={styles.labels}><span>회원명</span><span>사례번호</span><span>성별 · 나이</span><span>거주지역</span><span>내담자</span></div>
- <div ref={box}>{rows.map(m=>{
+ <ScrollList box={box}>{rows.map(m=>{
  const href='/admin/members?member='+m.id
  return <div key={m.id} className={styles.row} style={{cursor:'pointer'}} onClick={e=>{if(!(e.target as HTMLElement).closest('a,button,form'))void open(m)}}>
  <Link prefetch={false} href={href} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();void open(m)}}}><strong><i aria-hidden="true">{m.name.slice(0,1)}</i><div>{hit(m.name,query)}{m.preview&&<small> 테스트</small>}{m.withdrawn&&<small> 탈퇴</small>}<small className="peoplePhone">{hit(displayPhone(m.phone),query)}</small></div></strong></Link>
  <span>{hit(m.code,query)} <small className="joinedOn">(가입일: {m.joined})</small></span><span>{m.age}</span><span>{m.region}</span><span className={styles.admission}>{m.action}</span></div>
- })}</div>
+ })}</ScrollList>
  {!rows.length&&<div className={styles.empty}>{!items?<a href="/admin/members">다시 불러오기</a>:query?'검색 결과 없음':'가입한 회원이 없습니다.'}</div>}
  </section>}</main>
 }

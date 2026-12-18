@@ -95,11 +95,11 @@ export default function Registration({onClose,onSaved,initialClient=''}:{onClose
  }}>{name}</button>)}</div>
  {kind&&<div key={kind} className="examChoices">
  {kind==='custom'&&brief.length>0&&<details><summary>신청 내용 보기</summary>{brief.map((v,i)=><p key={i}>{v}</p>)}</details>}
- {kind==='basic'?<div className="bundleInfo">MMPI-2　·　TCI　·　SCT <small>해석상담 80분</small></div>:<>
+ {kind==='basic'?<div className="basicTrio">{bundle.map(n=><span key={n}>{n}</span>)}</div>:<>
  <h3>객관적 검사</h3>
  <div className="examChips">{singles.filter(n=>n!=='SCT').map(chip)}<button type="button" aria-pressed={other} onClick={()=>{if(!tailored)setSource('');setOther(!other);setManual(null)}}>기타</button></div>
  {other&&<input required aria-label="기타 검사명" maxLength={100} placeholder="기타 검사명" value={custom} onChange={e=>{setCustom(e.target.value);setManual(null)}}/>}
- <h3>투사검사</h3><div className="examChips">{['SCT',...direct].map(chip)}</div>
+ <h3 style={{borderTop:"1px solid #dfe7ef",paddingTop:20,marginTop:10}}>투사검사</h3><div className="examChips">{['SCT',...direct].map(chip)}</div>
  </>}</div>}
  </fieldset>
  {!!projective.length&&<><div className="examSwitch">{['나중에 예약','지금 실시 일정 등록'].map((v,i)=><button key={v} type="button" aria-pressed={!!i===now} onClick={()=>setNow(!!i)}>{v}</button>)}</div>

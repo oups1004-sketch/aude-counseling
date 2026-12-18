@@ -79,7 +79,7 @@ export default function AdminPage() {
   const [onlyNew, setOnlyNew] = useState(false);
   const [decisionFilter, setDecisionFilter] = useState("전체");
   const [storyFilter, setStoryFilter] = useState("전체");
-  const [consented,setConsented]=useState(false),[managing,setManaging]=useState(false)
+  const [managing,setManaging]=useState(false)
   const [onlyImportant, setOnlyImportant] = useState(false);
   const [notice, setNotice] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -250,7 +250,7 @@ export default function AdminPage() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return items.filter((item) => {
-      if(consented&&!item.content_consent)return false;
+      
       if (onlyNew && !isNew(item)) return false;
       if (activeTab === "story" && ((onlyImportant && !item.important) || (storyFilter !== "전체" && item.status !== storyFilter))) return false;
       if (activeTab !== "story" && decisionFilter !== "전체" && (item.kind === "story" || item.status !== decisionFilter)) return false;
@@ -259,7 +259,7 @@ export default function AdminPage() {
       return [item.reference_code, item.name, item.nickname, item.age_group, item.gender, item.contact, item.service, item.message,item.admin_note]
         .some((value) => value?.toLowerCase().includes(needle));
     });
-  }, [activeTab, items, query, onlyNew, decisionFilter, storyFilter, onlyImportant,consented]);
+  }, [activeTab, items, query, onlyNew, decisionFilter, storyFilter, onlyImportant]);
 
   const selectedItems = useMemo(
     () => items.filter((item) => selectedIds.has(item.id)),
@@ -382,18 +382,17 @@ export default function AdminPage() {
       <nav aria-label="사연 분류">{filters.map(v=><button key={v} aria-pressed={current===v} onClick={()=>choose(v)}>{v} <small>{items.filter(i=>v==="전체"||(v==="신규"?isNew(i):i.status===v)).length}</small></button>)}</nav>
       <div className="letterTools">
         <button aria-pressed={onlyImportant} onClick={()=>setOnlyImportant(!onlyImportant)}><Star size={15} fill={onlyImportant?"currentColor":"none"}/>중요</button>
-        <button aria-pressed={consented} onClick={()=>setConsented(!consented)}>콘텐츠 활용 동의</button>
         <span>{filtered.length}건</span>
         <button onClick={()=>{setManaging(!managing);setSelectedIds(new Set())}}>{managing?"완료":"목록 편집"}</button>
       </div>
       {managing&&<div className="letterTools"><button onClick={toggleAllFiltered}>{allFilteredSelected?"선택 해제":"전체 선택"}</button><button disabled={busy||!selectedIds.size} onClick={removeSelected}>선택 삭제 ({selectedIds.size})</button><button onClick={exportCsv}>목록 CSV 저장</button></div>}
       <section className="letterList" aria-label="사연 목록">
-        {!filtered.length&&<div className="letterEmpty"><MailOpen size={28}/><p>{items.length?"조건에 맞는 사연이 없습니다.":"아직 도착한 사연이 없습니다."}</p>{!!items.length&&<button onClick={()=>{choose("전체");setQuery("");setOnlyImportant(false);setConsented(false)}}>필터 초기화</button>}</div>}
+        {!filtered.length&&<div className="letterEmpty"><MailOpen size={28}/><p>{items.length?"조건에 맞는 사연이 없습니다.":"아직 도착한 사연이 없습니다."}</p>{!!items.length&&<button onClick={()=>{choose("전체");setQuery("");setOnlyImportant(false)}}>필터 초기화</button>}</div>}
         {filtered.map(i=><article key={i.id} data-new={isNew(i)}>
           {managing?<input type="checkbox" aria-label={displayName(i)+" 선택"} checked={selectedIds.has(i.id)} onChange={()=>toggleSelected(i.id)}/>:<button className="letterStar" aria-label={displayName(i)+" 중요 표시"} aria-pressed={!!i.important} disabled={busy} onClick={()=>toggleImportant(i)}><Star size={17} fill={i.important?"currentColor":"none"}/></button>}
           <button className="letterOpen" onClick={()=>openDetail(i)}>
             <span><b>{displayName(i)}</b><small>{[i.age_group,i.gender].filter(Boolean).join(" · ")}</small></span>
-            <span><strong>{i.message||"내용 없음"}</strong><small>{i.content_consent?"콘텐츠 활용 동의":"활용 미동의"}{i.adaptation_requested?" · 각색 요청":""}{i.admin_note?" · 메모 있음":""}{i.purge_at&&Date.parse(i.purge_at)-Date.now()<30*86400000&&" · 파기 예정 "+retentionDate(i.purge_at)}</small></span>
+            <span><strong>{i.message||"내용 없음"}</strong><small>{i.content_consent?"":"활용 미동의"}{i.adaptation_requested?" · 각색 요청":""}{i.admin_note?" · 메모 있음":""}{i.purge_at&&Date.parse(i.purge_at)-Date.now()<30*86400000&&" · 파기 예정 "+retentionDate(i.purge_at)}</small></span>
             <time>{retentionDate(i.created_at)}</time><span data-wait={i.status==="미답장"&&!!i.contact}>{!i.contact&&i.status==="미답장"?"주소 없음":i.status}</span>
           </button>
         </article>)}
@@ -601,7 +600,7 @@ function LetterReader({item:i,busy,close,save,remove,mark,dirty,notice,notify}:{
     <div className="letterBody">
       <h2>{displayName(i)}</h2>
       <small>{[i.age_group,i.gender,retentionDate(i.created_at)+" 접수",i.purge_at&&retentionDate(i.purge_at)+" 파기 예정"].filter(Boolean).join(" · ")}</small>
-      <div className="letterConsent" data-ok={i.content_consent}>{i.content_consent?"콘텐츠 활용 동의":"콘텐츠 활용 미동의"}{i.adaptation_requested?" · 각색 요청":""}</div>
+      {(!i.content_consent||i.adaptation_requested)&&<div className="letterConsent" data-ok={i.content_consent}>{[!i.content_consent&&"콘텐츠 활용 미동의",i.adaptation_requested&&"각색 요청"].filter(Boolean).join(" · ")}</div>}
       <p>{i.message}</p>
       <button disabled={!i.message} onClick={()=>copy(i.message||"","사연 원문")}><Copy size={14}/>원문 복사</button>
       <section><h3>답장</h3>
@@ -612,6 +611,6 @@ function LetterReader({item:i,busy,close,save,remove,mark,dirty,notice,notify}:{
       </section>
       <label>관리자 메모<textarea rows={3} maxLength={2000} placeholder="다시 읽고 싶은 대목이나 방송 주제를 적어두세요." disabled={busy} value={note} onChange={e=>setNote(e.target.value)}/></label>
     </div>
-    <footer><button disabled={busy} onClick={()=>remove(i)}>원문 파기</button><small role="status">{notice||(changed?"저장 전":"")}</small><button disabled={!changed||busy} onClick={()=>save(i,status,note)}>저장</button></footer>
+    <footer style={{background:"#172336"}}><button style={{color:"white",background:"transparent",border:"1px solid #ffffff85"}} disabled={busy} onClick={()=>remove(i)}>원문 파기</button><small style={{color:"white"}} role="status">{notice||(changed?"저장 전":"")}</small><button disabled={!changed||busy} onClick={()=>save(i,status,note)}>저장</button></footer>
   </dialog>
 }

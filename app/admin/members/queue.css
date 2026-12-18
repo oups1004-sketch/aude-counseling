@@ -47,3 +47,33 @@
 .officeFrame .compactRequests time{font-size:11px}
 .officeFrame .compactRequests>a>.requestKind{justify-self:end}
 }
+body:has(.requestSheet[open]){overflow:hidden}
+.officeFrame .requestsHome{padding-top:24px;padding-bottom:0}
+.qTop,.qEdit,.qRow,.qTop form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qTop{justify-content:space-between}
+.qTop form input{padding:10px 12px;background:#f4f7fb;color:#213750;border:1px solid #dfe7ef;border-radius:12px;font:inherit;width:min(48vw,215px)}
+.qRows{border:1px solid #e3e9f0;border-radius:16px;overflow:hidden}
+.qRows>p{text-align:center;padding:34px}
+.qRow{flex-wrap:nowrap;padding-right:12px}
+.qRow+.qRow{border-top:1px solid #e6ebf3}
+.officeFrame .qRow button,.officeFrame .qEdit button{background:#f4f7fc;color:#36547a;border:0;border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
+.officeFrame .qRow button.qOpen{display:grid;grid-template-columns:1fr 1.2fr 1.6fr 1fr;align-items:center;gap:12px;flex:1;height:auto;background:transparent;color:#233850;text-align:left;padding:17px 20px;line-height:1.55}
+.officeFrame .qRow:has([aria-pressed=true]),.qRow:hover{background:#edf5ff}
+.qOpen span:last-child{text-align:right}
+.qOpen strong{font-size:16px}
+.qOpen b{font-size:13px;color:#245fc1}
+.qOpen small{display:block;font-size:12px;color:#60738a;white-space:normal}
+.qEdit{justify-content:flex-end;margin-bottom:12px}
+.aiPerson{line-height:1.8;color:#475b74}
+.requestSheet .queueBody{min-height:0}
+.officeFrame .requestSheet>form a{margin-right:auto;color:#275eab;padding:6px 0;font-size:14px}
+.officeFrame .officeNav .queueCount[aria-label^="새 메시지"]{background:#dc394a}
+@media(prefers-reduced-motion:no-preference){.requestSheet[open]{animation:queueSlide .21s ease-out}@keyframes queueSlide{from{transform:translateX(100%)}}}
+@media(max-width:730px){.officeFrame .qRow button.qOpen{grid-template-columns:1fr 1fr;padding:14px 10px;gap:8px;font-size:13px}.qOpen span:nth-child(2){text-align:right}.qTop form input{max-width:150px}.officeFrame .memberTabs{gap:15px}.qRow{gap:0}.officeFrame .requestsHome .memberTabs a{white-space:nowrap}}
+.officeFrame main:has(.officeScrolling){padding-bottom:0!important;margin-bottom:0!important}
+.examDialog .basicTrio{display:flex;gap:8px;flex-wrap:wrap;font:inherit}
+.examDialog .basicTrio span{border-radius:12px;background:#edf4ff;color:#225eb6;padding:8px 13px;font:inherit;font-weight:600}
+.officeFrame .auIntake .aiSection dl>div{padding:9px 0;gap:3px}
+.officeFrame .auIntake .aiSection dl dd{line-height:1.55}
+.officeFrame .auIntake .aiSection{container-type:inline-size}
+@container (min-width:440px){.officeFrame .auIntake .aiSection dl>div{grid-template-columns:minmax(105px,30%) 1fr;gap:14px}}

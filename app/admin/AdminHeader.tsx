@@ -33,11 +33,11 @@ const sections = [
     label: "심리검사",
     icon: ChartNoAxesColumn,
   },
-  { key:"messages",href:"/admin/messages",label:"메시지",icon:MessagesSquare },
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
   { key:"stories",href:"/admin/stories",label:"사연 관리",icon:Mail },
   { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
   { key: "members", href: "/admin/members", label: "회원", icon: Contact },
+  { key:"messages",href:"/admin/messages",label:"메시지",icon:MessagesSquare },
 ] as const;
 
 function canLeave() {

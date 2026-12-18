@@ -1,4 +1,5 @@
 "use client";
+import ScrollList from '../ScrollList'
 
 import {createContext,useContext,useRef} from 'react'
 import {UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare,Maximize2,Minimize2,X} from 'lucide-react'
@@ -129,7 +130,7 @@ export default function Directory(ctx:Context) {
         <div className="caseFilters" role="group" aria-label="상담 상태">{statuses.map(v=><button type="button" key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{v==='진행'?'진행 중':v} <span>{clients.filter(c=>(statuses.includes(c.status)?c.status:'진행')===v&&(serviceFilter==='전체'||c.serviceTypes?.includes(serviceFilter))&&matches(query,c.clientCode,c.name,c.contact,c.service)).length}</span></button>)}</div>
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"||serviceFilter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
-          <div ref={box}>{filtered.map(client=>{
+          <ScrollList box={box}>{filtered.map(client=>{
             const fresh=unread.includes(client.id)
             const info=[displayPhone(client.contact)||'보기','보기',client.sessionCount+'회기',(client.tests?.length||0)+'건',client.balance||'보기',fresh?'새 메시지':'열기']
             return <div className="caseLaunch" key={client.id}>
@@ -142,7 +143,7 @@ export default function Directory(ctx:Context) {
                 </button>
               })}
             </div>
-          })}</div>
+          })}</ScrollList>
           <dialog ref={panel} aria-label="내담자 상세" className="caseDrawer" data-wide={wide}
             onCancel={e=>{e.preventDefault();requestClose()}}
             onClick={e=>{if(e.target===e.currentTarget&&e.clientX<e.currentTarget.getBoundingClientRect().left)requestClose()}}>

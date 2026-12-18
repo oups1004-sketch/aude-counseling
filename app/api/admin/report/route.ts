@@ -20,13 +20,12 @@ export async function GET(req:Request){
  const item=await access(client,key)
  if(!item)return send({},404)
  if(q.has('seal'))return send({seal})
- const [draft]=await(await db(path(client,key)+'&select=contents,version')).json()
- let purpose=''
- if(validId(item.sourceRequest||'')){
- const [r]=await(await db('/rest/v1/member_preview_items?id=eq.'+item.sourceRequest+'&select=answers:details->receipt->answers')).json().catch(()=>[])
- purpose=r?.answers?.['assessment:goal']?.[0]||r?.answers?.['assessment:reason']?.[0]||''
- }
- return send({purpose,...draft})
+ const [[draft],[member]]=await Promise.all([
+  db(path(client,key)+'&select=contents,version').then(r=>r.json()),
+  db('/rest/v1/aude_members?select=gender&linked_case=eq.'+client+'&limit=1').then(r=>r.json())
+ ])
+ return send({gender:member?.gender||'',...draft})
+
 }
 export async function POST(req:Request){
  if(!await admin()||req.headers.get('sec-fetch-site')==='cross-site')return send({},403)

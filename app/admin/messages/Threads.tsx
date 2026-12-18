@@ -21,6 +21,7 @@ export default function Threads({selected}:{selected?:string}){
  const rows=await r.json()
  if(live){
   set(rows);warn(false)
+  window.dispatchEvent(new Event('aude:chatCount'))
   const signal=r.headers.get('X-Room-Signal')
   if(signal&&topic!==signal){disconnect?.();topic=signal;disconnect=listen(signal,refresh)}
  }}catch{if(live)warn(true)}finally{pending=false;if(again){again=false;void refresh()}}}
@@ -29,7 +30,7 @@ export default function Threads({selected}:{selected?:string}){
  document.addEventListener('visibilitychange',refresh)
  window.addEventListener('focus',refresh)
  return()=>{live=false;disconnect?.();document.removeEventListener("visibilitychange",refresh);controller.abort();clearInterval(timer);window.removeEventListener('focus',refresh)}
- },[router,selected])
+ },[router])
  const needle=q.trim().toLowerCase()
  const active=list?.find(t=>t.id===selected)
  return <main className="threadPage" data-office-dirty={draft}>
@@ -39,6 +40,6 @@ export default function Threads({selected}:{selected?:string}){
  {list?.filter(t=>(t.name+t.case_no).toLowerCase().includes(needle)).map(t=><Link key={t.id} aria-current={active===t?'page':undefined} prefetch={false} href={'/admin/messages?member='+t.id} onClick={e=>{if(draft&&!confirm('작성 중인 메시지를 지울까요?'))e.preventDefault()}}>
  <strong>{t.name}</strong> <small>{t.case_no}</small>{t.unread>0&&<b>{t.unread}</b>}<span>{t.last_body||'대화 시작하기'}</span></Link>)}
  {!list?.length&&<p>{list?'신청한 회원이 없습니다.':'불러오는 중…'}</p>}</aside>
- <section className="memberPreview">{active?<><Link href="/admin/messages" className="threadBack">‹ 목록</Link> <Link href={active.linked_case?'/admin/clients?client='+active.linked_case:'/admin/members?member='+active.id}>{active.name} ↗</Link>
+ <section className="memberPreview">{active?<><div className="threadTitle"><Link href="/admin/messages" aria-label="대화 목록" className="threadBack" onClick={e=>{if(draft&&!confirm('작성 중인 메시지를 지울까요?'))e.preventDefault()}}>←</Link><strong>{active.name}</strong></div>
  <div className="memberDesk"><div id="conversation"><Room key={active.id} memberId={active.id} clientId={active.id} onDirty={dirty}/></div></div></>:<p>대화를 선택해 주세요.</p>}</section></div></main>
 }

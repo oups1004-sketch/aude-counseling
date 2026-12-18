@@ -341,18 +341,10 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
       input.body.length > 1500
     )
       return invalid();
-    let file={}
-    if(input.attachment){
-      const b=input.attachment
-      if(!preview||typeof b!=='string'||b.length>940000||!/^[a-z0-9+/]+=*$/i.test(b))return invalid()
-      const buf=Buffer.from(b,'base64')
-      const ext=buf.subarray(0,5).toString()==='%PDF-'?'pdf':buf.subarray(0,8).toString('hex')==='89504e470d0a1a0a'?'png':buf.subarray(0,3).toString('hex')==='ffd8ff'?'jpg':''
-      if(!ext||buf.length>700000)return invalid()
-      file={attachment:b,details:{ext}}
-    }
+    if(input.attachment)return invalid()
     const message = {
       ...(preview?{kind:"chat"}:{}),
-      ...file,
+
       client_id: id,
       id: input.id,
       sender: staff ? "office" : "client",

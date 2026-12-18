@@ -49,16 +49,18 @@ export function usePeople(key:string,ready=true){
  useLayoutEffect(()=>{
   if(!ready||!key)return
   const saved=memory.get(key)
-  if(saved&&restore.current){set(saved.query);requestAnimationFrame(()=>{if(box.current)window.scrollTo(0,saved.scroll)})}
+  if(saved&&restore.current){set(saved.query);requestAnimationFrame(()=>{if(box.current)box.current.scrollTop=saved.scroll})}
   restore.current=false
-  const remember=()=>{memory.set(key,{query:memory.get(key)?.query||'',scroll:scrollY})}
-  window.addEventListener('scroll',remember,{passive:true})
-  return ()=>window.removeEventListener('scroll',remember)
+  const remember=()=>{memory.set(key,{query:memory.get(key)?.query||'',scroll:box.current?.scrollTop||0})}
+  const scroller=box.current
+  scroller?.addEventListener('scroll',remember,{passive:true})
+  return ()=>scroller?.removeEventListener('scroll',remember)
  },[key,ready])
  useLayoutEffect(()=>{
   const old=before.current
   if(!box.current||matchMedia("(prefers-reduced-motion: reduce)").matches)return
   for(const row of Array.from(box.current.children) as HTMLElement[]){
+   if(row.getBoundingClientRect().top>innerHeight+100)break
    const top=old.get(row)
    const dy=top===undefined?6:top-row.getBoundingClientRect().top
    if(dy)row.animate([{transform:'translateY('+Math.min(50,Math.max(-50,dy))+'px)',opacity:top===undefined?0:.7},{transform:'none',opacity:1}],{duration:165,easing:'ease-out'})
@@ -67,7 +69,7 @@ export function usePeople(key:string,ready=true){
  },[query])
  function change(v:string){
   if(v===query)return
-  memory.set(key,{query:v,scroll:scrollY})
+  memory.set(key,{query:v,scroll:box.current?.scrollTop||0})
   if(box.current&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    for(const el of Array.from(box.current.children) as HTMLElement[]){
     const r=el.getBoundingClientRect()
@@ -75,6 +77,7 @@ export function usePeople(key:string,ready=true){
     if(r.bottom>=0)before.current.set(el,r.top)
    }
   }
+  if(box.current)box.current.scrollTop=0
   set(v)
  }
  return {query,change,box}
