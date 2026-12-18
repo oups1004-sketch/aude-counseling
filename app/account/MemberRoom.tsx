@@ -1,3 +1,5 @@
+import RoomWelcome from './RoomWelcome'
+import RoomCalendar from './RoomCalendar'
 import Link from 'next/link'
 import {Mail,MessageCircle,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
 import {randomUUID} from 'node:crypto'
@@ -48,6 +50,7 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:d.kind||'상담',start:d.startAt!,duration:d.duration||60,link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
  const upcoming=events.filter(e=>e.status==='예약'&&Date.parse(e.start)+e.duration*60000>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const past=events.filter(e=>!upcoming.includes(e)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))
+ const calendarRows=[...upcoming,...past.map(r=>({...r,status:r.status==='예약'?'지난 일정':r.status,link:undefined}))].filter(r=>Number.isFinite(Date.parse(r.start))).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const charges=ops.filter(({data:d})=>d.type==='aude-charge'&&!d.archived&&!!d.amount).sort((a,b)=>b.created_at.localeCompare(a.created_at))
  const due=charges.reduce((sum,r)=>sum+chargeTotals(r.data).due,0)
  const unsigned=packets.filter(p=>!p.signed_at).length
@@ -64,15 +67,15 @@ export default async function MemberRoom({member:m,view,intent,saved,error}:{mem
  {error&&<p role="alert">{error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
  {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
  {home&&<>
- <div className="arHero"><div><h1>{m.name}님, 반가워요.</h1><p>나를 이해하는 시간,<br/>새로운 선택을 위한 작은 용기.</p></div></div>
- {upcoming.length?<div className="arBlock arNext"><h2>다음 일정</h2><Appointment row={upcoming[0]}/></div>:requests.length?<div className="arBlock arNext"><p>{past.length?"현재 예정된 일정이 없어요.":"상담자와 일정을 조율해 보세요."}</p><Link href={href('chat')}>1:1 대화 열기 <ChevronRight size={16}/></Link></div>:null}
+ <RoomWelcome name={m.name} today={today}/>
+ <RoomCalendar mini today={today} requested={!!requests.length} rows={calendarRows.map(({id,kind,start,status,duration})=>({id,kind,start,status,duration}))}/>
  {(unsigned>0||due>0)&&<div className="arBlock"><h2>확인이 필요해요</h2>
  {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
  {due>0&&<Link className="arLine" href={href('payments')}><WalletCards size={19}/>결제 예정 {won(due)}<ChevronRight size={17}/></Link>}</div>}
  <div className="arBlock"><h2>{requests.length||upcoming.length?'새로 신청하기':'어떤 도움이 필요하세요?'}</h2>{choices}</div>
  <div className="arFoot"><div className="arHelp"><a href={'mailto:'+contactEmail}><span><Mail size={18} aria-hidden="true"/></span>이메일 문의</a><a target="_blank" rel="noreferrer" href="https://pf.kakao.com/_leZDX/chat"><span><MessageCircle size={18} fill="currentColor" aria-hidden="true"/></span>카카오톡 문의</a></div><Exit/></div>
  </>}
- {screen==='schedule'&&<><h1>내 일정</h1><div className="arBlock"><h2>예정된 일정 · 한국 시간</h2>{upcoming.map(row=><Appointment key={row.id} row={row}/>)}{!upcoming.length&&<p>아직 예약된 일정이 없어요.</p>}</div>
+ {screen==='schedule'&&<><h1>내 일정</h1><RoomCalendar today={today} rows={calendarRows}/><div className="arBlock"><h2>전체 예정 일정 · 한국 시간</h2>{upcoming.map(row=><Appointment key={row.id} row={row}/>)}{!upcoming.length&&<p>아직 예약된 일정이 없어요.</p>}</div>
  {!!past.length&&<div className="arBlock"><h2>지난 일정 · 취소 내역</h2>{past.map(row=><Appointment key={row.id} row={{...row,status:row.status==='예약'?'지난 일정':row.status,link:undefined}}/>)}</div>}</>}
  {screen==='chat'&&(requests.length?<div id="conversation"><Room key={id} memberId={id}/></div>:<div className="arBlock"><h1>1:1 대화</h1><p>신청서가 접수되면 상담자와 대화를 시작할 수 있어요.</p>{choices}<a href={'mailto:'+contactEmail}>신청 전 문의하기</a></div>)}
  {apply&&<div className="application arBlock">
