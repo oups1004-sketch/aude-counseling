@@ -435,7 +435,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         <details><summary>사연을 보내면 개인상담도 신청되나요?</summary><p>사연은 익명 콘텐츠 접수용입니다. 개인상담은 <a href="#counseling">상담 안내</a>에서 신청해 주세요.</p></details>
         <details><summary>사연을 보내면 답장을 받을 수 있나요?</summary><p>이메일을 남겨 주시면 답장을 드릴 수 있습니다. 모든 사연에 답변드리기는 어렵습니다.</p></details>
         <a href={`mailto:${contactEmail}`}>이메일로 문의하기 ↗</a>
-        {process.env.NEXT_PUBLIC_KAKAO_CHANNEL_URL?.startsWith('https://pf.kakao.com/')&&<a href={process.env.NEXT_PUBLIC_KAKAO_CHANNEL_URL} target="_blank" rel="noreferrer">카카오톡 문의 ↗</a>}
+        <a href="https://pf.kakao.com/_leZDX/chat" target="_blank" rel="noreferrer">카카오톡 문의 ↗</a>
       </section>
       <footer>
         <div className="footerBrand"><strong>AUDE</strong><span>아우데 심리상담</span></div>

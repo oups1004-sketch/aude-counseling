@@ -32,12 +32,12 @@ async function rpc(name:string,body:object) {
   return (await response.json())===true;
 }
 
-function proof(channel:Channel,reset:boolean,ticket:string,value:string,code:string){
-  return sign(JSON.stringify([channel,reset?"reset":"signup",ticket,value,code]));
+function proof(channel:Channel,reset:boolean|"profile",ticket:string,value:string,code:string){
+  return sign(JSON.stringify([channel,reset==="profile"?"profile":reset?"reset":"signup",ticket,value,code]));
 }
 
-async function deliver(channel:Channel,value:string,code:string,reset:boolean,ticket:string){
-  const purpose=reset?"비밀번호 재설정":"회원가입";
+async function deliver(channel:Channel,value:string,code:string,reset:boolean|"profile",ticket:string){
+  const purpose=reset==="profile"?"번호 변경":reset?"비밀번호 재설정":"회원가입";
   const signal=AbortSignal.timeout(10000);
   if(channel==="email"){
     const response=await fetch("https://api.resend.com/emails",{
@@ -64,7 +64,7 @@ async function deliver(channel:Channel,value:string,code:string,reset:boolean,ti
   return Boolean(result.groupInfo?.groupId && !result.errorCode && !result.failedMessageList?.length && !result.groupInfo?.count?.registeredFailed);
 }
 
-export async function sendCode(channel:Channel,raw:string,reset=false) {
+export async function sendCode(channel:Channel,raw:string,reset:boolean|"profile"=false) {
   const value=contactValue(channel,raw);
   if(!value || !channels[channel]) return "";
   const ticket=randomUUID();
@@ -75,7 +75,7 @@ export async function sendCode(channel:Channel,raw:string,reset=false) {
   return await deliver(channel,value,code,reset,ticket)?ticket:"";
 }
 
-export async function verifyCode(channel:Channel,ticket:string,value:string,code:string,reset=false) {
+export async function verifyCode(channel:Channel,ticket:string,value:string,code:string,reset:boolean|"profile"=false) {
   return Boolean(contactValue(channel,value)) && channels[channel] &&
     /^[0-9a-f-]{36}$/.test(ticket) && /^\d{6}$/.test(code) &&
     rpc("check_signup_code",{ticket,signature:proof(channel,reset,ticket,value,code)});

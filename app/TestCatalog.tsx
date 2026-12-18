@@ -38,6 +38,5 @@ export default function TestCatalog({service,test,onSelect}:Props){
  <p>신청서에 요즘 겪는 어려움과 알아보고 싶은 점을 적어 주세요. 상담자가 내용을 검토한 뒤 전화나 문자로 연락드립니다. 투사검사가 포함되어도 추가 비용은 없습니다.</p>}
  </div>}
  </div>})}
- <small>표시된 시간은 해석상담 시간입니다. 검사 실시 시간은 별도입니다.</small>
  </div>
 }

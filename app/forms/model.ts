@@ -7,7 +7,7 @@ export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026121804:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026121805:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
  note('schedule','04  희망 일정','제목'),
@@ -21,44 +21,44 @@ const deliveryEmail:Field={...note('deliveryEmail','결과지 수신 이메일',
 export const closeness=['매우 멂','다소 멂','보통','가까움','매우 가까움']
 const basic=[
  note('about','03  나와 가족','제목'),
- note('job','직업 또는 현재 하는 일','단답형'),
- choose('marriage','현재 결혼 상태는 어떻게 되세요?','미혼|기혼|사실혼|별거|이혼|사별|기타|답변하지 않을래요'),
- note('familyMembers','가족 구성원과 친밀도','장문형')
+ note('job','직업 또는 현재 하는 일 (답변 유보 가능)','단답형',true),
+ choose('marriage','현재 결혼 상태는 어떻게 되세요?','미혼|기혼|사실혼|별거|이혼|사별|기타|답변하지 않을래요',false,true),
+ note('familyMembers','가족 구성원과 친밀도','장문형',true)
 ]
 export const defaults:Doc[]=[
  doc('counseling','개인상담 신청서',[
  note('first','01  상담 주제','제목'),
  deliveryEmail,
- choose('topics','어떤 이야기를 나누고 싶으세요?','우울|불안|스트레스|자존감|대인관계|가족관계|연애·부부|진로·취업|학업|직장생활|감정조절|자기이해|상실|기타',true),
+ choose('topics','어떤 이야기를 나누고 싶으세요?','우울|불안|스트레스|자존감|대인관계|가족관계|연애·부부|진로·취업|학업|직장생활|감정조절|자기이해|상실|기타',true,true),
  note('reason','지금 상담을 신청하게 된 계기는 무엇인가요?','장문형',true),
- choose('duration','언제부터 고민이 이어졌나요?','한 달 이내|1~3개월|3~6개월|6개월~1년|1년 이상|잘 모르겠어요'),
- {...note('level','요즘 느끼는 어려움의 정도 (0 편안함 ~ 10 매우 힘듦)','단답형'),sensitive:true},
- {...choose('impact','일상에서 영향을 받는 부분','수면|식사|집중|일·학업|관계|기타',true),sensitive:true},
+ choose('duration','언제부터 고민이 이어졌나요?','한 달 이내|1~3개월|3~6개월|6개월~1년|1년 이상|잘 모르겠어요',false,true),
+ {...note('level','요즘 느끼는 어려움의 정도 (0 편안함 ~ 10 매우 힘듦)','단답형'),sensitive:true,required:true},
+ {...choose('impact','일상에서 영향을 받는 부분','수면|식사|집중|일·학업|관계|기타|특별히 없음',true),sensitive:true,required:true},
  note('second','02  상담에 바라는 점','제목'),
- note('goal','상담을 통해 어떤 변화가 있으면 좋을까요?','장문형'),
+ note('goal','상담을 통해 어떤 변화가 있으면 좋을까요?','장문형',true),
  ...history('past','이전에 상담을 받아보셨나요?','언제, 어떤 주제로 받으셨나요? 도움이 된 점도 알려주세요.'),
  ...history('care','정신건강의학과 진료를 받은 적이 있나요?','상담에 참고할 진료 경험이나 복용 중인 약이 있다면 적어 주세요.'),
  ...basic,...timing]),
  doc('assessment','심리검사 신청서',[
  note('first','01  검사 목적','제목'),
  deliveryEmail,
- choose('topics','무엇을 알아보고 싶으세요?','성격·기질|정서 상태|대인관계|진로·적성|스트레스|자기이해|기타',true),
+ choose('topics','무엇을 알아보고 싶으세요?','성격·기질|정서 상태|대인관계|진로·적성|스트레스|자기이해|기타',true,true),
  note('reason','검사를 통해 꼭 확인하고 싶은 점이 있나요?','장문형',true),
  note('second','02  결과 활용','제목'),
- choose('use','결과를 어디에 활용할 예정인가요?','개인 참고|상담 연계|기관 제출|아직 미정'),
+ choose('use','결과를 어디에 활용할 예정인가요?','개인 참고|상담 연계|기관 제출|아직 미정',false,true),
  {...note('institution','제출처와 필요한 서류, 기한','단답형'),when:'use',equals:'기관 제출'},
  {...note('notice','제출용 서류 발급 가능 여부는 결제 전에 확인해 주세요.'),when:'use',equals:'기관 제출'},
  ...history('past','이전에 심리검사를 받아보셨나요?','검사명과 시기, 기억에 남는 결과를 적어 주세요.'),
  ...basic,...timing]),
  doc('privacy','개인정보 및 민감정보 수집·이용 동의서',[
  note('personal','개인정보 수집·이용','제목'),
- note('info','이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(선택 항목인 결혼 상태, 가족관계와 친밀도 포함)을 신청 내용 확인, 일정 조율, 연락, 심리검사 결과지 및 상담 자료 발송에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
+ note('info','이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(결혼 상태, 가족관계와 친밀도 포함 · 답변 유보 가능)을 신청 내용 확인, 일정 조율, 연락, 심리검사 결과지 및 상담 자료 발송에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
  note('consent','개인정보 수집·이용에 동의합니다.','동의',true),
  note('health','민감정보 수집·이용','제목'),
  note('healthInfo','상담·심리검사 신청 사유와 현재 심리 상태에 포함된 건강정보를 신청 검토 및 적합한 상담·검사 준비에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으며, 거부 시 이 온라인 신청서를 제출할 수 없습니다. 일반 문의는 '+contactEmail+'으로 가능합니다.'),
  note('sensitiveConsent','상담·검사에 필요한 민감정보 수집·이용에 동의합니다.','동의',true),
- note('historyInfo','상담·검사·진료 경험과 복약 정보는 상담·검사 준비에만 참고하며 위와 같은 기간 동안 보관합니다. 동의하지 않아도 신청할 수 있습니다. 이 경우 해당 이력을 다른 답변에도 적지 말아 주세요.'),
- choose('historyConsent','추가 이력 수집·이용에 동의하시나요?','동의|미동의')]),
+ note('historyInfo','상담·검사·진료 경험과 복약 정보를 상담·검사 준비에 사용합니다. 미확정 시 접수일부터 최대 3개월 이내 목적 달성 시 파기하며 확정 후에는 별도 안내에 따라 관리합니다. 동의하지 않아도 신청할 수 있습니다.'),
+ choose('historyConsent','상담·검사·진료 이력 수집에 동의하고 작성하기','동의|미동의')]),
  doc('session','개인심리상담 동의서',[
  note('a','상담 진행과 선택의 권리','제목'),note('b','상담은 서로 합의한 목표와 일정에 따라 회기당 60분 진행합니다. 질문에 답하지 않거나 상담을 중단할 수 있습니다. 심리검사는 필요성과 비용을 먼저 안내하고 동의를 받아 진행합니다. 예약 변경과 취소·환불은 결제 전 안내한 기준에 따릅니다.'),
  note('c','비밀보장과 기록','제목'),note('d','상담자는 상담 사실과 내용을 보호하며 녹음·녹화하지 않습니다. 상담 진행을 위해 필요한 내용을 기록합니다. 생명이나 신체에 중대한 위험이 있거나 법령상 공개 의무가 있는 경우 필요한 범위에서만 정보를 제공할 수 있습니다.'),
@@ -87,7 +87,9 @@ export function validate(d:Doc){
  prev.set(f.id,f)
  }
  if(linked.includes(d.key)){
- for(const f of defaults.find(x=>x.key===d.key)!.fields.filter(x=>x.required||x.type==='동의')){
+ const base=defaults.find(x=>x.key===d.key)!
+ const template=d.key==='assessment'&&prev.has('callback')?forService(base,'맞춤형 검사'):base
+ for(const f of template.fields.filter(x=>x.required||x.type==='동의')){
  const n=prev.get(f.id);if(!n||n.type!==f.type||n.when||n.required!==f.required||n.video)throw Error('연결된 필수 항목을 확인하세요.')
  }
  if(d.sign||d.hidden)throw Error('연결 양식은 삭제하거나 서명을 설정할 수 없습니다.')
@@ -102,6 +104,8 @@ export function readAnswers(docs:Doc[],data:FormData){
   const keys=data.getAll(k+'.index').map(String)
   const relations=data.getAll(k+'.relation').map(v=>String(v).trim())
   if(keys.length!==relations.length||new Set(keys).size!==keys.length)throw Error('가족 구성원을 확인해 주세요.')
+  if(!keys.length&&data.get(k+'.skip')==='yes'){a[k]=['답변하지 않을래요'];continue}
+  if(f.required&&!keys.length)throw Error('가족 구성원 또는 답변 유보를 선택해 주세요.')
   a[k]=keys.map((key,i)=>{
    const levels=data.getAll(k+'.level.'+key).map(String)
    if(!/^\d+$/.test(key)||!relations[i]||relations[i].length>24||/[\r\n]/.test(relations[i])||levels.length!==1||!closeness.includes(levels[0]))throw Error('가족 관계와 친밀도를 확인해 주세요.')

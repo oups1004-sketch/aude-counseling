@@ -1,3 +1,4 @@
+import {Password} from './RoomControls'
 import {Suspense} from "react";
 import AuthButton from "./AuthButton";
 import {cookies} from "next/headers";
@@ -58,9 +59,9 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
         </>}
         {signup&&<Region/>}
         {!signup&&!reset?<label>휴대전화 번호 또는 이메일<input key={retry} name="identifier" type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} defaultValue={retry} placeholder="가입할 때 인증한 번호 또는 이메일"/></label>:<PhoneField login={false} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} initialValue={retry} preview={preview}/>}
-        <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="8자 이상"/></label>
+        <label>{reset?"새 비밀번호":"비밀번호"}<Password fresh={signup||reset}/></label>
         {(signup||reset) && <>
-          <label>비밀번호 확인<input name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password"/></label>
+          <label>비밀번호 확인<Password fresh confirm/></label>
           {signup && <details className="accountPolicy"><summary>회원가입 개인정보 처리 안내</summary><Privacy scope="account"/></details>}
           {signup && <label className="ageCheck"><input name="privacy" type="checkbox" required/> 개인정보 수집·이용에 동의합니다. (필수)</label>}
           {signup && <label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}

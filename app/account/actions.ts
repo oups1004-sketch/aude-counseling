@@ -3,7 +3,7 @@
 import {cache} from "react";
 import {regionValue} from "./regions";
 import {contactValue,type Channel} from "./contact";
-import {smsReady,sendCode,validBirth,verifyCode} from "./phone";
+import {channels,smsReady,sendCode,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomBytes,randomUUID } from "node:crypto";
@@ -29,6 +29,11 @@ const lookupMember=cache(async function lookupMember(){
   return (await response.json())[0] ?? null;
 })
 
+export async function requestProfileCode(value:string){
+ if(!await currentMember())return ''
+ return sendCode(channels.sms?'sms':'kakao',value,'profile').catch(()=>'')
+}
+
 export async function submitAccount(form: FormData) {
   const preview=await admin();
   if (!preview && !smsReady) redirect("/account?mode=signup");
@@ -42,6 +47,33 @@ export async function submitAccount(form: FormData) {
     });
     jar.delete(cookie);
     redirect("/account");
+  }
+  if(action==="profile"){
+    const m=await currentMember(),token=jar.get(cookie)?.value
+    if(!m||!token)redirect('/account')
+    const back='/account?view=profile&error='
+    const target=base+'?id=eq.'+m.id+'&withdrawn_at=is.null&session_hash=eq.'+digest(token)+'&session_until=gt.'+encodeURIComponent(new Date().toISOString())
+    const password=String(form.get('password')||'')
+    const [account]=await(await supabaseAdminRequest(target+'&select=password_digest')).json()
+    if(!account||password.length>128||!await passwordMatches(password,account.password_digest))redirect(back+'password')
+    const name=String(form.get('name')||'').trim(),gender=String(form.get('gender')),birth_date=String(form.get('birth'))
+    const delivery_email=contactValue('email',form.get('email'))
+    if(!delivery_email||!name||name.length>40||!validBirth(birth_date)||!['남성','여성','기타'].includes(gender))redirect(back+'input')
+    const update:Record<string,string|null>={name,gender,birth_date,delivery_email}
+    if(form.has('clearRegion'))update.region=null
+    else if(form.get('province')){
+      update.region=regionValue(form)
+      if(!update.region)redirect(back+'region')
+    }
+    const channel=channels.sms?'sms':'kakao'
+    const phone=contactValue(channel,form.get('phone'))
+    if(phone!==contactValue(channel,m.phone)||String(form.get('phone')||'')!==(m.phone||'')&&!phone){
+      if(!phone||!await verifyCode(channel,String(form.get('ticket')),phone,String(form.get('code')),'profile').catch(()=>false))redirect(back+'code')
+      update.phone=phone;update.phone_verified_at=new Date().toISOString()
+    }
+    const result=await supabaseAdminRequest(target+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(update)}).catch(()=>null)
+    if(!result||!(await result.json()).length)redirect(back+'input')
+    redirect('/account?view=profile&saved='+randomUUID())
   }
   if(action==="withdraw"){
     const member=await currentMember();

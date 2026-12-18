@@ -40,7 +40,7 @@ export function Fields({docs,record,preview=false,flow=false,email,summary}:{sum
    const rows:[string,string][]=[]
    for(const d of docs.slice(1))for(const f of visible(d,a)){
     const k=fieldKey(d,f)
-    const entries=f.id==='familyMembers'?form.getAll(k+'.index').map((id,i)=>String(form.getAll(k+'.relation')[i])+' · '+form.get(k+'.level.'+id)):form.getAll(k).map(String).filter(Boolean)
+    const entries=f.id==='familyMembers'?form.has(k+'.skip')?['답변하지 않을래요']:form.getAll(k+'.index').map((id,i)=>String(form.getAll(k+'.relation')[i])+' · '+form.get(k+'.level.'+id)):form.getAll(k).map(String).filter(Boolean)
     if(entries.length)rows.push([f.label,entries.join(', ')])
    }
    setReview(rows)
@@ -70,20 +70,37 @@ export function Fields({docs,record,preview=false,flow=false,email,summary}:{sum
  const sets=[{index:0,fields:[] as Doc['fields']}]
  for(const f of visible(d,a)){
   if(wizard&&d.key!=='privacy'&&f.type==='제목')sets.push({index:sets.length,fields:[]})
+  if(wizard&&d.key==='privacy'&&['historyInfo','historyConsent'].includes(f.id))continue
   sets[sets.length-1].fields.push(f)
+ }
+ if(wizard&&sets[2]&&d.fields.some(item=>item.optionalHistory)){
+  const group=sets[2].fields,index=group.findIndex(item=>item.optionalHistory)
+  group.splice(index<0?group.length:index,0,{id:'historyToggle',type:'안내문',label:''})
  }
  return <article key={d.key} hidden={wizard&&(d.key==='privacy'?step!==0:step===0)}><h2>{d.title}</h2>
  {sets.map(group=>!group.fields.length?null:<div className={wizard?'flowStep':undefined} key={group.index} hidden={wizard&&group.index!==step}>{group.fields.map(f=>{
  const k=fieldKey(d,f),values=a[k]||[],choice=f.type.includes('선택')||f.type==='동의'
  const title=<span style={{fontWeight:f.bold?750:undefined,textDecoration:f.underline?'underline':undefined}}>{f.label}</span>
+ if(wizard&&f.id==='historyToggle'){
+  const field='privacy:historyConsent'
+  const on=a[field]?.[0]==='동의'
+  return <div key={k} className="auField arHistory">
+   <div className="auRow"><label><input type="checkbox" name={field} value="동의" checked={on} onChange={e=>{
+    const next:Answers={...a,[field]:e.target.checked?['동의']:[]}
+    if(!e.target.checked)for(const item of d.fields)if(item.optionalHistory)delete next[fieldKey(d,item)]
+    set(next)
+   }}/>{docs[0].fields.find(x=>x.id==='historyConsent')?.label} (선택)</label></div>
+   <details><summary>수집 항목·이용 목적·보관 기간 보기</summary><p>{docs[0].fields.find(x=>x.id==='historyInfo')?.label}</p></details>
+  </div>
+ }
  if(f.rich&&['제목','안내문'].includes(f.type))return <div key={k} className="paperBody">{prose(f.rich)}</div>
  if(wizard&&d.key!=='privacy'&&f.type==='제목')return null
  if(f.type==='제목')return <h3 key={k}>{title}</h3>
  if(f.type==='안내문')return <p key={k}>{title}</p>
  if(f.type==='이미지')return <img key={k} src={f.image} alt={f.label}/>
  const props={name:k,required:f.required,maxLength:f.max||2000,'aria-label':f.label}
- return <div key={k} className="auField">{title} <small>{f.required?'필수':f.type==='동의'?'선택 동의':'선택'}</small>
- {f.id==='familyMembers'?(record?<div>{values.length?values.map((line,i)=><p key={i}>{line}</p>):'—'}</div>:<Family name={k}/>):record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:f.id==='deliveryEmail'?<><input {...props} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} defaultValue={email||''} placeholder="name@example.com" onChange={e=>e.currentTarget.setCustomValidity(contactValue('email',e.target.value)?'':'이메일 주소를 정확히 입력해 주세요.')}/><small>심리검사 결과지와 상담 자료가 발송될 수 있어요. 본인만 사용하는 이메일 주소가 맞는지 확인해 주세요.</small></>:f.id==='level'&&f.sensitive?<div className="auScale"><input aria-label={f.label} type="range" min="0" max="10" value={values[0]??'5'} onPointerUp={e=>set({...a,[k]:[e.currentTarget.value]})} onChange={e=>set({...a,[k]:[e.target.value]})}/><output>{values[0]??'—'}</output><input type="hidden" name={k} value={values[0]??''}/><button type="button" onClick={()=>set({...a,[k]:[]})}>초기화</button></div>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
+ return <div key={k} className="auField">{title} {!f.required&&<small>{f.type==='동의'?'선택 동의':'선택'}</small>}
+ {f.id==='familyMembers'?(record?<div>{values.length?values.map((line,i)=><p key={i}>{line}</p>):'—'}</div>:<Family name={k} required={f.required}/>):record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:f.id==='deliveryEmail'?<><input {...props} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} defaultValue={email||''} placeholder="name@example.com" onChange={e=>e.currentTarget.setCustomValidity(contactValue('email',e.target.value)?'':'이메일 주소를 정확히 입력해 주세요.')}/><small>심리검사 결과지와 상담 자료가 발송될 수 있어요. 본인만 사용하는 이메일 주소가 맞는지 확인해 주세요.</small></>:f.id==='level'&&f.sensitive?<div className="auScale"><input aria-label={f.label} type="range" min="0" max="10" value={values[0]??'5'} onKeyUp={e=>{if(e.key.startsWith("Arrow")||e.key===" ")set({...a,[k]:[e.currentTarget.value]})}} onPointerUp={e=>set({...a,[k]:[e.currentTarget.value]})} onChange={e=>set({...a,[k]:[e.target.value]})}/><output>{values[0]??'—'}</output><input className="auGuard" aria-label="어려움의 정도를 선택해 주세요" tabIndex={-1} required={f.required} name={k} value={values[0]??''} onChange={()=>{}}/><button type="button" onClick={()=>set({...a,[k]:[]})}>초기화</button></div>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
  const next={...a,[k]:f.type==='복수 선택'?e.target.checked?[...values,o]:values.filter(v=>v!==o):[o]}
  const keep=docs.flatMap(doc=>visible(doc,next).map(t=>fieldKey(doc,t)))
  for(const name of Object.keys(next))if(!keep.includes(name)) delete next[name]

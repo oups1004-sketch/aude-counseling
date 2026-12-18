@@ -2,8 +2,9 @@
 import {useRef,useState} from 'react'
 import {closeness} from './model'
 
-export default function Family({name}:{name:string}){
+export default function Family({name,required}:{name:string;required?:boolean}){
  const [rows,setRows]=useState<number[]>([])
+ const [skip,defer]=useState(false)
  const next=useRef(0)
  return <div className="familyEditor">
   <p>예시　아버지 · 가까움</p>
@@ -20,8 +21,9 @@ export default function Family({name}:{name:string}){
   </fieldset>)}
   <button type="button" className="familyAdd" onClick={e=>{
    const id=next.current++,box=e.currentTarget.parentElement
-   setRows(old=>[...old,id])
+   defer(false);setRows(old=>[...old,id])
    requestAnimationFrame(()=>box?.querySelector<HTMLInputElement>('fieldset:last-of-type input')?.focus())
   }}>＋ 가족 구성원 추가</button>
+  {!rows.length&&<div className="auRow"><label><input type="checkbox" name={name+'.skip'} value="yes" checked={skip} required={required} onChange={e=>defer(e.target.checked)}/>답변하지 않을래요</label></div>}
  </div>
 }
