@@ -10,6 +10,10 @@ export const runtime='nodejs';
 export async function GET(request:Request){
  if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401,headers:privateHeaders});
  try{const clientId=new URL(request.url).searchParams.get('clientId')||undefined;
+ if(clientId&&new URL(request.url).searchParams.get('schedule')==='1'){
+  const [source,appointments]=await Promise.all([assessmentSources(clientId),getOperations(clientId,true)]);
+  return NextResponse.json({entries:source.entries.filter(e=>e.clientId===clientId).map(e=>linkInterpretation(e,appointments))},{headers:privateHeaders});
+ }
  const [sources,operations]=await Promise.all([assessmentSources(),getOperations()]);
  await Promise.all(sources.clients.filter(c=>c.data.assessmentFileCleanup?.length).map(c=>cleanupAssessmentFiles(c.id)));
  const all=sources;

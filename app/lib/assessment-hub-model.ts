@@ -9,7 +9,7 @@ export function linkInterpretation(entry:AssessmentEntry,appointments:OperationR
  const reserved=linked.filter(r=>r.data.status==='예약').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
  const interpretationDate=entry.manualInterpretationDate||(completed?.data.startAt?seoulDate(completed.data.startAt):'');
  const done=!!interpretationDate||!!entry.legacyCompleted;
- return {...entry,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||(entry.scheduledDate?entry.scheduledDate+'T00:00:00+09:00':''),appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved||entry.scheduledDate?'해석 예약':['발송 전','검사 진행 중'].includes(entry.status)?entry.status:'해석 대기'};
+ return {...entry,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||(entry.scheduledDate?entry.scheduledDate+'T00:00:00+09:00':''),appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved||entry.scheduledDate?'해석 예정':entry.status==='발송 전'?'검사 대기':'검사 진행 중'};
 }
 export function stockSummary(movements:StockMovement[],entries:AssessmentEntry[],usage:Record<string,number>={}):StockItem[]{
  const items=new Map<string,StockItem>();
@@ -20,3 +20,11 @@ export function stockSummary(movements:StockMovement[],entries:AssessmentEntry[]
  return Array.from(items.values()).map(i=>({...i,remaining:i.purchased+i.adjustment-i.used})).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
 }
 
+
+export function bookingGroup(entries:AssessmentEntry[], key:string){
+ const anchor=entries.find(e=>e.key===key&&!e.deletedAt&&!e.appointmentId&&['검사 진행 중','해석 예정'].includes(e.status));
+ if(!anchor)return [];
+ if(anchor.status==='해석 예정')return [anchor];
+ return entries.filter(e=>e.clientId===anchor.clientId&&!e.deletedAt&&!e.appointmentId&&
+   e.status==='검사 진행 중'&&e.usage===anchor.usage&&e.service===anchor.service);
+}
