@@ -26,15 +26,18 @@ export default async function Desk({section,intent,member,office=false,error,sav
   const birth=member.birth_date;
   const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0;
   const ageGroup=age>=50?"50대 이상":Math.floor(age/10)+"0대";
-  const result=await supabaseAdminRequest(items+"?select=purge_at,seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id);
-  const rows:Entry[]=await result.json();
-  const requests=rows.filter(r=>r.kind==="request");
   const caseId=!office&&member.linked_case
-  const operations:OperationRow[]=caseId?(await (await supabaseAdminRequest('/rest/v1/counseling_requests?select=id,data,created_at&data->>type=in.(aude-appointment,aude-charge)&data->>clientId=eq.'+caseId)).json()).filter(trustedOperation):[]
+  const read=(path:string)=>supabaseAdminRequest(path).then(r=>r.json())
+  const [rows,operations,files]:[Entry[],OperationRow[],{records?:{id:string,testName:string,sharedPath?:string,resultFile?:{path:string},deletedAt?:string}[]}[]]=await Promise.all([
+    read(items+"?select=purge_at,seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id),
+    caseId?read('/rest/v1/counseling_requests?select=id,data,created_at&data->>type=in.(aude-appointment,aude-charge)&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
+    caseId?read('/rest/v1/counseling_requests?select=records:data->assessments&id=eq.'+caseId):[]
+  ])
+  const shared=files[0]?.records||[]
+  const requests=rows.filter(r=>r.kind==="request");
   const bookings=operations.filter(({data:d})=>d.type==='aude-appointment'&&d.status==='예약'&&!d.archived&&Date.parse(d.startAt!)+(d.duration||60)*60000>Date.now()).map(({id,data:d})=>({id,body:d.kind,details:{start:d.startAt!,amount:String(d.amount||0),link:d.meet||''}}))
   if(!operations.some(r=>r.data.type==='aude-appointment'))for(const b of rows.filter(r=>r.kind==='booking'&&Date.parse(r.details.start)+3600000>Date.now()))bookings.push({id:b.id,body:b.body,details:{start:b.details.start,amount:b.details.amount,link:b.details.link}})
   bookings.sort((a,b)=>a.details.start.localeCompare(b.details.start))
-  const shared:{id:string,testName:string,sharedPath?:string,resultFile?:{path:string},deletedAt?:string}[]=caseId?(await (await supabaseAdminRequest('/rest/v1/counseling_requests?select=records:data->assessments&id=eq.'+caseId)).json())[0]?.records||[]:[]
   const pending = rows.filter(row=>row.sender==="client" && row.kind==="file" && !row.seen).map(row=>row.id);
   const action=()=>save.bind(null,id,office,randomUUID());
   return <div className="memberDesk">
@@ -61,7 +64,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
         {birth?<input type="hidden" name="age" value={ageGroup}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{["10대","20대","30대","40대","50대 이상"].map(a=><option key={a}>{a}</option>)}</select></label>}
         <div className="applyProfile">{[member.name,member.phone, birth&&birth+' (만 '+age+'세)',member.gender,member.region].filter(Boolean).join(' · ')}</div>
         <ServicePicker intent={intent} forms={forms}/>
-        <button>신청하기</button>
+
       </form></details>}
     {section!=="papers"&&<section id="requests"><h2>신청 내역</h2>{!requests.length && <p>신청 내역 없음</p>}
       {requests.map(r=><details open={office && r===requests[0]} key={r.id}><summary>{r.body} · {date(r.sent_at)}{office && r.purge_at && Date.parse(r.purge_at)-Date.now()<=30*86400000 && " · 파기 임박"}</summary>

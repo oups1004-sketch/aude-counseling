@@ -1,4 +1,5 @@
 'use client'
+import {useFormStatus} from 'react-dom'
 import Attachment from '../Attachment'
 import {useState,useRef,useEffect} from 'react'
 import {type Doc,type Answers,type Receipt,visible,fieldKey,options} from './model'
@@ -16,14 +17,54 @@ function Attach({name,required}:{name:string,required?:boolean}){
  useEffect(()=>{const el=field.current;if(el)el.setCustomValidity(el.files?.length&&!src?'첨부 파일을 확인하세요.':'')},[src])
  return <><Attachment inputRef={field} caption="파일 첨부" required={required} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{e.target.setCustomValidity(e.target.files?.length?"첨부 중이거나 파일이 올바르지 않습니다.":"");upload(e.target.files?.[0],set)}}/><small>PDF, JPG, PNG · 500KB 이하</small><input type="hidden" name={name} value={src}/></>
 }
-export function Fields({docs,record,preview=false}:{docs:Doc[],record?:Receipt,preview?:boolean}){
+export function Fields({docs,record,preview=false,flow=false}:{docs:Doc[],record?:Receipt,preview?:boolean,flow?:boolean}){
+ const [step,go]=useState(0)
+ const root=useRef<HTMLDivElement>(null)
+ const {pending}=useFormStatus()
+ const wizard=flow&&!record&&!preview
+ const steps=['동의',docs[1]?.key==='assessment'?'검사 목적':'상담 주제',docs[1]?.key==='assessment'?'결과 활용':'상담 목표','나와 가족','희망 일정']
+ const last=step===steps.length-1
+ function move(n:number){
+  if(pending||n>step&&step===0&&(a["privacy:consent"]?.[0]!=="동의"||!a["privacy:sensitiveConsent"]?.length))return
+  const el=root.current
+  if(!el)return
+  if(n>step){
+   const invalid=Array.from(el.closest('form')!.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea')).find(x=>!x.closest('[hidden]')&&!x.validity.valid)
+   if(invalid){invalid.reportValidity();return}
+  }
+  go(n)
+  requestAnimationFrame(()=>{
+   el.focus({preventScroll:true})
+   el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  })
+ }
+ useEffect(()=>{
+  const form=root.current?.closest('form')
+  if(!wizard||!form||last)return
+  function preventEarlySubmit(e:Event){e.preventDefault()}
+  form.addEventListener('submit',preventEarlySubmit)
+  return ()=>form.removeEventListener('submit',preventEarlySubmit)
+ },[wizard,last])
+
  const [values,set]=useState<Answers>({})
  const a:Answers=record?.answers||(preview?{'privacy:sensitiveConsent':['동의'],...values}:values)
- return <div className="auForms">{docs.map(d=>!record&&!preview&&docs[0].key==='privacy'&&d.key!=='privacy'&&(a['privacy:consent']?.[0]!=='동의'||!a['privacy:sensitiveConsent']?.length)?null:<article key={d.key}><h2>{d.title}</h2>
- {visible(d,a).map(f=>{
+ return <div ref={root} className={wizard?'auForms applyFlow':'auForms'} tabIndex={wizard?-1:undefined}
+ onKeyDown={e=>{if(wizard&&!last&&e.key==='Enter'&&e.target instanceof HTMLInputElement&&!e.nativeEvent.isComposing){e.preventDefault();move(step+1)}}}>
+ {wizard&&<div className="flowHead"><div aria-live="polite"><strong>{steps[step]}</strong><span>{step+1} / {steps.length}</span></div><div className="flowTrack"><i style={{width:((step+1)/steps.length*100)+'%'}}/></div></div>}
+ {docs.map(d=>{
+ const gated=!record&&!preview&&docs[0].key==='privacy'&&d.key!=='privacy'&&(a['privacy:consent']?.[0]!=='동의'||!a['privacy:sensitiveConsent']?.length)
+ if(gated&&!wizard)return null
+ const sets=[{index:0,fields:[] as Doc['fields']}]
+ for(const f of visible(d,a)){
+  if(wizard&&d.key!=='privacy'&&f.type==='제목')sets.push({index:sets.length,fields:[]})
+  sets[sets.length-1].fields.push(f)
+ }
+ return <article key={d.key} hidden={wizard&&(d.key==='privacy'?step!==0:step===0)}><h2>{d.title}</h2>
+ {sets.map(group=>!group.fields.length?null:<div className={wizard?'flowStep':undefined} key={group.index} hidden={wizard&&group.index!==step}>{group.fields.map(f=>{
  const k=fieldKey(d,f),values=a[k]||[],choice=f.type.includes('선택')||f.type==='동의'
  const title=<span style={{fontWeight:f.bold?750:undefined,textDecoration:f.underline?'underline':undefined}}>{f.label}</span>
  if(f.rich&&['제목','안내문'].includes(f.type))return <div key={k} className="paperBody">{prose(f.rich)}</div>
+ if(wizard&&d.key!=='privacy'&&f.type==='제목')return null
  if(f.type==='제목')return <h3 key={k}>{title}</h3>
  if(f.type==='안내문')return <p key={k}>{title}</p>
  if(f.type==='이미지')return <img key={k} src={f.image} alt={f.label}/>
@@ -34,10 +75,14 @@ export function Fields({docs,record,preview=false}:{docs:Doc[],record?:Receipt,p
  const keep=docs.flatMap(doc=>visible(doc,next).map(t=>fieldKey(doc,t)))
  for(const name of Object.keys(next))if(!keep.includes(name)) delete next[name]
  set(next)
- }}/>{o}</label>)}</div>:f.type==='장문형'?<textarea {...props} rows={3}/>:f.type==='파일'?<Attach name={k} required={f.required}/>:<input {...props} type={f.type==='날짜'?'date':'text'}/>}
+ }}/>{o}</label>)}</div>:f.type==='장문형'?<textarea {...props} rows={3} placeholder={f.id==='familyNote'?'예) 언니와 자주 연락하고, 부모님과는 따로 살아요. 이름은 적지 않아도 돼요.':undefined}/>:f.type==='파일'?<Attach name={k} required={f.required}/>:<input {...props} type={f.type==='날짜'?'date':'text'}/>}
  {!record&&f.required&&f.type==='동의'&&values[0]==='미동의'&&<input className="auGuard" aria-label="필수 동의 미완료" required value="" readOnly={false} onChange={()=>{}}/>}
  {!record&&f.required&&f.type==='동의'&&values[0]==='미동의'&&<p role="alert">동의하지 않으면 제출할 수 없습니다. 상담자에게 문의해 주세요.</p>}</div>
- })}</article>)}</div>
+ })}</div>)}</article>})}
+ {wizard&&<div className="flowNav">
+ {step>0&&<button type="button" disabled={pending} onClick={()=>move(step-1)}>이전</button>}
+ {last?<button key="send" type="submit" disabled={pending}>{pending?'신청 중…':'신청하기'}</button>:<button key="next" type="button" onClick={()=>move(step+1)} disabled={step===0&&(a['privacy:consent']?.[0]!=='동의'||!a['privacy:sensitiveConsent']?.length)}>{step===3?'희망 일정 선택하기':'다음'}　→</button>}
+ </div>}</div>
 }
 export function Signature({name}:{name:string}){
  const ref=useRef<HTMLCanvasElement>(null),count=useRef(0)

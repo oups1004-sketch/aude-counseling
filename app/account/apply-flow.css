@@ -1,0 +1,26 @@
+.hasDesk .application .applyFlow{scroll-margin-top:110px;outline:none;min-width:0}
+.hasDesk .application .applyFlow [hidden]{display:none!important}
+.hasDesk .application .applyFlow article{margin:0;padding:16px 0;border:none}
+.hasDesk .application .applyFlow article h2{font-size:14px;color:#756553;margin:0 0 14px}
+.hasDesk .application .applyFlow .flowHead>div:first-child{display:flex;align-items:center;justify-content:space-between;margin:14px 0}
+.hasDesk .application .applyFlow .flowHead strong{font-size:23px;letter-spacing:-.045em;color:#382f25}
+.hasDesk .application .applyFlow .flowHead span{font-size:14px;color:#796350;font-variant-numeric:tabular-nums}
+.flowTrack{height:5px;border-radius:6px;background:#ece6de;overflow:hidden}
+.flowTrack i{display:block;height:100%;border-radius:inherit;background:#865a36}
+.hasDesk .application .applyFlow .flowStep .auField{margin:12px 0 24px}
+.hasDesk .application .applyFlow .flowStep .auField:last-child{margin-bottom:0}
+.hasDesk .application .applyFlow .auRow label{min-height:42px;padding:8px 15px;border-radius:16px}
+.hasDesk .application .applyFlow .auRow label:has(:checked)::before{content:'✓';font-size:10px;position:absolute;left:4px}
+.hasDesk .application .applyFlow .flowNav{display:flex;gap:10px;padding:10px 0 6px}
+.hasDesk .memberDesk .application .applyFlow .flowNav button{flex:1;min-height:52px;border-radius:15px;border:0;background:#f3eee7;color:#64472f;margin:0;padding:12px 8px;font-size:16px;font-weight:650}
+.hasDesk .memberDesk .application .applyFlow .flowNav button:last-child{flex:2.4;background:#63432c;color:white}
+.hasDesk .memberDesk .application .applyFlow .flowNav button:disabled{opacity:.45}
+@media(prefers-reduced-motion:no-preference){
+ .flowTrack i{transition:width .28s ease-out}
+ .applyFlow .flowStep:not([hidden]){animation:revealQuestions .24s ease-out}
+ .applyFlow .auRow label,.applyFlow button{transition:background .16s,color .16s,transform .16s}
+ .applyFlow .auRow label:active,.applyFlow button:active{transform:scale(.96)}
+ @keyframes revealQuestions{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+}
+.hasDesk details.application{scroll-margin-top:100px}
+.authCard button[type=submit]{background:#64472f}.authCard form:has(input[name=code]:disabled) button[type=submit]{pointer-events:none;opacity:.5}

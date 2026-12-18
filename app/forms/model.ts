@@ -5,17 +5,23 @@ export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?20261218:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
- note('schedule','03  희망 일정','제목'),
+ note('schedule','04  희망 일정','제목'),
  choose('days','가능한 요일','월|화|수|목|금|토|일|조율 가능',true,true),
  choose('time','가능한 시간대','오전|오후|저녁|조율 가능',true,true),
  note('specific','구체적인 시간이나 요청사항','단답형')]
 const history=(id:string,label:string,detail:string)=>[
  {...choose(id,label,'있어요|없어요'),sensitive:true},
  {...note(id+'Details',detail,'장문형'),when:id,equals:'있어요',sensitive:true}]
-const basic=[note('job','직업 또는 현재 하는 일','단답형')]
+const basic=[
+ note('about','03  나와 가족','제목'),
+ note('job','직업 또는 현재 하는 일','단답형'),
+ choose('marriage','현재 결혼 상태는 어떻게 되세요?','미혼|기혼|사실혼|별거|이혼|사별|기타|답변하지 않을래요'),
+ choose('family','가족으로 생각하는 분들을 모두 골라 주세요.','부모|형제·자매|배우자·파트너|자녀|조부모|기타',true),
+ {...note('familyNote','가족관계에 대해 더 알려주고 싶은 점이 있나요?','장문형'),max:600}
+]
 export const defaults:Doc[]=[
  doc('counseling','개인상담 신청서',[
  note('first','01  상담 주제','제목'),
@@ -41,10 +47,10 @@ export const defaults:Doc[]=[
  ...basic,...timing]),
  doc('privacy','개인정보 및 민감정보 수집·이용 동의서',[
  note('personal','개인정보 수집·이용','제목'),
- note('info','이름, 연락처, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변과 할인 신청 여부를 접수 확인과 일정 조율, 연락에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
+ note('info','이름, 연락처, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(선택 항목인 결혼 상태와 가족관계 포함)을 신청 내용 확인과 일정 조율, 연락에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
  note('consent','개인정보 수집·이용에 동의합니다.','동의',true),
  note('health','민감정보 수집·이용','제목'),
- note('healthInfo','신청 내용에 포함된 건강 상태와 상담·치료 및 검사 경험, 복약 정보을 신청 검토에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하고 목적 달성 시 지체 없이 파기합니다. 거부해도 신청할 수 있습니다. 거부 시 건강정보를 제외해 주세요. 문의·철회 oups1004@gmail.com'),
+ note('healthInfo','신청 내용에 포함된 건강 상태와 상담·치료 및 검사 경험, 복약 정보를 신청 검토에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하고 목적 달성 시 지체 없이 파기합니다. 거부해도 신청할 수 있습니다. 거부 시 건강정보를 제외해 주세요. 문의·철회 oups1004@gmail.com'),
  note('sensitiveConsent','민감정보 수집·이용에 동의합니다.','동의')]),
  doc('session','개인심리상담 동의서',[
  note('a','상담 진행과 선택의 권리','제목'),note('b','상담은 서로 합의한 목표와 일정에 따라 회기당 60분 진행합니다. 질문에 답하지 않거나 상담을 중단할 수 있습니다. 심리검사는 필요성과 비용을 먼저 안내하고 동의를 받아 진행합니다. 예약 변경과 취소·환불은 결제 전 안내한 기준에 따릅니다.'),

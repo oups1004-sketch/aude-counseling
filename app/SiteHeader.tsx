@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -92,7 +93,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
             {label}
           </a>
         ))}
-        <a href={signedIn?"/account":"/account?mode=login"}>{signedIn?"내 상담실":"로그인"}</a>
+        <Link onClick={()=>setMenuOpen(false)} href={signedIn?"/account":"/account?mode=login"}>{signedIn?"내 상담실":"로그인"}</Link>
         <button className={`siteConsultCta${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounseling}>
           {counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}
         </button>
@@ -100,4 +101,5 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
     </header>
   );
 }
+
 

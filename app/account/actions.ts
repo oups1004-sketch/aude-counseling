@@ -1,5 +1,6 @@
 "use server";
 
+import {cache} from "react";
 import {regionValue} from "./regions";
 import {contactValue,type Channel} from "./contact";
 import {smsReady,sendCode,validBirth,verifyCode} from "./phone";
@@ -16,7 +17,8 @@ export async function requestCode(channel:Channel,value:string,reset=false) {
 }
 
 
-export async function currentMember() {
+export async function currentMember() {return lookupMember()}
+const lookupMember=cache(async function lookupMember(){
   const preview=await admin();
   if (!preview && !smsReady) return null;
   const cookie=preview?"aude_member_preview":"aude_verified_member";
@@ -25,7 +27,7 @@ export async function currentMember() {
   const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&withdrawn_at=is.null&select=id,name,phone,email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
-}
+})
 
 export async function submitAccount(form: FormData) {
   const preview=await admin();
@@ -49,9 +51,10 @@ export async function submitAccount(form: FormData) {
     if(!r||!(await r.json()).length)redirect("/account?error=withdraw");
     jar.delete(cookie);jar.delete({name:"aude_login_retry",path:"/account"});redirect("/account?withdrawn=1");
   }
-  const channel=String(form.get("channel")??"") as Channel;
+  const identifier=action==="login"&&form.has("identifier")?String(form.get("identifier")).trim():null;
+  const channel:Channel=identifier===null?String(form.get("channel")??"") as Channel:identifier.includes("@")?"email":"sms";
   const column=channel==="email"?"email":"phone";
-  const contact=contactValue(channel,form.get(column));
+  const contact=contactValue(channel,identifier??form.get(column));
   const phone=contactValue("kakao",form.get("phone"));
   // A number entered for contact only must never be used for login or recovery.
   const target=base+"?preview=is."+preview+"&withdrawn_at=is.null&"+column+"=eq."+encodeURIComponent(contact)

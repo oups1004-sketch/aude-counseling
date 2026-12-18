@@ -1,15 +1,18 @@
 "use client";
+import './apply-flow.css'
 import {Fields} from "../forms/Fields";
 import type {Doc} from "../forms/model";
-import {useState} from "react";
+import {useState,useRef,useEffect} from "react";
 import {singleAssessmentTests} from "../prices";
 
 export default function ServicePicker({intent,forms}:{intent?:string,forms?:Doc[]}) {
   const [service,setService]=useState(intent==="assessment"?"단일 심리검사":"개인상담 · 60분");
+  const start=useRef<HTMLDivElement>(null)
+  useEffect(()=>{if(intent)start.current?.closest("details")?.scrollIntoView({block:"start"})},[intent])
   const key=service==="개인상담 · 60분"?"counseling":"assessment";
   const docs=forms?[forms.find(d=>d.key===key)!,forms.find(d=>d.key==="privacy")!]:[];
   return <>
-    <div className="applyChoice" role="group" aria-label="신청 항목">
+    <div ref={start} className="applyChoice" role="group" aria-label="신청 항목">
     {['개인상담 · 60분','단일 심리검사','심리검사 패키지','맞춤형 검사'].map((v,i)=><button key={v} type="button" aria-pressed={v===service} onClick={()=>setService(v)}>{['개인상담','단일 검사','검사 패키지','맞춤형 검사'][i]}</button>)}</div>
     <input type="hidden" name="service" value={service}/>
     <div className="applyIntro">
@@ -26,7 +29,7 @@ export default function ServicePicker({intent,forms}:{intent?:string,forms?:Doc[
     {service==="심리검사 패키지" && <p>기본 성격검사 · 140,000원<br/>MMPI-2 + TCI + SCT · 해석상담 80분</p>}
     {service==="맞춤형 검사" && <p>검사 구성과 비용은 진행 전에 안내드립니다.</p>}
     </div>
-    {forms&&<><input type="hidden" name="versions" value={docs.map(d=>d.rev).join(',')}/><Fields key={key} docs={[docs[1],docs[0]]}/></>}
+    {forms&&<><input type="hidden" name="versions" value={docs.map(d=>d.rev).join(',')}/><Fields flow key={key} docs={[docs[1],docs[0]]}/></>}
   </>;
 }
 

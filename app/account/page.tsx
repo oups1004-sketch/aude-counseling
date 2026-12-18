@@ -1,3 +1,5 @@
+import {Suspense} from "react";
+import AuthButton from "./AuthButton";
 import {cookies} from "next/headers";
 import Region from "./Region";
 import {Privacy} from "../Privacy";
@@ -35,7 +37,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
     <div className="accountHeading"><small>AUDE</small>
     <h1>{member ? "내 상담실" : signup ? "회원가입" : reset?"비밀번호 찾기":"로그인"}</h1></div>
     {member ? <>
-      <Desk intent={intent} member={member} error={error} saved={saved}/>
+      <Suspense fallback={<p role="status">상담실을 열고 있어요…</p>}><Desk intent={intent} member={member} error={error} saved={saved}/></Suspense>
       <div className="accountEnd"><form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
       <details><summary>회원 탈퇴</summary><form action={submitAccount}><p>탈퇴하면 내 상담실을 이용할 수 없습니다. 상담·거래 기록 중 보관이 필요한 정보는 별도 검토 후 파기됩니다.</p><label><input type="checkbox" name="confirmWithdrawal" required/> 탈퇴에 동의합니다.</label><button name="action" value="withdraw">탈퇴하기</button></form></details></div>
     </> : <>
@@ -57,7 +59,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
           </div></fieldset>
         </>}
         {signup&&<Region/>}
-        <PhoneField login={!reset&&!signup} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} initialValue={retry} preview={preview}/>
+        {!signup&&!reset?<label>휴대전화 번호 또는 이메일<input key={retry} name="identifier" type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} defaultValue={retry} placeholder="가입할 때 인증한 번호 또는 이메일"/></label>:<PhoneField login={false} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} initialValue={retry} preview={preview}/>}
         <label>{reset?"새 비밀번호":"비밀번호"}<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={signup||reset?"new-password":"current-password"} placeholder="8자 이상"/></label>
         {(signup||reset) && <>
           <label>비밀번호 확인<input name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password"/></label>
@@ -66,7 +68,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{via?
           {signup && <label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}
         </>}
         {error && <p role="alert">{errors[error]}</p>}
-        <button disabled={(!preview||reset) && !smsReady} name="action" value={signup?"signup":reset?"reset":"login"}>{signup?"가입하기":reset?"비밀번호 변경":"로그인"}</button>
+        <AuthButton disabled={(!preview||reset) && !smsReady} action={signup?"signup":reset?"reset":"login"}/>
       </form>
       <nav className="authLinks">
         {(!signup && !reset)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
