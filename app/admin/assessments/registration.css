@@ -1,0 +1,37 @@
+dialog.examDialog{border:0;border-radius:24px;background:white;color:#172336;width:min(568px,94vw);max-width:none;max-height:none;margin:auto;padding:0;box-shadow:0 24px 85px #0a224538;font:14px/1.4 system-ui,sans-serif;letter-spacing:-.02em}
+.examDialog::backdrop{background:#0b1d3959;backdrop-filter:blur(4px)}
+.examDialog *{box-sizing:border-box;font:inherit;letter-spacing:inherit}
+.examDialog form{display:flex;flex-direction:column;max-height:92dvh;margin:0}
+.examDialog header,.examDialog footer{padding:18px 26px;background:white;flex:none}
+.examDialog header,.examDialog .examCost,.examDialog .examPack{display:flex;align-items:center;justify-content:space-between}
+.examDialog h2,.examDialog h3,.examDialog p{margin:0}
+.examDialog h2{font-size:21px;font-weight:750}
+.examDialog h3,.examDialog label{display:block;font-weight:650}
+.examDialog h3{margin:7px 0 0}
+.examDialog small{font-size:12px;color:#66768d;font-weight:450;margin-left:5px}
+.examScroll{overflow:auto;overscroll-behavior:contain;padding:3px 26px 20px}
+.examDialog fieldset{display:grid;gap:12px;min-width:0;border:0;margin:0;padding:0}
+.examDialog button,.examDialog input,.examDialog select{color:#314259;border:1px solid #dce3ed;border-radius:11px;background:white;padding:10px;min-width:0;cursor:pointer;font-weight:550}
+.examDialog input,.examDialog select{width:100%;margin-top:5px;font-size:16px}
+.examDialog header button{border:none;background:#f2f5f9;border-radius:50%;width:32px;height:32px;padding:0;font-size:22px}
+.examDialog button[aria-pressed=true]{color:#1757bd;background:#eff6ff;border-color:#508aeb}
+.examDialog .examPack{padding:13px 15px;text-align:left;font-weight:700}
+.examPack small,.examCost small{display:block;margin:3px 0 0}
+.examPack b{color:#245dbb;font-weight:650;white-space:nowrap}
+.examSwitch,.examActions,.examTime{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.examSwitch{border-radius:13px;background:#f2f5f9;padding:4px}
+.examDialog .examSwitch button{border:0;background:transparent;padding:9px 2px;font-size:13px}
+.examDialog .examSwitch button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #17233619}
+.examChips,.examSummary{display:flex;gap:7px;flex-wrap:wrap}
+.examDialog .examChips button{padding:9px 13px;border-radius:20px}
+.examTime{grid-template-columns:minmax(0,1fr) 86px}
+.examDialog footer{border-top:1px solid #e7ecf3;max-height:44dvh;overflow:auto}
+.examSummary{max-height:68px;overflow:auto;margin-bottom:9px}
+.examDialog .examSummary button{border:0;background:#edf4ff;color:#2458a7;padding:5px 9px;font-size:13px;overflow-wrap:anywhere}
+.examDialog .examCost input{margin:0 4px 0 auto;padding:5px;width:53%;font-size:22px;font-weight:700;text-align:right;border:none;border-radius:0;border-bottom:1px solid #c6d4e7;cursor:text;color:#172336}
+.examActions{grid-template-columns:1fr 2.5fr;margin-top:15px;gap:10px}
+.examDialog .examActions button{padding:13px;font-size:15px;font-weight:650}
+.examDialog .examActions button:last-child{background:#245fc6;color:white;border-color:transparent}
+.examDialog button:disabled{opacity:.48;cursor:default}
+.examDialog p{color:#ac2929;margin-top:8px}
+@media(max-width:640px){dialog.examDialog{margin:auto 0 0;width:100%;border-radius:22px 22px 0 0}.examDialog form{max-height:96dvh}.examDialog header,.examDialog footer{padding:15px 17px}.examDialog footer{padding-bottom:max(15px,env(safe-area-inset-bottom))}.examScroll{padding:2px 17px 18px}.examDialog .examChips button{padding:9px 11px}.examDialog .examPack{font-size:13px;padding:12px 9px}}

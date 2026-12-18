@@ -1,3 +1,4 @@
+import {slots} from '../../../lib/exam-order'
 import {notify} from '../../../forms/delivery'
 import {getOperations} from '../../../lib/operations'
 import { validDate } from '../../../lib/operations-model';
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
     const data = await client(params.get("clientId") || "");
-    const records = (Array.isArray(data.assessments) ? data.assessments : []) as RecordItem[];
+    const records = (slots(data.assessments)) as RecordItem[];
     const record = records.find((r) => r.id === params.get("recordId") && !r.deletedAt);
     const file = params.get("kind") === "summary" ? record?.summaryFile : record?.resultFile;
     if (!file) return NextResponse.json({ error: "파일을 찾지 못했습니다." }, { status: 404 });
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
     if (totalBytes > 4194304) throw new Error("두 PDF 파일의 합계는 4MB 이하여야 합니다.");
     const id = clean(form.get("clientId"), 80);
     const data = await client(id);
-    const records = (Array.isArray(data.assessments) ? [...data.assessments] : []) as RecordItem[];
+    const records = (slots(data.assessments)) as RecordItem[];
     const editId = clean(form.get("recordId"), 80);
     const old = records.find((r) => r.id === editId);
     const requestId=clean(form.get("requestId"),80);

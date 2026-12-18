@@ -1,3 +1,4 @@
+import {slots} from '../../../lib/exam-order'
 import {chargeTotals,chargeStatus} from "../../../lib/operations-model"
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -55,7 +56,7 @@ function clientItem(row: DbRow) {
     goal:text(data.counselingGoal,2000),
     complaint:text(data.primaryComplaint,4000),
     memo: text(data.clientMemo, 5000) || null,
-    assessments: Array.isArray(data.assessments) ? data.assessments : [],
+    assessments: slots(data.assessments),
     sessions,
     sessionCount: sessions.length,
     sourceReason: text(data.reason, 1000) || null,

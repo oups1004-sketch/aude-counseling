@@ -1,15 +1,16 @@
 import { seoulDate } from './operations-model';
 import type { OperationRow } from './operations-model';
-export type AssessmentEntry={key:string;id:string;usage?:string;fee?:string;price?:number;chargeId?:string;completedDate?:string;scheduledDate?:string;source:'slot'|'tat'|'rorschach';clientId:string;clientName:string;service:string;testName:string;date:string;manualInterpretationDate:string;interpretationDate:string;scheduledAt:string;appointmentId:string;status:string;deletedAt?:string;stockItemId?:string;updatedAt?:string;legacyCompleted?:boolean};
+export type AssessmentEntry={orderId?:string;examAppointmentId?:string;examTime?:string;examDone?:boolean;key:string;id:string;usage?:string;fee?:string;price?:number;chargeId?:string;completedDate?:string;scheduledDate?:string;source:'slot'|'tat'|'rorschach';clientId:string;clientName:string;service:string;testName:string;date:string;manualInterpretationDate:string;interpretationDate:string;scheduledAt:string;appointmentId:string;status:string;deletedAt?:string;stockItemId?:string;updatedAt?:string;legacyCompleted?:boolean};
 export type StockItem={id:string;name:string;format:string;purchased:number;adjustment:number;used:number;remaining:number;movements:StockMovement[]};
 export type StockMovement={id:string;itemId:string;name:string;format:string;date:string;quantity:number;amount?:number;kind:'purchase'|'initial'|'adjustment';note:string};
 export function linkInterpretation(entry:AssessmentEntry,appointments:OperationRow[]):AssessmentEntry {
+ const exam=entry.orderId&&appointments.find(r=>r.data.examOrder===entry.orderId&&r.data.clientId===entry.clientId&&!r.data.archived&&r.data.kind==='투사검사 실시'&&['예약','완료'].includes(r.data.status||''))
  const linked=appointments.filter(r=>r.data.clientId===entry.clientId&&(r.data.assessmentKeys||[]).includes(entry.key)&&!r.data.archived);
  const completed=linked.filter(r=>r.data.status==='완료').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
  const reserved=linked.filter(r=>r.data.status==='예약').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
  const interpretationDate=entry.manualInterpretationDate||(completed?.data.startAt?seoulDate(completed.data.startAt):'');
  const done=!!interpretationDate||!!entry.legacyCompleted;
- return {...entry,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||(entry.scheduledDate?entry.scheduledDate+'T00:00:00+09:00':''),appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved||entry.scheduledDate?'해석 예정':entry.status==='발송 전'?'검사 대기':'검사 진행 중'};
+ return {...entry,examAppointmentId:exam?exam.id:undefined,examDone:!!exam&&exam.data.status==='완료',examTime:exam&&exam.data.status==='예약'?exam.data.startAt:undefined,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||(entry.scheduledDate?entry.scheduledDate+'T00:00:00+09:00':''),appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved||entry.scheduledDate?'해석 예정':entry.status==='발송 전'&&!exam?'검사 대기':'검사 진행 중'};
 }
 export function stockSummary(movements:StockMovement[],entries:AssessmentEntry[],usage:Record<string,number>={}):StockItem[]{
  const items=new Map<string,StockItem>();
@@ -22,9 +23,10 @@ export function stockSummary(movements:StockMovement[],entries:AssessmentEntry[]
 
 
 export function bookingGroup(entries:AssessmentEntry[], key:string){
- const anchor=entries.find(e=>e.key===key&&!e.deletedAt&&!e.appointmentId&&['검사 진행 중','해석 예정'].includes(e.status));
+ const anchor=entries.find(e=>e.key===key&&!e.deletedAt&&!e.appointmentId&&(e.orderId||['검사 진행 중','해석 예정'].includes(e.status))&&e.status!=='해석 완료');
  if(!anchor)return [];
+ if(anchor.orderId)return entries.filter(e=>e.clientId===anchor.clientId&&e.orderId===anchor.orderId&&!e.deletedAt&&!e.appointmentId&&e.status!=='해석 완료')
  if(anchor.status==='해석 예정')return [anchor];
  return entries.filter(e=>e.clientId===anchor.clientId&&!e.deletedAt&&!e.appointmentId&&
-   e.status==='검사 진행 중'&&e.usage===anchor.usage&&e.service===anchor.service);
+   !e.orderId&&e.status==='검사 진행 중'&&e.usage===anchor.usage&&e.service===anchor.service);
 }

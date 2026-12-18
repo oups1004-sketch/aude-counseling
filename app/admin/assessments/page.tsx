@@ -4,8 +4,10 @@ import OfficeLoading from "../loading";
 import { FormEvent,useMemo,useCallback,useEffect,useState } from 'react';
 import Link from 'next/link';
 
+import {direct} from '../../lib/exam-order'
 import {Fragment} from 'react'
 import dynamic from 'next/dynamic'
+const Registration=dynamic(()=>import('./Registration'))
 const Records=dynamic(()=>import('../AssessmentRecords'))
 const ProjectiveTests=dynamic(()=>import('./ProjectiveTests'),{loading:()=> <OfficeLoading/>});
 import { paymentMethods,seoulDate,seoulLocal } from '../../lib/operations-model';
@@ -19,7 +21,21 @@ export default function Assessments(){
  const load=useCallback(async()=>{const d=await api();setEntries(d.entries);setStock(d.stock);},[]);
  useEffect(()=>{setView(new URLSearchParams(location.search).get('view')==='projective'?'projective':'overview');load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  useEffect(()=>{const refresh=()=>{if(!dirty&&view!=='projective')void load().catch(e=>setError(e.message));};window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh);},[dirty,view,load]);
- const visible=useMemo(()=>entries.filter(e=>!e.deletedAt&&(status==='전체'||e.status===status)&&(service==='전체'||(service==='개인상담'?(e.usage?e.usage==='개인상담 중 심리검사':e.service.includes('개인상담')||e.service.includes('온라인')):(e.usage?e.usage==='심리검사 신청':!e.service.includes('개인상담')&&!e.service.includes('온라인'))))&&`${e.clientName} ${e.testName}`.toLowerCase().includes(query.toLowerCase())),[entries,status,service,query]);
+ const visible=useMemo(()=>{
+  const groups=new Map<string,AssessmentEntry[]>()
+  for(const e of entries){
+   if(e.deletedAt)continue
+   const k=e.clientId+':'+(e.orderId||e.key)
+   const list=groups.get(k)
+   if(list)list.push(e);else groups.set(k,[e])
+  }
+  return Array.from(groups.values()).filter(list=>{
+   const e=list[0],personal=e.usage?e.usage==='개인상담 중 심리검사':/개인상담|온라인/.test(e.service)
+   return (service==='전체'||personal===(service==='개인상담'))&&
+    (status==='전체'||list.some(t=>t.status===status)||status==='실시 예정'&&!!e.examTime)&&
+    [e.clientName,...list.map(t=>t.testName)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+  })
+ },[entries,status,service,query])
  async function toggle(e:AssessmentEntry){
  if(dirty&&!confirm('작성 중인 내용을 버릴까요?'))return
  setDirty(false)
@@ -28,8 +44,22 @@ export default function Assessments(){
  try{const res=await officeFetch('/api/admin/clients?client='+e.clientId);if(!res.ok)throw Error();const [c]=await res.json();setRecords(old=>({...old,[e.clientId]:c.assessments||[]}))}catch{setError('검사 기록을 열지 못했습니다.');expand('')}
  }
  function tab(v:string){if(register&&!confirm("등록 중인 검사를 취소할까요?"))return;setRegister(false);if(dirty&&!confirm('저장하지 않은 입력을 버리고 이동할까요?'))return;expand('');setDirty(false);setView(v);setError('');if(v!=='projective')void load().catch(e=>setError(e.message));}
- return <main data-office-dirty={dirty} className="adminShell adminDesign" onClickCapture={e=>{if(dirty&&(e.target as HTMLElement).closest('a')&&!confirm('저장하지 않은 입력을 버리고 이동할까요?')){e.preventDefault();e.stopPropagation();}}}><section className="adminDashboard workspacePage assessmentHub"><div className="hubHeading"><div><h1>심리검사</h1></div>{view==="overview"&&<button className="hubPrimary" onClick={()=>setRegister(v=>!v)}>＋ 검사 등록</button>}</div>{notice&&<p role="status">{notice}</p>}{register&&view==="overview"&&<Registration onClose={()=>setRegister(false)} onSaved={async n=>{setNotice(n);setRegister(false);await load()}}/>}<nav className="hubTabs" aria-label="심리검사 메뉴">{[['overview','검사 현황'],['projective','투사검사'],['stock','검사지 재고']].map(([v,label])=><button key={v} aria-pressed={view===v} onClick={()=>tab(v)}>{label}</button>)}</nav>{error&&<p role="alert" className="hubError">{error} <button onClick={()=>{setError('');void load().catch(e=>setError(e.message));}}>다시 불러오기</button></p>}
- {view==='projective'?<ProjectiveTests onDirty={setDirty}/>:loading?<OfficeLoading />:view==='stock'?<StockPanel stock={stock} entries={entries} onSaved={load} onDirty={setDirty}/>:<><div className="hubFilters"><input aria-label="내담자·검사 검색" placeholder="내담자 또는 검사명 검색" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="해석 상태" value={status} onChange={e=>setStatus(e.target.value)}>{['전체','검사 대기','검사 진행 중','해석 예정','해석 완료'].map(s=><option key={s}>{s}</option>)}</select><select aria-label="이용 구분" value={service} onChange={e=>setService(e.target.value)}>{['전체','개인상담','검사·해석상담'].map(s=><option key={s}>{s}</option>)}</select></div><div className="hubTableWrap"><table className="hubTable"><thead><tr><th>내담자</th><th>이용 구분</th><th>검사</th><th>전송·실시일</th><th>금액</th><th>해석 예정</th><th>실제 해석일</th><th>상태</th></tr></thead><tbody>{visible.map(e=><Fragment key={e.key}><tr onClick={ev=>{if(!(ev.target as HTMLElement).closest('a'))void toggle(e)}} style={{cursor:'pointer'}}><td><button className="examName" aria-expanded={expanded===e.key}>{e.clientName} {expanded===e.key?'⌃':'⌄'}</button></td><td>{e.usage||e.service||'구분 미입력'}</td><td>{e.testName}</td><td>{e.date||'—'}</td><td>{e.price===undefined?'—':e.price.toLocaleString()+'원'}</td><td>{e.scheduledAt?e.appointmentId?<Link href={`/admin/calendar?client=${e.clientId}&appointment=${e.appointmentId}`}>{seoulLocal(e.scheduledAt).replace('T',' ')}</Link>:<Link prefetch={false} href={`/admin/calendar?client=${e.clientId}&interpret=${encodeURIComponent(e.key)}&new=${e.scheduledDate}`}>{e.scheduledDate} · 등록</Link>:e.status==='검사 진행 중'?<Link prefetch={false} href={`/admin/calendar?client=${e.clientId}&interpret=${encodeURIComponent(e.key)}`}>해석 일정 등록</Link>:'—'}</td><td>{e.interpretationDate||(e.legacyCompleted?'완료 · 날짜 미입력':'—')}</td><td><span className={'hubBadge '+(e.status==='해석 완료'?'done':e.status==='해석 예정'?'reserved':'waiting')}>{e.status}</span></td></tr>{expanded===e.key&&<tr><td className="examBody" colSpan={8}>{records[e.clientId]?<Records key={e.key} focusKey={e.key} clientName={e.clientName} clientId={e.clientId} initial={records[e.clientId]} onDirty={setDirty} onRecordsChange={list=>{setRecords({[e.clientId]:list});void load().catch(()=>setError('다시 불러와 주세요.'))}}/>:'불러오는 중…'}</td></tr>}</Fragment>)}</tbody></table>{!visible.length&&<p className="hubEmpty">검사 기록 없음</p>}</div></>}
+ return <main data-office-dirty={dirty} className="adminShell adminDesign" onClickCapture={e=>{if(dirty&&(e.target as HTMLElement).closest('a')&&!confirm('저장하지 않은 입력을 버리고 이동할까요?')){e.preventDefault();e.stopPropagation();}}}><section className="adminDashboard workspacePage assessmentHub"><div className="hubHeading"><div><h1>심리검사</h1></div>{view==="overview"&&<button className="hubPrimary" disabled={dirty} onClick={()=>setRegister(v=>!v)}>＋ 검사 등록</button>}</div>{notice&&<p role="status">{notice}</p>}{register&&view==="overview"&&<Registration onClose={()=>setRegister(false)} onSaved={async n=>{setNotice(n);setRegister(false);setQuery("");setService("전체");setStatus("전체");await load().catch(()=>setError("등록 완료 · 목록을 새로고침해 주세요."))}}/>}<nav className="hubTabs" aria-label="심리검사 메뉴">{[['overview','검사 현황'],['projective','투사검사'],['stock','검사지 재고']].map(([v,label])=><button key={v} aria-pressed={view===v} onClick={()=>tab(v)}>{label}</button>)}</nav>{error&&<p role="alert" className="hubError">{error} <button onClick={()=>{setError('');void load().catch(e=>setError(e.message));}}>다시 불러오기</button></p>}
+ {view==='projective'?<ProjectiveTests onDirty={setDirty}/>:loading?<OfficeLoading />:view==='stock'?<StockPanel stock={stock} entries={entries} onSaved={load} onDirty={setDirty}/>:<><div className="hubFilters"><input aria-label="내담자·검사 검색" placeholder="내담자 또는 검사명 검색" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="해석 상태" value={status} onChange={e=>setStatus(e.target.value)}>{['전체','실시 예정','검사 대기','검사 진행 중','해석 예정','해석 완료'].map(s=><option key={s}>{s}</option>)}</select><select aria-label="이용 구분" value={service} onChange={e=>setService(e.target.value)}>{['전체','개인상담','검사·해석상담'].map(s=><option key={s}>{s}</option>)}</select></div><div className="hubTableWrap"><table className="hubTable"><thead><tr><th>내담자</th><th>이용 구분</th><th>검사 구성</th><th>총 금액</th><th>상태</th><th>일정</th></tr></thead><tbody>{visible.map(list=>{
+ const e=list[0],open=list.find(t=>!t.appointmentId&&t.status!=='해석 완료'),reserved=list.find(t=>t.appointmentId&&t.scheduledAt)
+ const state=e.examTime?'실시 예정':reserved?'해석 예정':list.every(t=>t.status==='해석 완료')?'해석 완료':list.some(t=>t.status==='검사 진행 중')?'검사 진행 중':open?.status||e.status
+ const href='/admin/calendar?client='+e.clientId
+ return <Fragment key={e.key}><tr onClick={ev=>{if(!(ev.target as HTMLElement).closest('a'))void toggle(e)}} style={{cursor:'pointer'}}>
+ <td><button className="examName" aria-expanded={expanded===e.key}>{e.clientName} {expanded===e.key?'⌃':'⌄'}</button></td>
+ <td>{e.usage||e.service||'구분 미입력'}</td>
+ <td style={{whiteSpace:'normal',minWidth:145,maxWidth:265,overflowWrap:'anywhere'}}>{list.map(t=>t.testName).join(' · ')}</td>
+ <td>{e.price===undefined?'—':e.fee==='3회기 무료'?'상담 포함':e.price.toLocaleString('ko-KR')+'원'}</td>
+ <td><span className={'hubBadge '+(state==='해석 완료'?'done':state.endsWith('예정')?'reserved':'waiting')}>{state}</span></td>
+ <td>{e.orderId&&!e.examTime&&!e.examDone&&list.some(t=>direct.includes(t.testName)&&t.status!=='해석 완료'&&!t.appointmentId)&&<div><Link prefetch={false} href={href+'&exam='+e.orderId}>실시 일정 등록</Link></div>}{e.examTime&&<div><Link href={href+'&appointment='+e.examAppointmentId}>실시 {seoulLocal(e.examTime).replace('T',' ')}</Link></div>}
+ {reserved&&<div><Link href={href+'&appointment='+reserved.appointmentId}>해석 {seoulLocal(reserved.scheduledAt).replace('T',' ')}</Link></div>}
+ {open&&(open.orderId||open.status!=='검사 대기')?<Link prefetch={false} href={href+'&interpret='+encodeURIComponent(open.key)+(open.scheduledDate?'&new='+open.scheduledDate:'')}>{open.scheduledDate} 해석 일정 등록</Link>:!reserved&&!e.examTime&&e.interpretationDate}</td></tr>
+ {expanded===e.key&&<tr><td className="examBody" colSpan={6}>{records[e.clientId]?<Records key={e.key} focusKey={e.key} orderId={e.orderId} clientName={e.clientName} clientId={e.clientId} initial={records[e.clientId]} onDirty={setDirty} onRecordsChange={list=>{setRecords({[e.clientId]:list});void load().catch(()=>setError('다시 불러와 주세요.'))}}/>:'불러오는 중…'}</td></tr>}</Fragment>
+ })}</tbody></table>{!visible.length&&<p className="hubEmpty">검사 기록 없음</p>}</div></>}
  </section></main>;
 }
 function StockPanel({stock,entries,onSaved,onDirty}:{stock:StockItem[];entries:AssessmentEntry[];onSaved:()=>Promise<void>;onDirty:(value:boolean)=>void}){
@@ -41,9 +71,3 @@ function StockPanel({stock,entries,onSaved,onDirty}:{stock:StockItem[];entries:A
 }
 
 
-function Registration({onClose,onSaved}:{onClose:()=>void;onSaved:(notice:string)=>Promise<void>}){
- const [clients,setClients]=useState<{id:string;name:string;clientCode:string}[]>([]),[usage,setUsage]=useState('심리검사 신청'),[fee,setFee]=useState('일반'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[requestId]=useState(()=>crypto.randomUUID())
- useEffect(()=>{officeFetch('/api/admin/clients?view=schedule').then(r=>{if(!r.ok)throw Error();return r.json()}).then(setClients).catch(()=>setError('내담자를 불러오지 못했습니다.'))},[])
- async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);setBusy(true);setError('');try{const r=await officeFetch('/api/admin/assessment-registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,clientId:f.get('clientId'),testName:f.get('testName'),usage,fee,amount:fee==='3회기 무료'?0:Number(f.get('amount'))})});const d=await r.json();if(!r.ok)throw Error(d.error);await onSaved(d.notice)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- return <form className="hubStockForm" data-office-dirty="true" onSubmit={submit}><fieldset disabled={busy} className="hubFieldset"><div className="hubFormGrid"><label>내담자<select required name="clientId"><option value="">선택</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}</select></label><label>검사명<input name="testName" required maxLength={100} placeholder="예: MMPI-2, TCI"/></label><label>이용 구분<select value={usage} onChange={e=>{setUsage(e.target.value);setFee('일반')}}><option>심리검사 신청</option><option>개인상담 중 심리검사</option></select></label><label>요금 적용<select value={fee} onChange={e=>setFee(e.target.value)}><option>일반</option><option>직접 입력</option>{usage==='개인상담 중 심리검사'&&<option>3회기 무료</option>}</select></label><label>검사 금액<input required type="number" name="amount" min={0} max={1000000000} disabled={fee==='3회기 무료'} key={fee} defaultValue={fee==='3회기 무료'?0:60000}/></label></div></fieldset>{error&&<p role="alert">{error}</p>}<div className="hubActions"><button type="button" disabled={busy} onClick={onClose}>취소</button><button className="hubPrimary" disabled={busy}>{busy?'등록 중…':'등록'}</button></div></form>
-}

@@ -24,6 +24,16 @@ export async function validateOperation(type:OperationType,input:Record<string,u
   const duration=amount(input.duration,true);if(duration<10||duration>480)throw new Error('일정은 10~480분으로 입력해 주세요.');
   if(input.kind==='검사 실시')input.kind='투사검사 실시';
   if(!appointmentKinds.includes(input.kind as never)||!appointmentStatuses.includes(input.status as never))throw new Error('일정 종류와 상태를 확인해 주세요.');
+  const examOrder=old?.examOrder||input.examOrder;
+  if(examOrder){
+   if(typeof examOrder!=='string'||!validId(examOrder)||input.kind!=='투사검사 실시')throw Error('투사검사 신청 정보를 확인해 주세요.');
+   if(!old){
+    const [source,appointments]=await Promise.all([assessmentSources(String(input.clientId)),getOperations(String(input.clientId),true)]);
+    if(!source.entries.some(e=>e.orderId===examOrder&&!e.deletedAt&&['HTP','KFD','TAT','Rorschach'].includes(e.testName)))throw Error('해당 내담자의 투사검사 신청을 찾을 수 없습니다.');
+    if(appointments.some(a=>a.id!==input.requestId&&a.data.examOrder===examOrder&&!a.data.archived&&['예약','완료'].includes(a.data.status||'')))throw Error('이미 등록한 실시 일정입니다.');
+   }
+   fields.examOrder=examOrder;
+  }
   const keys=input.assessmentKeys===undefined?(old?.assessmentKeys||[]):input.assessmentKeys;
   if(!Array.isArray(keys)||keys.length>200||keys.some(k=>typeof k!=='string')||new Set(keys).size!==keys.length)throw new Error('해석할 검사를 확인해 주세요.');
   if(keys.length){
