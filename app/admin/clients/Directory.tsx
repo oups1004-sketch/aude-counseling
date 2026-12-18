@@ -1,4 +1,5 @@
 "use client";
+import OfficeSegments from '../OfficeSegments'
 import ScrollList from '../ScrollList'
 
 import {createContext,useContext,useRef} from 'react'
@@ -117,7 +118,20 @@ export default function Directory(ctx:Context) {
     return () => { active = false; clearInterval(timer); };
   }, [auth, selected]);
 
-  const filtered=useMemo(()=>clients.filter(c=>(filter===(statuses.includes(c.status)?c.status:'진행'))&&(serviceFilter==='전체'||c.serviceTypes?.includes(serviceFilter))&&matches(query,c.clientCode,c.name,c.contact,c.service)),[clients,filter,serviceFilter,query])
+  const buckets=useMemo(()=>{
+    const groups=new Map<string,Client[]>()
+    for(const c of clients){
+      if(serviceFilter!=='전체'&&!c.serviceTypes?.includes(serviceFilter))continue
+      if(!matches(query,c.clientCode,c.name,c.contact,c.service))continue
+      const key=statuses.includes(c.status)?c.status:'진행'
+      const group=groups.get(key)
+      if(group)group.push(c)
+      else groups.set(key,[c])
+    }
+    return groups
+  },[clients,serviceFilter,query])
+  const filtered=buckets.get(filter)||[]
+  const unreadIds=useMemo(()=>new Set(unread),[unread])
   if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
@@ -127,11 +141,11 @@ export default function Directory(ctx:Context) {
       <section>
         <header><h1>내담자 관리 <small className="peopleCount" aria-live="polite">{filtered.length}명</small></h1>
         <div className="peopleTools"><select aria-label="서비스 유형" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>{['전체','개인상담','심리검사'].map(v=><option key={v} value={v}>{v==='전체'?'전체 서비스':v}</option>)}</select><PeopleSearch query={query} change={change}/></div></header>
-        <div className="caseFilters" role="group" aria-label="상담 상태">{statuses.map(v=><button type="button" key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{v==='진행'?'진행 중':v} <span>{clients.filter(c=>(statuses.includes(c.status)?c.status:'진행')===v&&(serviceFilter==='전체'||c.serviceTypes?.includes(serviceFilter))&&matches(query,c.clientCode,c.name,c.contact,c.service)).length}</span></button>)}</div>
+        <div className="caseFilters" role="group" aria-label="상담 상태">{statuses.map(v=><button type="button" key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{v==='진행'?'진행 중':v} <span>{buckets.get(v)?.length||0}</span></button>)}</div>
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"||serviceFilter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <ScrollList box={box}>{filtered.map(client=>{
-            const fresh=unread.includes(client.id)
+            const fresh=unreadIds.has(client.id)
             const info=[displayPhone(client.contact)||'보기','보기',client.sessionCount+'회기',(client.tests?.length||0)+'건',client.balance||'보기',fresh?'새 메시지':'열기']
             return <div className="caseLaunch" key={client.id}>
               <button onClick={()=>open(client,0)}><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)} · {client.status==='진행'?'상담 중':client.status}</small><div className="caseServiceTags">{(client.serviceTypes||[]).map(t=><span key={t} data-service={t}>{t}</span>)}</div></button>
@@ -208,7 +222,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   return <main className="casePage caseDetail" data-office-dirty={dirty} data-office-busy={busy}>
     {!inDrawer&&<button className="return" onClick={close}>‹ 내담자 목록</button>}
     <header><div><h1>{client.name} <em>{client.status==="진행"?"상담 중":client.status}</em></h1></div></header>
-    <nav style={{display:"flex",overflowX:"auto",whiteSpace:"nowrap"}}>{labels.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab){if(t==="1:1 대화")visit(true);show(t)}else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</nav>
+    <OfficeSegments className="caseSegments" aria-label="내담자 상세 메뉴">{labels.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab){if(t==="1:1 대화")visit(true);show(t)}else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</OfficeSegments>
     <div className="caseSheet">
     <div hidden={tab!=="기본정보"}><div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
     <div className="caseActions">{statuses.filter(v=>v!==status).map(v=><button key={v} data-state={v} disabled={busy} onClick={()=>transition(v)}>{v==='진행'?'상담 재개':v}</button>)}<button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>

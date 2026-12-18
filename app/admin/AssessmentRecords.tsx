@@ -1,4 +1,5 @@
 "use client";
+import OfficeSegments from './OfficeSegments'
 import { officeFetch } from "./officeData";
 import dynamic from 'next/dynamic'
 const Registration=dynamic(()=>import('./assessments/Registration'))
@@ -55,7 +56,7 @@ export default function AssessmentRecords({orderId,focusKey,clientId,clientName,
  return <section className="sessionSection assessmentDrawer" onClickCapture={e=>{if(dirty&&(e.target as HTMLElement).closest('a')&&!confirm('저장하지 않은 검사 내용을 버리고 이동할까요?')){e.preventDefault();e.stopPropagation();}}}>
  {loaded&&!active&&visible.length>1&&<small>검사를 선택하면 해석보고서를 작성할 수 있어요.</small>}
  {message&&<p className="assessmentMessage" role="status">{message}</p>}
- {loaded&&active&&<div className="examModes"><button aria-pressed={!report} disabled={dirty||busy} onClick={()=>write(false)}>검사 관리</button><button aria-pressed={report} disabled={dirty||busy} onClick={()=>{setEditing(undefined);setProjective(null);write(true)}}>해석보고서</button></div>}
+ {loaded&&active&&<OfficeSegments className="examModes" aria-label="검사 기록 보기"><button aria-pressed={!report} disabled={dirty||busy} onClick={()=>write(false)}>검사 관리</button><button aria-pressed={report} disabled={dirty||busy} onClick={()=>{setEditing(undefined);setProjective(null);write(true)}}>해석보고서</button></OfficeSegments>}
  {report&&active?<ReportEditor key={active.orderId||active.id} client={clientId} name={clientName} items={group} onDirty={setDirty}/>:<div className="assessmentDrawerBody">
  <div className="assessmentTop" hidden={!!focusKey}><h3>검사 기록 <small>{visible.length}건</small></h3>{!focusKey&&<button type="button" disabled={!loaded||busy||dirty} onClick={()=>setRegister(true)}>＋ 검사 등록</button>}{register&&<Registration initialClient={clientId} onClose={()=>setRegister(false)} onSaved={async n=>{
  setRegister(false);setMessage(n)

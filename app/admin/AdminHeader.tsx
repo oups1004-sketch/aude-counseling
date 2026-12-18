@@ -2,7 +2,7 @@
 import { usePathname,useRouter } from "next/navigation";
 import {Count} from './members/Tabs'
 import {forgetPeople} from "./PeopleSearch";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
@@ -68,8 +68,16 @@ export default function AdminHeader() {
     }
   }
 
+  const hoverTimer=useRef<number|undefined>(undefined)
+  const warmed=useRef({href:'',at:0})
+  function cancelWarm(){window.clearTimeout(hoverTimer.current)}
+  useEffect(()=>cancelWarm,[pathname])
   function warm(href: string) {
-    if(pathname!==href)router.prefetch(href)
+    cancelWarm()
+    if(pathname===href||document.hidden)return
+    if(warmed.current.href===href&&Date.now()-warmed.current.at<1000)return
+    warmed.current={href,at:Date.now()}
+    router.prefetch(href)
     if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage, .letters, .threadPage")) return;
     const resources: Record<string,string[]> = {
       "/admin": ["submissions?view=home","operations","home-counts","member-applications"],
@@ -95,7 +103,11 @@ export default function AdminHeader() {
         {sections.map(({ key, href, label, icon: Icon }) => (
           <Link
             key={key}
-            onPointerEnter={() => warm(href)}
+            onPointerEnter={event=>{
+              cancelWarm()
+              if(event.pointerType==='mouse')hoverTimer.current=window.setTimeout(()=>warm(href),85)
+            }}
+            onPointerLeave={cancelWarm}
             onFocus={()=>warm(href)}
             onTouchStart={()=>warm(href)}
             onClick={e=>{if(!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&pathname!==href)setPending(href)}}

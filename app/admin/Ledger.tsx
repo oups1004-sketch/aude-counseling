@@ -1,4 +1,5 @@
 'use client'
+import OfficeSegments from './OfficeSegments'
 import {useState,useMemo} from 'react'
 import {Search,ChevronRight} from 'lucide-react'
 import {accountLabel,expenseAccount,paymentAccount,paymentLabel,chargeTotals,seoulDate,won,type Operations,type OperationRow,type AccountFilter,monthTotals} from '../lib/operations-model'
@@ -38,7 +39,7 @@ export default function Ledger({data,month,client,account,onOpen}:{data:Operatio
  const visible=lines.filter(l=>(tab==='전체 내역'||l.kind===tab||tab==='지출'&&l.row.data.type==='aude-expense')&&[l.label,l.method,l.row.data.memo].join(' ').toLowerCase().includes(needle))
  return <section className="ledger">
  <div className="balanceLine">{[['수납',totals.net],['지출',totals.spent],['수지차액',totals.balance],['미수납',totals.due]].map(([title,amount])=><div key={title}><span>{title}{title==='미수납'&&<small>전체 기간</small>}{title==='수납'&&!!totals.refunded&&<small>환불 반영</small>}</span><strong>{won(Number(amount))}</strong></div>)}</div>
- <div className="ledgerBar"><nav>{['전체 내역','미수납','지출','환불'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>set(t)}>{t}{t==='미수납'&&totals.unpaidCount>0&&<small>{totals.unpaidCount}</small>}</button>)}</nav>
+ <div className="ledgerBar"><OfficeSegments className="financeSegments" aria-label="수납 및 지출 내역">{['전체 내역','미수납','지출','환불'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>set(t)}>{t}{t==='미수납'&&totals.unpaidCount>0&&<small>{totals.unpaidCount}</small>}</button>)}</OfficeSegments>
  <div className="peopleSearch"><Search size={17}/><input aria-label="이름, 항목 검색" placeholder="이름, 항목 검색" value={q} onChange={e=>search(e.target.value)}/>{q&&<button onClick={()=>search('')} aria-label="지우기">×</button>}</div></div>
  {tab==='미수납'&&<p className="ledgerCaption">전체 기간 · 계좌 지정 전</p>}
  <div className="ledgerTable"><div className="ledgerRow ledgerHead"><span>날짜</span><span>내역</span><span>결제수단</span><span>상태</span><span>금액</span></div>

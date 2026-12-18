@@ -1,0 +1,103 @@
+/* Office tokens are scoped to the authenticated workspace. */
+.adminShell.adminDesign.officeFrame,.officeFrame .adminShell.adminDesign {
+ --admin-ink:#192536;--admin-brand:#2563eb;--admin-muted:#5c6b80;--admin-line:#e5eaf0;--admin-wash:#f5f8ff;
+ --of-track:#f1f4f8;--of-selected:#eaf2ff;--of-danger:#b33b43;--of-ease:cubic-bezier(.2,.75,.25,1)
+}
+.officeFrame :is(button:enabled,a[href],summary,select:enabled,[role=button]:not([aria-disabled=true])){cursor:pointer}
+.officeFrame :is(button:disabled,select:disabled,[aria-disabled=true]){cursor:not-allowed}
+.officeFrame :is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid #306bdc;outline-offset:2px}
+.officeFrame main :is(input:not([type]),input:is([type=text],[type=search],[type=tel],[type=email],[type=date],[type=number]),select,textarea){
+ border-radius:10px;border-color:var(--admin-line);font-variant-numeric:tabular-nums
+}
+.officeFrame main :is(.hubHeading,.opsHeading,.qTop,.workspaceHeading,.caseActions,.opsFormActions,.assessmentFormActions,.examActions,.drawerTools){gap:8px}
+.officeFrame :is(.qRow,.hubStockCard,.mpLatest,.tatPanel,.opsDialog,.aiPerson,.requestSummary){border-radius:16px}
+.officeFrame :is(.ledgerRow,.clientRow,.hubTable,.qRow,.mpNumbers,.opsDay,.caseFilters){font-variant-numeric:tabular-nums}
+
+/* The selected control remains legible before hydration and in closed dialogs. */
+.officeFrame.adminDesign nav.officeSegments{
+ position:relative;isolation:isolate;display:flex;flex-flow:row nowrap;align-items:stretch;justify-content:flex-start;
+ box-sizing:border-box;width:fit-content;max-width:100%;min-width:0;gap:3px;padding:4px;
+ border:0;box-shadow:none;border-radius:14px;background:var(--of-track);
+ overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#c7d3e4 transparent;overscroll-behavior-x:contain
+}
+.officeFrame.adminDesign nav.officeSegments:is(.memberTabs,.viewTabs,.hubTabs,.adminTabs,.caseSegments,.examModes){margin:16px 0 22px}
+.officeFrame.adminDesign nav.officeSegments.examModes{width:100%}
+.officeFrame.adminDesign nav.officeSegments.opsTabs{flex-shrink:0}
+.officeFrame.adminDesign nav.officeSegments>:is(a,button){
+ position:relative;display:inline-flex;justify-content:center;align-items:center;
+ flex:1 0 auto;gap:6px;min-height:38px;height:auto;width:auto;padding:8px 16px;margin:0;
+ box-sizing:border-box;white-space:nowrap;border:0!important;border-radius:10px;
+ background:transparent!important;box-shadow:none;color:#53647b!important;
+ font-size:14px;line-height:1.45;font-weight:600;letter-spacing:-.015em;text-decoration:none;cursor:pointer
+}
+.officeFrame.adminDesign nav.officeSegments>:is(a,button):disabled{cursor:not-allowed;opacity:.58}
+.officeFrame.adminDesign nav.officeSegments>:is(a,button):focus-visible{outline-offset:-2px}
+.officeFrame.adminDesign nav.officeSegments>:is([aria-current=page],[aria-pressed=true],[aria-selected=true]){
+ color:#1e56be!important;font-weight:700
+}
+.officeFrame.adminDesign nav.officeSegments:not([data-ready])>:is([aria-current=page],[aria-pressed=true],[aria-selected=true]),
+.officeFrame nav.officeSegments[data-ready]::before{
+ border-radius:10px;background:#fff!important;box-shadow:0 1px 3px #1836591c,0 0 0 1px #18365906
+}
+.officeFrame nav.officeSegments[data-ready]::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;left:0;top:0;
+ width:var(--seg-width);height:var(--seg-height);transform:translate(var(--seg-x),var(--seg-y))
+}
+.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav){display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:0}
+.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button{
+ min-height:36px;padding:7px 13px;white-space:nowrap;border-radius:18px;border:1px solid var(--admin-line);
+ font-size:14px;line-height:1.4;font-weight:600;color:var(--admin-muted);background:white
+}
+.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button[aria-pressed=true]{
+ background:var(--of-selected);border-color:#cbdfff;color:#1e56be
+}
+.officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button :is(span,small){font-size:12px;color:inherit;font-variant-numeric:tabular-nums}
+.officeFrame :is(.examSwitch,.switcher){background:var(--of-track);border-radius:14px}
+.officeFrame :is(.examSwitch,.switcher) button[aria-pressed=true]{background:white;color:#1e56be;box-shadow:0 1px 3px #1836591c}
+.officeFrame.adminDesign :is(button,a):is(.workspacePrimary,.officePrimary,.opsPrimary,.hubPrimary,.caseSave,.tatPrimary,.jobSave,.rorSave,.replySend),
+.officeFrame .requestSheet button[value=등록]{
+ background:var(--admin-brand);color:white;min-height:40px;border-radius:10px;font-size:14px;font-weight:650
+}
+.officeFrame :is(.requestSheet,.caseDrawer,.mpDialog,.examDrawer,.submissionDrawer){overscroll-behavior:contain;box-shadow:-10px 0 36px #12264112}
+.officeFrame :is(.requestSheet,.caseDrawer,.mpDialog,.examDrawer,.submissionDrawer)::backdrop{background:#12264147}
+.officeFrame.adminDesign :is(.requestSheet>header,.drawerTools,.reportBar,.mpHead,.submissionDrawer>header){gap:10px;border-color:var(--admin-line)}
+.officeFrame.adminDesign :is(.requestSheet,.caseDrawer,.examDrawer,.mpDialog,.submissionDrawer) button[aria-label="닫기"]{
+ display:inline-grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;
+ padding:0;background:var(--of-track);color:#49617b;border:0;border-radius:50%;line-height:1
+}
+.officeFrame.adminDesign :is(.requestSheet>form,.caseActions,.opsDetailActions,.assessmentFormActions,.examActions){gap:8px;flex-wrap:wrap}
+.officeFrame.adminDesign :is(.requestSheet button[value=거절],button.eraseRecord,button.opsDanger,button.tatDanger){color:var(--of-danger);background:#fff2f2;border-radius:10px}
+@media(max-width:760px){
+ .officeFrame.adminDesign nav.officeSegments>:is(a,button){padding:9px 11px;font-size:13px;min-height:40px}
+ .officeFrame.adminDesign nav.officeSegments:is(.memberTabs,.viewTabs,.hubTabs,.adminTabs,.caseSegments){margin:12px 0 16px}
+ .officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button{padding:7px 10px;font-size:13px}
+}
+@media(hover:hover) and (pointer:fine){
+ .officeFrame.adminDesign nav.officeSegments>:is(a,button:enabled):not([aria-pressed=true],[aria-current=page],[aria-selected=true]):hover{
+  background:#e4ebf6!important;color:#234d90!important
+ }
+ .officeFrame.adminDesign :is(.qRow,.clientRow,.submissionRow,.hubTable tbody tr,.opsClickableRow,.ledgerRow):hover{background-color:#f3f7ff}
+ .officeFrame.adminDesign :is(.caseFilters,.decisionFilters,.letters>nav)>button:enabled:hover{border-color:#a7c5fa}
+ .officeFrame :is(.caseSave,.opsPrimary,.hubPrimary,.workspacePrimary,.officePrimary,.tatPrimary):enabled:hover{filter:brightness(.93)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .officeFrame nav.officeSegments[data-ready]::before{transition:transform .2s var(--of-ease),width .18s var(--of-ease)}
+ .officeFrame .officeNav nav a,.officeFrame .officeSegments>:is(a,button),.officeFrame :is(.caseFilters,.decisionFilters,.letters>nav)>button,
+ .officeFrame :is(.qRow,.clientRow,.submissionRow,.ledgerRow,.hubTable tbody tr,.opsDay,.caseSave,.opsPrimary,.hubPrimary,.workspacePrimary,.officePrimary,.tatPrimary){
+  transition:background-color .13s,color .13s,border-color .13s,translate .15s,scale .13s,filter .13s,box-shadow .15s
+ }
+ .officeFrame :is(.officeSegments,.officeNav nav,.caseFilters,.decisionFilters)>:is(a,button:enabled):active,
+ .officeFrame :is(.hubPrimary,.workspacePrimary,.caseSave,.opsPrimary):enabled:active{scale:.97}
+ .officeFrame.adminDesign dialog:is(.requestSheet,.caseDrawer,.mpDialog,.examDrawer,.submissionDrawer)[open]{animation:officeDrawerIn .22s var(--of-ease)}
+ .officeFrame .officeSegments+:is(.hubTable,.hubActions,.hubFilters,.tatPage,section,.queueBody,.qRows,.reportWork,.opsDetailActions){animation:officePanelIn .15s ease-out}
+ @keyframes officeDrawerIn{from{transform:translateX(32px);opacity:.55}}
+ @keyframes officePanelIn{from{transform:translateY(5px);opacity:.5}}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .officeFrame .officeNav nav a:hover{translate:0 -2px}
+ .officeFrame .opsDay:hover{translate:0 -1px}
+}
+@media(prefers-reduced-motion:reduce){
+ .officeFrame.adminDesign dialog:is(.requestSheet,.caseDrawer,.mpDialog,.examDrawer,.submissionDrawer)[open],
+ .officeFrame.adminDesign .officeSegments>:is(button,a){animation:none;transition:none}
+}

@@ -1,4 +1,5 @@
 "use client";
+import OfficeSegments from './OfficeSegments'
 
 import {Star,Search,X,Copy,MailOpen} from "lucide-react"
 import "./letters.css"
@@ -430,13 +431,13 @@ export default function AdminPage() {
         </div>
         <section className="intakePanel" aria-label="접수 목록">
         <div className="adminToolbar">
-          <div className="adminTabs">
+          <OfficeSegments className="adminTabs" aria-label="신청 유형">
             {tabs.filter(t=>t.key!=="story").map((tab) => (
               <button key={tab.key} className={`kindTab kind-${tab.key} ${activeTab === tab.key ? "active" : ""}`} aria-pressed={activeTab === tab.key} onClick={() => { setActiveTab(tab.key); setOnlyNew(false); setDecisionFilter("전체"); }}>
                 {tab.label}<span>{tab.key === "all" ? items.length : items.filter((item) => item.kind === tab.key).length}</span>
               </button>
             ))}
-          </div>
+          </OfficeSegments>
 
         </div>
 

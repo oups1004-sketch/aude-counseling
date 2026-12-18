@@ -1,4 +1,5 @@
 'use client';
+import OfficeSegments from '../OfficeSegments'
 import { officeFetch } from "../officeData";
 import OfficeLoading from "../loading";
 import { useRef,FormEvent,useMemo,useCallback,useEffect,useState } from 'react';
@@ -19,10 +20,32 @@ export default function Assessments(){
  const [expanded,expand]=useState(''),[records,setRecords]=useState<Record<string,any[]>>({})
  const [register,setRegister]=useState(false),[notice,setNotice]=useState('');
  const [view,setView]=useState('overview'),[entries,setEntries]=useState<AssessmentEntry[]>([]),[stock,setStock]=useState<StockItem[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[dirty,setDirty]=useState(false),[query,setQuery]=useState(''),[status,setStatus]=useState('전체'),[service,setService]=useState('전체');
- const load=useCallback(async()=>{const d=await api();setEntries(d.entries);setStock(d.stock);},[]);
- useEffect(()=>{setView(new URLSearchParams(location.search).get('view')==='projective'?'projective':'overview');load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
- useEffect(()=>{const refresh=()=>{if(!dirty&&view!=='projective')void load().catch(e=>setError(e.message));};window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh);},[dirty,view,load]);
- const visible=useMemo(()=>{
+ const generation=useRef(0)
+ const updated=useRef(0)
+ const load=useCallback(async()=>{
+  const id=++generation.current
+  try{
+   const d=await api()
+   if(id!==generation.current)return
+   updated.current=Date.now()
+   setEntries(d.entries);setStock(d.stock)
+  }catch(e){if(id===generation.current)throw e}
+  finally{if(id===generation.current)setLoading(false)}
+ },[])
+ useEffect(()=>{
+  const initial=new URLSearchParams(location.search).get('view')
+  if(initial==='projective')setView('projective')
+  else {
+   if(initial==='stock')setView('stock')
+   void load().catch(e=>setError(e.message))
+  }
+ },[load])
+ useEffect(()=>{
+  const refresh=()=>{if(!dirty&&view!=='projective'&&Date.now()-updated.current>=2000)void load().catch(e=>setError(e.message))}
+  window.addEventListener('focus',refresh)
+  return()=>window.removeEventListener('focus',refresh)
+ },[dirty,view,load])
+ const grouped=useMemo(()=>{
   const groups=new Map<string,AssessmentEntry[]>()
   for(const e of entries){
    if(e.deletedAt)continue
@@ -30,13 +53,17 @@ export default function Assessments(){
    const list=groups.get(k)
    if(list)list.push(e);else groups.set(k,[e])
   }
-  return Array.from(groups.values()).filter(list=>{
+  return Array.from(groups.values())
+ },[entries])
+ const visible=useMemo(()=>{
+  const term=query.trim().toLowerCase()
+  return grouped.filter(list=>{
    const e=list[0],personal=e.usage?e.usage==='개인상담 중 심리검사':/개인상담|온라인/.test(e.service)
    return (service==='전체'||personal===(service==='개인상담'))&&
     (status==='전체'||list.some(t=>t.status===status)||status==='실시 예정'&&!!e.examTime)&&
-    [e.clientName,e.plan?planTitle[e.plan]:"",...list.map(t=>t.testName)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+    (!term||[e.clientName,e.plan?planTitle[e.plan]:"",...list.map(t=>t.testName)].join(' ').toLowerCase().includes(term))
   })
- },[entries,status,service,query])
+ },[grouped,status,service,query])
  const drawer=useRef<HTMLDialogElement>(null),serial=useRef(0)
  const [target,setTarget]=useState<AssessmentEntry>()
  function close(){
@@ -54,8 +81,8 @@ export default function Assessments(){
  if(token===serial.current)setRecords({[e.clientId]:data.records})
  }catch{if(token===serial.current){close();setError('검사 기록을 열지 못했습니다.')}}
  }
- function tab(v:string){if(register&&!confirm("등록 중인 검사를 취소할까요?"))return;setRegister(false);if(dirty&&!confirm('저장하지 않은 입력을 버리고 이동할까요?'))return;expand('');setDirty(false);setView(v);setError('');if(v!=='projective')void load().catch(e=>setError(e.message));}
- return <main data-office-dirty={dirty} className="adminShell adminDesign" onClickCapture={e=>{if(dirty&&(e.target as HTMLElement).closest('a')&&!confirm('저장하지 않은 입력을 버리고 이동할까요?')){e.preventDefault();e.stopPropagation();}}}><section className="adminDashboard workspacePage assessmentHub"><div className="hubHeading"><div><h1>심리검사</h1></div>{view==="overview"&&<button className="hubPrimary" disabled={dirty} onClick={()=>setRegister(v=>!v)}>＋ 검사 등록</button>}</div>{notice&&<p role="status">{notice}</p>}{register&&view==="overview"&&<Registration onClose={()=>setRegister(false)} onSaved={async n=>{setNotice(n);setRegister(false);setQuery("");setService("전체");setStatus("전체");await load().catch(()=>setError("등록 완료 · 목록을 새로고침해 주세요."))}}/>}<nav className="hubTabs" aria-label="심리검사 메뉴">{[['overview','검사 현황'],['projective','투사검사'],['stock','검사지 재고']].map(([v,label])=><button key={v} aria-pressed={view===v} onClick={()=>tab(v)}>{label}</button>)}</nav>{error&&<p role="alert" className="hubError">{error} <button onClick={()=>{setError('');void load().catch(e=>setError(e.message));}}>다시 불러오기</button></p>}
+ function tab(v:string){if(v===view)return;if(register&&!confirm("등록 중인 검사를 취소할까요?"))return;setRegister(false);if(dirty&&!confirm('저장하지 않은 입력을 버리고 이동할까요?'))return;expand('');setDirty(false);setView(v);setError('');if(v!=='projective'&&(view==='projective'||(!loading&&(error||Date.now()-updated.current>15000))))void load().catch(e=>setError(e.message));}
+ return <main data-office-dirty={dirty} className="adminShell adminDesign" onClickCapture={e=>{if(dirty&&(e.target as HTMLElement).closest('a')&&!confirm('저장하지 않은 입력을 버리고 이동할까요?')){e.preventDefault();e.stopPropagation();}}}><section className="adminDashboard workspacePage assessmentHub"><div className="hubHeading"><div><h1>심리검사</h1></div>{view==="overview"&&<button className="hubPrimary" disabled={dirty} onClick={()=>setRegister(v=>!v)}>＋ 검사 등록</button>}</div>{notice&&<p role="status">{notice}</p>}{register&&view==="overview"&&<Registration onClose={()=>setRegister(false)} onSaved={async n=>{setNotice(n);setRegister(false);setQuery("");setService("전체");setStatus("전체");await load().catch(()=>setError("등록 완료 · 목록을 새로고침해 주세요."))}}/>}<OfficeSegments className="hubTabs" aria-label="심리검사 메뉴">{[['overview','검사 현황'],['projective','투사검사'],['stock','검사지 재고']].map(([v,label])=><button key={v} aria-pressed={view===v} onClick={()=>tab(v)}>{label}</button>)}</OfficeSegments>{error&&<p role="alert" className="hubError">{error} <button onClick={()=>{setError('');void load().catch(e=>setError(e.message));}}>다시 불러오기</button></p>}
  {view==='projective'?<ProjectiveTests onDirty={setDirty}/>:loading?<OfficeLoading />:view==='stock'?<StockPanel stock={stock} entries={entries} onSaved={load} onDirty={setDirty}/>:<><div className="hubFilters"><input aria-label="내담자·검사 검색" placeholder="내담자 · 상품 · 검사명 검색" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="해석 상태" value={status} onChange={e=>setStatus(e.target.value)}>{['전체','실시 예정','검사 대기','검사 진행 중','해석 예정','해석 완료'].map(s=><option key={s}>{s}</option>)}</select><select aria-label="이용 구분" value={service} onChange={e=>setService(e.target.value)}>{['전체','개인상담','검사·해석상담'].map(s=><option key={s}>{s}</option>)}</select></div><div className="hubTableWrap"><table className="hubTable"><thead><tr><th>내담자</th><th>이용 구분</th><th>검사 구성</th><th>총 금액</th><th>상태</th><th>일정</th></tr></thead><tbody>{visible.map(list=>{
  const e=list[0],open=list.find(t=>!t.appointmentId&&t.status!=='해석 완료'),reserved=list.find(t=>t.appointmentId&&t.scheduledAt)
  const state=e.examTime?'실시 예정':reserved?'해석 예정':list.every(t=>t.status==='해석 완료')?'해석 완료':list.some(t=>t.status==='검사 진행 중')?'검사 진행 중':open?.status||e.status

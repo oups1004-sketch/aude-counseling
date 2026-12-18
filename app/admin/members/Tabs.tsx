@@ -1,4 +1,5 @@
 'use client'
+import OfficeSegments from '../OfficeSegments'
 import {officeFetch} from '../officeData'
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
@@ -32,5 +33,5 @@ export function Count({messages=false}:{messages?:boolean}){
 }
 export default function Tabs({tab='all'}:{tab?:string}){
  useEffect(()=>{window.dispatchEvent(new Event("aude:review"))},[tab])
- return <nav className="memberTabs">{[['all','전체 회원'],['new','신규 신청'],['pending','검토 중'],['hold','보류']].map(([key,title])=><Link key={key} href={'/admin/members'+(key==='all'?'':'?tab='+key)} aria-current={tab===key?'page':undefined}>{title}{key==='new'&&<Count/>}</Link>)}</nav>
+ return <OfficeSegments className="memberTabs" aria-label="회원 구분">{[['all','전체 회원'],['new','신규 신청'],['pending','검토 중'],['hold','보류']].map(([key,title])=><Link key={key} href={'/admin/members'+(key==='all'?'':'?tab='+key)} aria-current={tab===key?'page':undefined}>{title}{key==='new'&&<Count/>}</Link>)}</OfficeSegments>
 }
