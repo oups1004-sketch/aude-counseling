@@ -80,7 +80,6 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
         {(!signup && !reset)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
       </nav>
       {needsCode&&<section className="signupNotice"><p>연락처 인증 준비 중으로 {reset?"비밀번호 변경":"신규 가입"}은 잠시 이용할 수 없어요.</p></section>}
-      {!signup&&!reset&&!preview&&!smsReady&&<p style={{textAlign:"center",fontSize:14,lineHeight:1.7}}>테스트 회원은 <a href="/admin?room=1" style={{textDecoration:"underline"}}>오피스 로그인 후 룸으로 돌아가기</a></p>}
     </>}
   </main>;
 }

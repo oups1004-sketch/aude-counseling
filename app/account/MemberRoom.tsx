@@ -89,7 +89,7 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  <ServicePicker key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
  {title&&<div className="arBlock"><h1>{title}</h1>
  {screen==='profile'&&<><Profile key={saved||error||id} m={{name:m.name,gender:m.gender,birth_date:birth,region:m.region,phone:m.phone,email:m.email,delivery_email:m.delivery_email}} channel={channels.sms?'sms':channels.kakao?'kakao':null}/>
- {profile.slice(1).map(([v,label])=><Link key={v} className="arLine" href={href(v)}>{label}<ChevronRight size={17}/></Link>)}</>}
+ {profile.slice(1).map(([v,label])=><Link key={v} className="arLine" href={href(v)}>{label}<ChevronRight size={17}/></Link>)}<Exit withdraw/></>}
  {screen!=='profile'&&<Link href={href('profile')}>← 마이페이지</Link>}
  {screen==='requests'&&(requests.length?requests.map(r=><a className="arLine" key={r.id} href={'/forms?app=1&id='+r.id+'&member='+id}>{r.body}<small>{date(r.sent_at)}</small><ChevronRight size={17}/></a>):<p>아직 신청 내역이 없어요.</p>)}
  {screen==='papers'&&<>{!packets.length&&<p>작성할 서류가 없어요.</p>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?'작성 완료':'작성 대기'}</small><ChevronRight size={17}/></a>)}

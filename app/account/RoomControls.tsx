@@ -12,9 +12,10 @@ export function Password({fresh=false,confirm=false}:{fresh?:boolean;confirm?:bo
  <button type="button" style={{position:'absolute',right:2,top:2,height:40,width:40,background:'transparent',color:'#655f55',padding:0,border:0,margin:0}} aria-label={show?'비밀번호 숨기기':'비밀번호 보기'} onClick={()=>toggle(!show)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button>
  {caps&&<small role="status" style={{color:'#ad520d'}}>Caps Lock이 켜져 있습니다.</small>}</span>
 }
-export function Exit(){
+export function Exit({withdraw=false}:{withdraw?:boolean}){
  const ref=useRef<HTMLDialogElement>(null)
- return <div className="arExit"><form action={submitAccount}><button name="action" value="logout">로그아웃</button></form>
+ if(!withdraw)return <div className="arExit"><form action={submitAccount}><button name="action" value="logout">로그아웃</button></form></div>
+ return <div className="arExit arWithdraw">
  <button onClick={()=>ref.current?.showModal()}>회원탈퇴</button>
  <dialog ref={ref} aria-label="회원탈퇴"><h2>회원 탈퇴를 진행할까요?</h2><p>탈퇴하면 내 상담실을 이용할 수 없습니다. 상담·거래 기록 중 보관이 필요한 정보는 별도 검토 후 파기됩니다.</p>
  <form action={submitAccount}><label><input type="checkbox" name="confirmWithdrawal" required/> 탈퇴에 동의합니다.</label>

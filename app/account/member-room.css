@@ -177,3 +177,4 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:32px
 .arDesk .arHero{min-height:fit-content}
 .arDesk .arGreeting blockquote p{text-wrap:balance}
 .arDesk .arSelected .arSee{color:#425b36}
+.memberPreview .arDesk .arWithdraw{display:flex;justify-content:flex-end;border-top:1px solid var(--edge);padding-top:6px}.memberPreview .arDesk .arWithdraw>button{color:#973f3a;font-size:13px}

@@ -17,13 +17,17 @@ export async function requestCode(channel:Channel,value:string,reset=false) {
 }
 
 
+// Only explicitly enabled test members can sign in outside Office.
+function sessionFilter(office:boolean){
+  return office?'preview=is.true':'or=(preview.is.false,and(preview.is.true,direct_test_login.is.true))'
+}
 export async function currentMember() {return lookupMember()}
 const lookupMember=cache(async function lookupMember(){
   const preview=await admin();
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const token = (await cookies()).get(cookie)?.value;
   if (!token) return null;
-  const response = await supabaseAdminRequest(base + "?preview=is."+preview+"&withdrawn_at=is.null&select=id,name,phone,email,delivery_email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
+  const response = await supabaseAdminRequest(base + "?"+sessionFilter(preview)+"&withdrawn_at=is.null&select=id,name,phone,email,delivery_email,phone_verified_at,birth_date,gender,region,linked_case&session_hash=eq." +
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 })
@@ -42,7 +46,7 @@ export async function submitAccount(form: FormData) {
   const jar = await cookies();
   if (action === "logout") {
     const token = jar.get(cookie)?.value;
-    if (token) await supabaseAdminRequest(base + "?preview=is."+preview+"&session_hash=eq." + digest(token), {
+    if (token) await supabaseAdminRequest(base + "?"+sessionFilter(preview)+"&session_hash=eq." + digest(token), {
       method: "PATCH", body: JSON.stringify({session_hash:null, session_until:null}),
     });
     jar.delete(cookie);
@@ -92,7 +96,10 @@ export async function submitAccount(form: FormData) {
   const email=contactValue("email",form.get("email"));
   const phone=contactValue("kakao",form.get("phone"));
   // A number entered for contact only must never be used for login or recovery.
-  const target=base+"?preview=is."+preview+"&withdrawn_at=is.null&"+column+"=eq."+encodeURIComponent(contact)
+  const direct=action==="login"&&!preview&&column==="phone"
+  const target=direct?base+"?withdrawn_at=is.null&email=is.null&phone=eq."+encodeURIComponent(contact)
+    +"&or=(and(preview.is.false,phone_verified_at.not.is.null),and(preview.is.true,direct_test_login.is.true))"
+    :base+"?preview=is."+preview+"&withdrawn_at=is.null&"+column+"=eq."+encodeURIComponent(contact)
     +(column==="phone"?"&email=is.null"+(preview?"":"&phone_verified_at=not.is.null"):"");
   const password = String(form.get("password") ?? "");
   const name = String(form.get("name") ?? "").trim();
@@ -139,7 +146,7 @@ export async function submitAccount(form: FormData) {
       // Overlap independent reads. Never derive a password or issue a session before approval.
       const [allowed,accounts]=await Promise.all([
         supabaseAdminRequest("/rest/v1/rpc/aude_signin_attempt",{method:"POST",body:JSON.stringify({tag:digest("login:"+contact)})}).then(r=>r.json()),
-        supabaseAdminRequest(target+"&select=id,password_digest&limit=1").then(r=>r.json())
+        supabaseAdminRequest(target+"&select=id,password_digest&order=preview.asc&limit=1").then(r=>r.json())
       ])
       if(allowed!==true)failure="limited"
       else {
