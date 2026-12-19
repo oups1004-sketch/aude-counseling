@@ -79,12 +79,12 @@ body:has(.requestSheet[open]){overflow:hidden}
 @container (min-width:440px){.officeFrame .auIntake .aiSection dl>div{grid-template-columns:minmax(105px,30%) 1fr;gap:14px}}
 
 .requestsHome .qRegister{container-type:inline-size;background:white;overflow:clip;--cols:1.1fr .55fr .72fr 1.25fr 2fr 1fr 1fr}
-.qRegister .qColumns,.officeFrame .qRegister .qRow button.qOpen{display:grid;grid-template-columns:var(--cols);padding:11px 16px;align-items:center;gap:12px;text-align:left;line-height:1.5;min-width:0;font-size:15px;border-radius:0}
+.qRegister .qColumns,.officeFrame .qRegister .qRow button.qOpen{display:grid;grid-template-columns:var(--cols);padding:11px 16px;align-items:center;gap:12px;text-align:center;line-height:1.5;min-width:0;font-size:15px;border-radius:0}
 .qRegister .qColumns{position:sticky;top:0;background:#f5f8fc;color:#50647b;font-weight:600;font-size:14px;border-bottom:1px solid #e5ebf3;z-index:1}
 .qRegister .qRow{padding:0;gap:0}
 .qRegister[data-delete=true] .qColumns{padding-right:86px}
 .officeFrame .qRegister .qRow>button:not(.qOpen){width:60px;margin-right:10px}
-.qRegister .qRow .qOpen span{text-align:left;overflow-wrap:anywhere;word-break:keep-all;font-variant-numeric:tabular-nums}
+.qRegister .qRow .qOpen span{text-align:center;overflow-wrap:anywhere;word-break:keep-all;font-variant-numeric:tabular-nums}
 .qRegister .qOpen i{display:inline-block;width:7px;height:7px;background:#3875d6;border-radius:50%;margin:0 0 3px 6px}
 .qRegister .qOpen em{display:none}
 .qRegister .qOpen span:nth-last-child(-n+2){color:#465c76;font-size:14px}
