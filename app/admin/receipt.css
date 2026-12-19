@@ -1,5 +1,5 @@
 .opsDialog .receiptBox{display:grid;gap:14px;padding:20px clamp(14px,4vw,28px) 26px;color:#1b2b40;letter-spacing:-.025em;line-height:1.5;font-size:15px;font-variant-numeric:tabular-nums;overflow:auto;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
-.receiptBox :is(header,footer,nav,article>div),.ledger .batch summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.receiptBox :is(header,.receiptActions,nav,article>div),.ledger .batch summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .receiptBox header>div,.receiptBox article strong{margin-right:auto}
 .receiptBox header strong,.receiptBox aside strong{display:block;font-size:24px;letter-spacing:-.04em}
 .receiptBox header b{padding:5px 11px;background:#eff1f4;color:#525d6a;font-size:13px;border-radius:30px}
@@ -18,7 +18,7 @@
 .opsDialog .receiptBox :is(.main,.opsPrimary):hover{background:#174e9e}
 .opsDialog .receiptBox button:disabled{cursor:default;opacity:.5;transform:none}
 .opsDialog .receiptBox .danger,.receiptBox [role=alert]{color:#993f43;background:#fff5f5}
-.receiptBox footer{justify-content:flex-end;padding-top:8px}
+.receiptBox .receiptActions{justify-content:flex-end;padding-top:8px}
 .receiptBox form,.receiptBox label,.receiptChoices{display:grid;gap:10px;min-width:0}
 .receiptBox form{gap:16px}
 .receiptBox .verify{display:flex;align-items:center}
@@ -26,7 +26,29 @@
 .receiptBox .verify input{width:18px;height:18px;flex:none}
 .receiptChoices{max-height:240px;overflow:auto;padding:2px}
 .receiptChoices button{text-align:left}
-.receiptChoices strong,.ledger .batch summary strong{margin-left:auto;float:right}
+.ledger .batch summary strong{margin-left:auto;float:right}
 .ledger .batch{padding:5px}
 @media(prefers-reduced-motion:reduce){.opsDialog .receiptBox button:hover{transform:none;transition:none}}
 .opsDialog:has(.receiptBox){padding:0;background:white}.opsDialog:has(.receiptBox) .opsDialogHeading{padding:20px 22px 12px;margin:0;border-bottom:1px solid #edf0f4}
+.opsDialog .receiptBox{container-type:inline-size}
+.receiptBox .receiptActions{background:transparent;padding:16px 0 0;border-top:1px solid #e8edf3;gap:12px}
+.receiptBox .refundHeading{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:650;margin:9px 0 -4px}
+.refundHeading span{font-size:13px;color:#285da5;font-weight:550}
+.opsDialog .receiptBox .receiptChoices button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 16px;align-items:baseline;padding:16px 18px;background:white;border:1px solid #dbe3ec;border-radius:15px;line-height:1.5}
+.opsDialog .receiptBox .receiptChoices button[aria-pressed=true]{background:#f3f8ff;border-color:#7fa9e4;color:#183f78}
+.receiptChoices button strong{font-size:18px;font-weight:650;text-align:right}
+.receiptChoices button small{font-size:13px;grid-column:1/-1;font-weight:400}
+.receiptBox :is(.refundModes,.refundPresets){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.receiptBox .refundModes{background:#f1f4f8;padding:5px;border-radius:14px}
+.opsDialog .receiptBox .refundModes button{padding:11px 0;background:transparent;font-size:14px;color:#516075}
+.opsDialog .receiptBox .refundModes button[aria-pressed=true]{background:white;border-color:transparent;box-shadow:0 1px 5px #2339551a;color:#2055a4}
+.receiptBox .refundPresets{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.opsDialog .receiptBox .refundPresets button{padding:10px 0;background:white;border-color:#dbe3ec}
+.opsDialog .receiptBox .refundPresets button[aria-pressed=true]{background:#225eae;border-color:#225eae;color:white}
+.opsDialog .receiptBox :is(.refundPresets,.refundModes,.receiptChoices) button:not([aria-pressed=true]):hover{background:#eaf1fa}
+.receiptBox .rateBlock{display:grid;gap:16px;padding:4px 0}
+.receiptBox .rateBlock label,.receiptBox .rateBlock span,.receiptBox .refundSummary>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.receiptBox .rateBlock span input[type=number]{width:100px;text-align:right}
+.receiptBox .refundSummary{display:grid;gap:8px;color:#50627a;font-size:14px;padding:18px 20px}
+.receiptBox .refundSummary>div:last-child{border-top:1px solid #dce4ec;padding-top:12px;margin-top:4px;color:#174d94;font-size:16px;font-weight:600}
+@container(max-width:380px){.opsDialog .receiptBox .receiptChoices button{padding:14px;gap:6px 10px;grid-template-columns:1fr}.receiptChoices button strong{text-align:left}.receiptBox .refundPresets{gap:7px}}

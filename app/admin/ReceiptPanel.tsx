@@ -58,8 +58,8 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  {p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
  {d.memo&&<aside>{d.memo}</aside>}
  {d.payments?.some(p=>p.voided)&&<button onClick={()=>go('history')}>취소 이력 보기</button>}
- <footer>{!!t.due&&<button className="main" disabled={busy} onClick={()=>go('receipt')}>수납 처리</button>}
- {!d.archived&&t.net>0&&<button className="main" disabled={busy} onClick={()=>{select(options.filter(o=>o.r.id===row.id).map(o=>o.key));setMode('전액');go('refund')}}>환불 기록</button>}</footer></>}
+ <div className="receiptActions">{!!t.due&&<button className="main" disabled={busy} onClick={()=>go('receipt')}>수납 처리</button>}
+ {!d.archived&&t.net>0&&<button className="main" disabled={busy} onClick={()=>{select(options.filter(o=>o.r.id===row.id).map(o=>o.key));setMode('전액');go('refund')}}>환불 기록</button>}</div></>}
  {view==='receipt'&&receive(r=>{go();if(r)say('입금을 기록했습니다.')})}
  {view==='more'&&<nav>{back}<button onClick={onEdit}>항목 수정</button><button onClick={()=>go('memo')}>메모 수정</button><button onClick={()=>go('history')}>변경 이력</button>
  {!t.net&&d.archiveSource!=='appointment'&&<button disabled={busy} onClick={()=>{if(confirm(d.archived?'청구를 복원할까요?':'청구를 취소할까요? 기존 입출금 이력은 유지됩니다.'))void save('archive',{archived:!d.archived})}}>{d.archived?'청구 복원':'청구 취소'}</button>}
@@ -70,13 +70,13 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  {p.voided&&<small>{p.voidedAt&&seoulDate(p.voidedAt)} 취소 · {p.voidReason||'기존 기록'}</small>}
  {p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
  {d.memoHistory?.map(m=><article key={m.at}>{seoulDate(m.at)} · 이전 메모　{m.memo||'없음'}</article>)}</>}
- {view==='memo'&&<form onSubmit={e=>{e.preventDefault();void save('charge-memo',{memo:new FormData(e.currentTarget).get('memo')})}}><label>메모<textarea name="memo" maxLength={1000} defaultValue={d.memo}/></label><footer>{back}<button disabled={busy} className="main">저장</button></footer></form>}
+ {view==='memo'&&<form onSubmit={e=>{e.preventDefault();void save('charge-memo',{memo:new FormData(e.currentTarget).get('memo')})}}><label>메모<textarea name="memo" maxLength={1000} defaultValue={d.memo}/></label><div className="receiptActions">{back}<button disabled={busy} className="main">저장</button></div></form>}
  {view==='cancel'&&<form onSubmit={e=>{e.preventDefault();void save('cancel-receipt',{paymentId:id,reason,note:new FormData(e.currentTarget).get('note')})}}>
  <h3>수납 취소 · {won(active.find(p=>p.id===id)!.amount)}</h3><small>입금 기록만 취소하고 미수납으로 되돌립니다. 실제 결제는 취소되지 않습니다.</small>
  <nav>{corrections.map(v=><button type="button" key={v} aria-pressed={reason===v} onClick={()=>choose(v)}>{v}</button>)}</nav>
  <input name="note" maxLength={500} aria-label="취소 사유" required={reason==='기타'} placeholder={reason==='기타'?'취소 사유 입력':'추가 설명 (선택)'}/>
- <footer>{back}<button disabled={busy||!reason} className="main">수납 취소 확정</button></footer></form>}
- {view==='refund'&&(jobs.length?<><p>{jobs.length}건 중 {progress}건 저장 확인</p>{!busy&&<footer>{back}<button className="main" onClick={()=>run(jobs,progress)}>남은 기록 다시 저장</button></footer>}</>:<form onSubmit={e=>{
+ <div className="receiptActions">{back}<button disabled={busy||!reason} className="main">수납 취소 확정</button></div></form>}
+ {view==='refund'&&(jobs.length?<><p>{jobs.length}건 중 {progress}건 저장 확인</p>{!busy&&<div className="receiptActions">{back}<button className="main" onClick={()=>run(jobs,progress)}>남은 기록 다시 저장</button></div>}</>:<form onSubmit={e=>{
   e.preventDefault()
   if(!valid||parts.some(n=>!n))return
   const fields=Object.fromEntries(new FormData(e.currentTarget)),batchId=crypto.randomUUID()
@@ -84,19 +84,24 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
   selected.forEach(({r,p},i)=>{const items=groups.get(r.id)||[];items.push({receiptId:p.id,paymentId:crypto.randomUUID(),amount:parts[i]});groups.set(r.id,items)})
   void run(Array.from(groups,([id,items])=>({...fields,id,items,batchId,confirmed:true,clientId:d.clientId||'',version:selected.find(o=>o.r.id===id)!.r.data.version,action:'refund-set'})))
  }}>
- <h3>환불할 입금 선택 · {selected.length}건</h3>
- <div className="receiptChoices">{options.map(({key,r,p,left})=><button key={key} type="button" aria-pressed={keys.includes(key)} onClick={()=>select(k=>k.includes(key)?k.filter(v=>v!==key):[...k,key])}>{session(r)}<strong>{won(left)}</strong><small>{p.date} 입금 · {paymentLabel(p)}{left<p.amount?' · 남은 금액':''}</small></button>)}</div>
- <nav>{['전액','환불률','금액 입력'].map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)}>{v}</button>)}</nav>
- {mode==='환불률'&&<><nav>{['90','80','70','50'].map(v=><button key={v} type="button" aria-pressed={rate===v} onClick={()=>setRate(v)}>{v}%</button>)}</nav><label>부분 환불률 (%)<input type="number" required min="0.01" max="99.99" step=".01" value={rate} onChange={e=>setRate(e.target.value)}/></label></>}
+ <div className="refundHeading">환불할 입금 선택 <span>{selected.length}건 선택</span></div>
+ <div className="receiptChoices">{options.map(({key,r,p,left})=><button key={key} type="button" aria-pressed={keys.includes(key)} onClick={()=>select(k=>k.includes(key)?k.filter(v=>v!==key):[...k,key])}>
+ <span>{[visits.get(r.id)?.kind||r.data.title,visits.get(r.id)?.sessionNo?visits.get(r.id)?.sessionNo+'회기':''].filter(Boolean).join(' · ')}</span>
+ <strong>{left<p.amount?'잔액 ':''}{won(left)}</strong>
+ <small>{visits.get(r.id)?.startAt?'일정 '+seoulDate(visits.get(r.id)!.startAt!)+'　':r.data.date&&r.data.date!==p.date?'이용일 '+r.data.date+'　':''}입금 {p.date}</small>
+ <small>{paymentLabel(p)}</small></button>)}</div>
+ <div className="refundHeading">환불액 계산</div>
+ <nav className="refundModes" aria-label="계산 방식">{['전액','환불률','금액 입력'].map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)}>{v}</button>)}</nav>
+ {mode==='환불률'&&<div className="rateBlock"><nav className="refundPresets" aria-label="환불률 빠른 선택">{['90','80','70','50'].map(v=><button key={v} type="button" aria-pressed={rate===v} onClick={()=>setRate(v)}>{v}%</button>)}</nav><label>직접 입력<span><input type="number" required min="0.01" max="99.99" step=".01" value={rate} onChange={e=>setRate(e.target.value)}/>%</span></label></div>}
  {mode==='금액 입력'&&<label>환불액 (원)<input type="number" required min="1" max={total} value={amount} onChange={e=>setAmount(e.target.value)}/></label>}
- <aside>선택 잔액 {won(total)} · 차감 {valid?won(total-target):'—'}<strong>환불액　{valid?won(target):'—'}</strong></aside>
+ <aside className="refundSummary"><div>선택 잔액<span>{won(total)}</span></div><div>차감액<span>{valid?won(total-target):'—'}</span></div><div>환불액<strong>{valid?won(target):'—'}</strong></div></aside>
  {valid&&parts.some(n=>!n)&&<small>각 입금에 최소 1원씩 배분되도록 금액을 조정해 주세요.</small>}
  <label>환불일<input required name="date" type="date" min={selected.map(o=>o.p.date).sort().at(-1)} max={seoulDate()} defaultValue={seoulDate()}/></label>
  <label>환불 방식<select name="method"><option value="">각 입금과 동일</option>{paymentMethods.map(m=><option key={m} value={m}>{paymentLabel({method:m})}</option>)}</select></label>
  <label>환불 사유<input name="refundReason" required pattern=".*\S.*" maxLength={1000}/></label>
  <label>메모 (선택)<input name="memo" maxLength={1000}/></label>
  <label className="verify"><input type="checkbox" required name="confirmed"/>실제 환불을 완료했습니다. 오피스에는 기록만 저장됩니다.</label>
- <footer>{back}<button className="main" disabled={busy||!valid||parts.some(n=>!n)}>환불 기록 저장</button></footer>
+ <div className="receiptActions">{back}<button className="main" disabled={busy||!valid||parts.some(n=>!n)}>환불 기록 저장</button></div>
  </form>)}
  </section>
 }
