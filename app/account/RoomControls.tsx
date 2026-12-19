@@ -1,7 +1,7 @@
 'use client'
 import {useState,useRef} from 'react'
 import {Eye,EyeOff,LogOut} from 'lucide-react'
-import {submitAccount,requestProfileCode} from './actions'
+import {unlockProfile,submitAccount,requestProfileCode} from './actions'
 import Region from './Region'
 
 export function Password({fresh=false,confirm=false}:{fresh?:boolean;confirm?:boolean}){
@@ -24,9 +24,27 @@ export function Exit({withdraw=false}:{withdraw?:boolean}){
 type Info={name:string;phone:string;email?:string;delivery_email?:string;gender?:string;birth_date?:string;region?:string}
 export function Profile({m,channel}:{m:Info;channel:'kakao'|'sms'|null}){
  const [edit,set]=useState(false),[phone,change]=useState(m.phone||''),[busy,wait]=useState(false),[ticket,save]=useState(''),[msg,note]=useState('')
+ const modal=useRef<HTMLDialogElement>(null)
+ const [proof,grant]=useState('')
  const email=m.delivery_email||m.email||''
  const changed=phone.replace(/[- ]/g,'')!==(m.phone||'').replace(/[- ]/g,'')
- if(!edit)return <><dl className="arData">{[['이름',m.name],['생년월일',m.birth_date],['성별',m.gender],['휴대전화',m.phone?.replace(/^(010)(....)(....)$/,'$1-$2-$3')],['수신 이메일',email],['거주지역',m.region]].map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value||'미등록'}</dd></div>)}</dl><button className="arEdit" onClick={()=>set(true)}>내 정보 수정</button></>
+ if(!edit)return <><dl className="arData">{[['이름',m.name],['생년월일',m.birth_date],['성별',m.gender],['휴대전화',m.phone?.replace(/^(010)(....)(....)$/,'$1-$2-$3')],['수신 이메일',email],['거주지역',m.region]].map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value||'미등록'}</dd></div>)}</dl><button className="arEdit" onClick={()=>{note('');modal.current?.showModal()}}>내 정보 수정</button>
+ <dialog ref={modal} className="arUnlock" aria-labelledby="unlockTitle" onClose={()=>modal.current?.querySelector('form')?.reset()}>
+ <form onSubmit={async e=>{
+  e.preventDefault();if(busy)return
+  const form=e.currentTarget
+  wait(true);note('')
+  try{
+   const result=await unlockProfile(String(new FormData(form).get('password')||''))
+   form.reset()
+   if(!modal.current?.open)return
+   if(result==='limited')note('잠시 후 다시 시도해 주세요.')
+   else if(!result)note('현재 비밀번호를 확인해 주세요.')
+   else{grant(result);modal.current.close();set(true)}
+  }catch{note('연결을 확인하고 다시 시도해 주세요.')}finally{wait(false)}
+ }}>
+ <h2 id="unlockTitle">본인 확인</h2><p>회원정보 보호를 위해 현재 비밀번호를 입력해 주세요.</p><Password/>
+ {msg&&<p role="alert">{msg}</p>}<footer><button type="button" onClick={()=>modal.current?.close()}>취소</button><button disabled={busy}>{busy?'확인 중…':'확인'}</button></footer></form></dialog></>
  return <form action={submitAccount} className="arEditForm">
  <input type="hidden" name="action" value="profile"/>
  <label>이름<input required name="name" maxLength={40} defaultValue={m.name}/></label>
@@ -40,7 +58,7 @@ export function Profile({m,channel}:{m:Info;channel:'kakao'|'sms'|null}){
  wait(true);const key=await requestProfileCode(phone).catch(()=>'');save(key);wait(false);note(key?'3분 안에 인증번호를 입력해 주세요.':'발송하지 못했어요. 번호를 확인하고 잠시 후 다시 시도해 주세요.')
  }}>새 번호 인증</button><small role="status">{msg}</small><input type="hidden" name="ticket" value={ticket}/><input required name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="인증번호" aria-label="인증번호"/></>}
  <details><summary>거주지역 변경 · {m.region||'미등록'}</summary><Region/>{m.region&&<label><input type="checkbox" name="clearRegion"/> 지역 정보 삭제</label>}</details>
- <label>현재 비밀번호<Password/></label>
+ <input type="hidden" name="proof" value={proof}/><small>본인 확인 후 10분 이내에 저장해 주세요.</small>
  <div><button type="button" onClick={()=>{set(false);change(m.phone||'');save('');note('')}}>취소</button>　<button disabled={busy||changed&&!ticket}>저장</button></div>
  </form>
 }

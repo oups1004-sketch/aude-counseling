@@ -7,7 +7,7 @@ import {channels,smsReady,sendCode,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomBytes,randomUUID } from "node:crypto";
-import { admin, digest } from "../lib/tat";
+import { admin, digest, sign } from "../lib/tat";
 import { encodePassword, passwordMatches } from "../lib/room-login";
 import { supabaseAdminRequest } from "../lib/supabase";
 
@@ -31,6 +31,30 @@ const lookupMember=cache(async function lookupMember(){
     digest(token) + "&session_until=gt." + encodeURIComponent(new Date().toISOString()));
   return (await response.json())[0] ?? null;
 })
+
+export async function messageStatus(id:string){
+ const member=await currentMember()
+ if(!member||member.id!==id)return {count:0,signal:'',started:false}
+ const query='/rest/v1/member_preview_items?client_id=eq.'+id+'&kind=eq.chat&sender=eq.office&select=id'
+ const [messages,accounts]=await Promise.all([
+  supabaseAdminRequest(query+'&seen=eq.false&limit=100').then(r=>r.json()),
+  supabaseAdminRequest(base+'?select=room_signal&id=eq.'+id).then(r=>r.json())
+ ])
+ return {count:messages.length as number,signal:String(accounts[0]?.room_signal||''),started:messages.length>0}
+}
+
+export async function unlockProfile(password:string){
+ const member=await currentMember()
+ if(!member||typeof password!=='string'||!password||password.length>128)return ''
+ const token=(await cookies()).get(await admin()?'aude_member_preview':'aude_verified_member')?.value
+ if(!token)return ''
+ const ok=await supabaseAdminRequest('/rest/v1/rpc/aude_signin_attempt',{method:'POST',body:JSON.stringify({tag:digest('profile:'+member.id)})}).then(r=>r.json())
+ if(ok!==true)return 'limited'
+ const [row]=await (await supabaseAdminRequest(base+'?id=eq.'+member.id+'&select=password_digest')).json()
+ if(!row||!await passwordMatches(password,row.password_digest))return ''
+ const expiry=Date.now()+600000
+ return expiry+'.'+sign(['profile',member.id,token,row.password_digest,expiry].join(':'))
+}
 
 export async function requestProfileCode(value:string){
  if(!await currentMember())return ''
@@ -57,9 +81,9 @@ export async function submitAccount(form: FormData) {
     if(!m||!token)redirect('/account')
     const back='/account?view=profile&error='
     const target=base+'?id=eq.'+m.id+'&withdrawn_at=is.null&session_hash=eq.'+digest(token)+'&session_until=gt.'+encodeURIComponent(new Date().toISOString())
-    const password=String(form.get('password')||'')
+    const [expiry,proof]=String(form.get('proof')||'').split('.')
     const [account]=await(await supabaseAdminRequest(target+'&select=password_digest')).json()
-    if(!account||password.length>128||!await passwordMatches(password,account.password_digest))redirect(back+'password')
+    if(!account||!(Number(expiry)>Date.now())||proof!==sign(['profile',m.id,token,account.password_digest,expiry].join(':')))redirect(back+'password')
     const name=String(form.get('name')||'').trim(),gender=String(form.get('gender')),birth_date=String(form.get('birth'))
     const delivery_email=contactValue('email',form.get('email'))
     if(!delivery_email||!name||name.length>40||!validBirth(birth_date)||!['남성','여성','기타'].includes(gender))redirect(back+'input')

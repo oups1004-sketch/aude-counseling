@@ -272,16 +272,19 @@ export default function Room({
     }
   }
   const unread =
-    data?.messages.filter((m) => m.sender === "client" && !m.seen) || [];
+    data?.messages.filter((m) => m.sender === (staff?"client":"office") && !m.seen) || [];
   const reading=useRef(false)
   useEffect(()=>{
-    if(!active||!memberId||!clientId||!unread.length||!feed.current)return
-    const ids=unread.slice(-100).map(m=>m.id)
+    if(!active||!memberId||!unread.length||!feed.current)return
+    const pending=unread
     const node=feed.current
     function mark(){
       if(document.hidden||reading.current||!node?.getClientRects().length)return
       const rect=node.getBoundingClientRect()
       if(rect.bottom<=0||rect.top>=innerHeight)return
+      const visible=new Set(Array.from(node.querySelectorAll<HTMLElement>("[data-message]")).filter(el=>{const b=el.getBoundingClientRect();return b.bottom>Math.max(rect.top,0)&&b.top<Math.min(innerHeight,rect.bottom)}).map(el=>el.dataset.message))
+      const ids=pending.filter(m=>visible.has(m.id)).slice(-100).map(m=>m.id)
+      if(!ids.length)return
       reading.current=true
       request('seen',clientId,{ids}).then(()=>{
         setData(d=>d&&({...d,messages:d.messages.map(m=>ids.includes(m.id)?{...m,seen:true}:m)}))
@@ -290,6 +293,7 @@ export default function Room({
     }
     const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))mark()})
     observer.observe(node)
+    node.querySelectorAll("[data-message]").forEach(el=>observer.observe(el))
     document.addEventListener('visibilitychange',mark)
     return()=>{observer.disconnect();document.removeEventListener('visibilitychange',mark)}
   },[active,data,clientId,memberId,request])
@@ -421,7 +425,7 @@ export default function Room({
             )}
             {!data.messages.length && !out && <p>아직 메시지가 없습니다.</p>}
             {data.messages.map((m,i) => (
-              <div key={m.id} data-latest={i===data.messages.length-1?"":undefined} data-mine={mine === m.sender}>
+              <div key={m.id} data-message={m.id} data-latest={i===data.messages.length-1?"":undefined} data-mine={mine === m.sender}>
                 {(!i||day.format(new Date(data.messages[i-1].sent_at))!==day.format(new Date(m.sent_at)))&&<time style={{display:'block',textAlign:'center',width:'100%',margin:'14px auto',fontSize:12,color:'#65758a'}}>{day.format(new Date(m.sent_at))}</time>}
                 <small>
                   {m.sender === "office" ? "아우데" : "내담자"} ·{" "}

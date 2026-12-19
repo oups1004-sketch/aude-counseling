@@ -39,14 +39,15 @@ const previewEntries=cache(async(id:string):Promise<Entry[]>=>{
 })
 async function Conversation({id}:{id:string}){
  const requests=(await previewEntries(id)).filter(r=>r.kind==='request')
- return  <>{requests.length?<div id="conversation"><Room key={id} memberId={id}/></div>:<div className="arBlock"><h1>1:1 대화</h1><p>신청서가 접수되면 상담자와 대화를 시작할 수 있어요.</p><Choices/><a href={'mailto:'+contactEmail}>신청 전 문의하기</a></div>}</>
+ const started=requests.length|| (await read('member_preview_items?select=id&kind=eq.chat&sender=eq.office&client_id=eq.'+id+'&limit=1')).length
+ return  <>{started?<div id="conversation"><Room key={id} memberId={id}/></div>:<div className="arBlock"><h1>1:1 대화</h1><p>신청서가 접수되면 아우데 룸에서 상담자와 1:1 대화를 나눌 수 있어요.</p><Choices/><p>신청 전 궁금한 점이 있으시다면 카카오톡 채널로 편하게 문의해 주세요.</p><a className="arKakao" target="_blank" rel="noopener noreferrer" href="https://pf.kakao.com/_leZDX/chat"><MessageCircle size={19}/>카카오톡으로 문의하기<ArrowUpRight size={16}/></a></div>}</>
 }
 export default function MemberRoom(props:RoomProps){
  const {member:m,view,intent,error,saved}=props
  const screen=[...tabs,...profile].some(t=>t[0]===view)||view==='apply'&&intent?view!:'home'
  const shared=tabs.some(([v])=>screen===v)
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
- return <RoomTabs key={m.id} screen={screen}>
+ return <RoomTabs memberId={m.id} key={m.id} screen={screen}>
  <Panel view={screen}>
  {error&&<p role="alert">{error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
  {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}

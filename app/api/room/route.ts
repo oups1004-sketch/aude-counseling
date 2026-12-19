@@ -193,7 +193,7 @@ export async function POST(request: Request) {
       const id = staff ? input.clientId : member?.id;
       if (!validId(id || "") || (!staff && input.memberId !== id)) return denied();
       const [allowed] = await rows("member_preview_items?select=id&kind=eq.request&limit=1&client_id=eq." + id);
-      if (!allowed) return denied();
+      if (!allowed && !(await rows('member_preview_items?select=id&kind=eq.chat&sender=eq.office&limit=1&client_id=eq.'+id)).length) return denied();
       return await conversation(input, id, staff, true, true);
     }
     const token = (await cookies()).get(cookieName)?.value;
@@ -311,7 +311,7 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
       });
     }
     if (
-      staff &&
+      (staff || preview) &&
       action === "seen" &&
       Array.isArray(input.ids) &&
       input.ids.length &&
@@ -321,7 +321,7 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
       await rows(
         table + "?" +
           thread +
-          "&sender=eq.client&id=in.(" +
+          "&sender=eq."+(staff?"client":"office")+"&id=in.(" +
           input.ids.join(",") +
           ")",
         "PATCH",
