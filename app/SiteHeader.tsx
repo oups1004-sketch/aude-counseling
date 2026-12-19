@@ -1,4 +1,5 @@
 "use client";
+import CapacityNotice from './CapacityNotice'
 import {useIntake} from "./useIntake"
 import {unavailable} from "./intake"
 
@@ -54,7 +55,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
 
 
     if (!counselingOpen && !assessmentOpen) {
-      if(pathname!=='/'){window.location.assign('/?intake=closed');return}
+      window.dispatchEvent(new Event('aude-intake-check'))
       window.dispatchEvent(new Event("aude-counseling-closed"));
       return;
     }
@@ -64,7 +65,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
   if (isAdmin) return null;
 
   return (
-    <header className="siteHeader">
+    <><CapacityNotice status={intake}/><header className="siteHeader">
       <a className="siteHeaderLogo" href="/#top" aria-label="아우데 심리상담 홈">
         <img src="/aude-header-logo.webp" alt="AUDE" />
       </a>
@@ -97,7 +98,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
           {counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : (!intake?"접수 확인 중":intake===unavailable?"접수 상태 확인":"현재 신청 마감")}
         </button>
       </nav>
-    </header>
+    </header></>
   );
 }
 

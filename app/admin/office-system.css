@@ -193,3 +193,17 @@ dialog.intakeSheet button:disabled{opacity:.55}
 @media(prefers-reduced-motion:no-preference){
  .intakeSwitch i:before,.intakeSwitch i,.servicePills button{transition:transform .18s ease,background-color .16s ease,color .16s ease}
 }
+.officeFrame .requestsHome .qTop{justify-content:space-between}
+.officeFrame .requestsHome .officeIntakeControl{margin-left:auto}
+.officeFrame .queueFilters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 20px}
+.officeFrame.adminDesign .queueFilters nav.officeSegments.memberTabs{margin:0}
+.officeFrame .queueFilters .peopleSearch{width:min(100%,316px);height:42px;padding-inline:13px;background:#f6f8fb;color:#64748b;border:1px solid #dfe5ed;border-radius:12px}
+.officeFrame .queueFilters .peopleSearch:focus-within{border-color:#85ace9;background:white}
+.officeFrame .queueFilters .peopleSearch input{font-size:14px;min-height:0}
+.officeFrame.adminDesign .officeNav b.queueCount[aria-label^="새 메시지"],.officeFrame .threadPage .threadGrid aside b,.officeFrame .caseWho .roomUnread{background:#487363;color:white}
+@media(max-width:760px){
+ .officeFrame .queueFilters .peopleSearch{width:100%}
+ .officeFrame .requestsHome .officeIntakeControl{justify-content:flex-end}
+ .officeFrame .requestsHome .qTop{flex-wrap:nowrap}
+ .officeFrame .requestsHome .qTop h1{white-space:nowrap}
+}

@@ -37,7 +37,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   const [storyStatus, setStoryStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [testModalOpen, setTestModalOpen] = useState(false);
   const [counselingModalOpen, setCounselingModalOpen] = useState(false);
-  const [capacityModalOpen, setCapacityModalOpen] = useState(false);
+  const showClosed=()=>window.dispatchEvent(new Event('aude-counseling-closed'))
   const intake=useIntake()
   const counselingOpen=intake?.counselingOpen===true
   const assessmentOpen=intake?.assessmentOpen===true
@@ -66,20 +66,17 @@ export default function Home({journal}:{journal:React.ReactNode}) {
     void fetch("/api/visits", { method: "POST" }).catch(() => undefined);
 
 
-    const showCapacityNotice = () => setCapacityModalOpen(true);
-    window.addEventListener("aude-counseling-closed", showCapacityNotice);
-    return () => window.removeEventListener("aude-counseling-closed", showCapacityNotice);
   }, []);
 
   useEffect(() => {
-    if (!testModalOpen && !counselingModalOpen && !capacityModalOpen && !privacyModalOpen) return;
+    if (!testModalOpen && !counselingModalOpen && !privacyModalOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || document.querySelector(".testInfo[open]")) return;
       setTestModalOpen(false);
       setCounselingModalOpen(false);
-      setCapacityModalOpen(false);
+
       setPrivacy(null);
     };
     window.addEventListener("keydown", closeOnEscape);
@@ -87,15 +84,14 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [testModalOpen, counselingModalOpen, capacityModalOpen, privacyModalOpen]);
+  }, [testModalOpen, counselingModalOpen, privacyModalOpen]);
 
   useEffect(()=>{
-    if(!intake)return
-    if(intake.counselingOpen||intake.assessmentOpen){setCapacityModalOpen(false);return}
-    setCounselingModalOpen(false)
-    if(intake===unavailable)return
-    try{if(new URLSearchParams(location.search).has('intake')||localStorage.getItem('aude-capacity-notice-hidden')!==new Date().toLocaleDateString('en-CA'))setCapacityModalOpen(true)}catch{}
-  },[intake?.counselingOpen,intake?.assessmentOpen,intake===unavailable])
+    if(intake&&counselingModalOpen&&!counselingOpen&&!assessmentOpen){
+      setCounselingModalOpen(false)
+      showClosed()
+    }
+  },[intake,counselingModalOpen,counselingOpen,assessmentOpen])
   function openCounselingForm() {
     setAccess(document.body.dataset.access || "");
     showChoices();
@@ -106,13 +102,8 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   }, []);
   function showChoices() {
     window.dispatchEvent(new Event('aude-intake-check'))
-    if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
+    if (!counselingOpen && !assessmentOpen) return showClosed();
     setCounselingModalOpen(true);
-  }
-
-  function hideCapacityNoticeToday() {
-    localStorage.setItem("aude-capacity-notice-hidden", new Date().toLocaleDateString("en-CA"));
-    setCapacityModalOpen(false);
   }
 
   async function sendSubmission(payload: Record<string, string | boolean>) {
@@ -249,7 +240,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
               <a className="primaryButton heroChoice" href="#story">
                 <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
               </a>
-              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" disabled={!intake} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({behavior:"smooth"}) : setCapacityModalOpen(true)}>
+              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" disabled={!intake} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({behavior:"smooth"}) : showClosed()}>
                 <span className="heroChoiceCopy"><small>COUNSELING</small><strong>{counselingOpen ? "온라인 상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : (!intake?"접수 확인 중":intake===unavailable?"접수 상태 확인":"현재 신청 마감")}</strong></span><ArrowIcon />
               </button>
             </div>
@@ -428,22 +419,6 @@ export default function Home({journal}:{journal:React.ReactNode}) {
               <p className="privacyFootnote">방문 규모를 확인하기 위해 익명 쿠키를 사용합니다. IP 주소와 방문 경로는 저장하지 않습니다. 1년이 지난 익명 방문 기록은 다음 방문 집계 시 삭제합니다.</p>
             </>:privacy && <Privacy scope={privacy}/>}
             <button className="submitButton" type="button" onClick={() => setPrivacy(null)}>확인했습니다</button>
-          </section>
-        </div>
-      )}
-
-      {capacityModalOpen && (
-        <div className="testModalBackdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCapacityModalOpen(false); }}>
-          <section className="testModal capacityModal" role="dialog" aria-modal="true" aria-labelledby="capacity-modal-title">
-            <button className="testModalClose" type="button" onClick={() => setCapacityModalOpen(false)} aria-label="상담 마감 안내 닫기">×</button>
-            <p className="testModalEyebrow">COUNSELING NOTICE</p>
-            <h2 id="capacity-modal-title">{intake===unavailable?'접수 상태 확인이 필요해요':'현재 신규 신청이 마감되었습니다.'}</h2>
-            <p style={{overflowWrap:"anywhere",whiteSpace:'pre-line',lineHeight:1.75,wordBreak:'keep-all'}}>{notice(intake||unavailable,'both')}</p>
-            <a style={{display:'inline-block',marginBlock:16,textDecoration:'underline'}} href="https://pf.kakao.com/_leZDX/chat" target="_blank" rel="noopener noreferrer">카카오톡 문의하기 ↗</a>
-            <div className="capacityModalActions">
-              <button className="capacityTodayButton" type="button" onClick={hideCapacityNoticeToday}>오늘 하루 동안 이 창을 열지 않습니다</button>
-              <button className="submitButton" type="button" onClick={() => setCapacityModalOpen(false)}>확인</button>
-            </div>
           </section>
         </div>
       )}

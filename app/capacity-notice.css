@@ -1,0 +1,21 @@
+html:has(dialog.audeNotice[open]){overflow:hidden}
+dialog.audeNotice{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 32px));max-height:90dvh;box-sizing:border-box;background:#fcfaf4;color:#352f27;border:1px solid #ffffffb3;border-radius:24px;box-shadow:0 25px 75px #231e1538;padding:clamp(24px,5vw,42px) clamp(20px,5vw,36px) 28px;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+dialog.audeNotice::backdrop{background:#27282166;backdrop-filter:blur(6px)}
+.audeNotice .noticeSeal{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 16px;border-radius:50%;background:#eaece2;color:#526149}
+.audeNotice small{display:block;font:600 10px/1.5 system-ui;letter-spacing:.21em;color:#816c50}
+.audeNotice h2{outline:none;font-family:var(--serif,"Noto Serif KR",serif);font-size:clamp(20px,4.7vw,26px);line-height:1.5;letter-spacing:-.05em;font-weight:600;margin:12px 0;text-wrap:balance}
+.audeNotice p{margin:0 auto 26px;max-width:36ch;white-space:pre-line;line-height:1.85;font-size:15px;color:#645f56;text-wrap:balance}
+.audeNotice .noticeActions{display:grid;grid-template-columns:1.65fr 1fr;gap:10px}
+.audeNotice .noticeActions :is(a,button){display:flex;justify-content:center;align-items:center;gap:7px;min-height:50px;padding:8px;border-radius:15px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+.audeNotice .noticeActions a{background:#fffefa;border:1px solid #e8e2d6;color:#42392c}
+.audeNotice .noticeActions span{display:grid;place-items:center;width:30px;height:30px;background:#ffe998;border-radius:11px}
+.audeNotice .noticeActions button{background:#46573e;color:white;border:0}
+.audeNotice .noticeActions :is(a,button):hover{filter:brightness(.96)}
+body :is(.siteConsultCta,.heroChoice,.counselingApplyButton).isDisabled:enabled{cursor:pointer;opacity:.85}
+@media(max-width:410px){.audeNotice .noticeActions{grid-template-columns:1fr}.audeNotice p{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){
+ dialog.audeNotice[open]{animation:audeArrival .22s ease-out}
+ .audeNotice .noticeActions :is(a,button){transition:transform .15s,filter .15s}
+ .audeNotice .noticeActions :is(a,button):hover{transform:translateY(-1px)}
+ @keyframes audeArrival{from{opacity:0;transform:translateY(9px)}}
+}
