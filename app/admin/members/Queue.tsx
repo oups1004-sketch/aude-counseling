@@ -45,7 +45,7 @@ async function detail(id:string){
  if(!r||!item)return null
  const d=item.details||{}
  const answers:Answers=d.receipt?.answers||{},docs:Doc[]=Array.isArray(d.docs)?d.docs:[]
- return {body:docs.length&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="requestSummary"><strong>{r.body}</strong><p>{d.time}</p><p>{d.reason}</p></div>,state:r.state}
+ return {body:docs.some(doc=>['assessment','counseling'].includes(doc.key))&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="auIntake"><div className="aiPlan"><small>신청 항목</small><strong>{r.body}</strong></div><div className="aiSection"><h4>이전 신청서</h4><dl>{[['신청 사유',d.reason],['희망 일정',d.time],['연령대',d.age]].map(([k,v])=>v&&<div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl></div></div>,state:r.state}
 }
 export default async function Queue({tab,request,error,page,q}:{tab?:string;request?:string;error?:string;page:number;q?:string}){
  const modes=[['all','현재 신청'],['new','신규'],['hold','보류'],['rejected','거절']]
@@ -57,9 +57,9 @@ export default async function Queue({tab,request,error,page,q}:{tab?:string;requ
  db(endpoint+'&order=sent_at.desc,id.desc&limit=51&offset='+(page-1)*50+'&state='+state+(term?'&or=(name.ilike.*'+encodeURIComponent(term)+'*,case_no.ilike.*'+encodeURIComponent(term)+'*)':'')).then(r=>r.json()),
  request&&validId(request)?db(endpoint+'&id=eq.'+request).then(r=>r.json()):[]])
  const ids=Array.from(new Set([...list,...one].map(r=>r.client_id)))
- const people=ids.length?await (await db('/rest/v1/aude_members?select=id,gender,birth_date,region,phone,email&id=in.('+ids.join(',')+')')).json():[]
- const byId=new Map<string,{gender:string;birth_date:string;region:string;phone:string;email:string}>(people.map((m:{id:string})=>[m.id,m]))
- const enrich=(r:Entry)=>{const m=byId.get(r.client_id);return {...r,info:[m?.gender,m?.birth_date&&ageLabel(m.birth_date),m?.region].filter(Boolean).join(' · '),phone:m?.phone,email:m?.email}}
+ const people=ids.length?await (await db('/rest/v1/aude_members?select=id,created_at,gender,birth_date,region,phone,email&id=in.('+ids.join(',')+')')).json():[]
+ const byId=new Map<string,{created_at:string;gender:string;birth_date:string;region:string;phone:string;email:string}>(people.map((m:{id:string})=>[m.id,m]))
+ const enrich=(r:Entry)=>{const m=byId.get(r.client_id);return {...r,joined:m?.created_at,gender:m?.gender,age:ageLabel(m?.birth_date),region:m?.region,birth:m?.birth_date,info:[m?.gender,m?.birth_date&&ageLabel(m.birth_date),m?.region].filter(Boolean).join(' · '),phone:m?.phone,email:m?.email}}
  return <main className={styles.directory+' requestsHome'}>
  <div className="qTop"><h1 className={styles.title}>신청 관리</h1><IntakeSettings/></div>
  <div className="queueFilters"><OfficeSegments className="memberTabs" aria-label="신청 상태">{modes.map(([v,label])=><Link key={v} href={'/admin/applications?tab='+v} aria-current={mode[0]===v?'page':undefined}>{label}{v==='new'&&<Count/>}</Link>)}</OfficeSegments><QueueSearch key={mode[0]} tab={mode[0]} term={term}/></div>

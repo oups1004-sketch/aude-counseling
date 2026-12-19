@@ -77,3 +77,44 @@ body:has(.requestSheet[open]){overflow:hidden}
 .officeFrame .auIntake .aiSection dl dd{line-height:1.55}
 .officeFrame .auIntake .aiSection{container-type:inline-size}
 @container (min-width:440px){.officeFrame .auIntake .aiSection dl>div{grid-template-columns:minmax(105px,30%) 1fr;gap:14px}}
+
+.requestsHome .qRegister{container-type:inline-size;background:white;overflow:clip;--cols:1.1fr .55fr .72fr 1.25fr 2fr 1fr 1fr}
+.qRegister .qColumns,.officeFrame .qRegister .qRow button.qOpen{display:grid;grid-template-columns:var(--cols);padding:11px 16px;align-items:center;gap:12px;text-align:left;line-height:1.5;min-width:0;font-size:15px;border-radius:0}
+.qRegister .qColumns{position:sticky;top:0;background:#f5f8fc;color:#50647b;font-weight:600;font-size:14px;border-bottom:1px solid #e5ebf3;z-index:1}
+.qRegister .qRow{padding:0;gap:0}
+.qRegister[data-delete=true] .qColumns{padding-right:86px}
+.officeFrame .qRegister .qRow>button:not(.qOpen){width:60px;margin-right:10px}
+.qRegister .qRow .qOpen span{text-align:left;overflow-wrap:anywhere;word-break:keep-all;font-variant-numeric:tabular-nums}
+.qRegister .qOpen i{display:inline-block;width:7px;height:7px;background:#3875d6;border-radius:50%;margin:0 0 3px 6px}
+.qRegister .qOpen em{display:none}
+.qRegister .qOpen span:nth-last-child(-n+2){color:#465c76;font-size:14px}
+.qRegister .qOpen:focus-visible{outline:2px solid #356cc9;outline-offset:-3px}
+.officeFrame dialog.requestSheet{width:min(680px,100%)}
+.requestSheet .qProfile{display:grid;grid-template-columns:1fr 1fr;gap:15px 22px;margin:0 0 22px}
+.requestSheet .qProfile dt,.requestSheet .auIntake .aiSection dt{color:#526780;font-size:15px;line-height:1.6}
+.requestSheet .qProfile dd,.requestSheet .auIntake .aiSection dd{margin:4px 0 0;font-size:16px;line-height:1.7;color:#192f47;white-space:pre-wrap}
+.requestSheet .auIntake .aiSection{padding:18px 20px;border:1px solid #e3eaf2;border-radius:16px}
+.requestSheet .auIntake .aiSection h4{font-size:18px;margin-bottom:14px}
+.requestSheet .aiSection dl>div:last-child{padding-bottom:0}
+.requestSheet .qEmpty{color:#64748b}
+.officeFrame dialog.requestSheet>form a.qChat{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #dce6f3;background:#f5f9ff;color:#265699;border-radius:11px;padding:0 15px;min-height:42px;font-size:15px;font-weight:600;text-decoration:none;transition:background .16s}
+.officeFrame dialog.requestSheet>form a.qChat:hover{background:#e4efff}
+.officeFrame dialog.requestSheet>form button{font-size:15px;min-height:42px}
+@container(max-width:930px){
+.qRegister .qColumns{display:none}
+.officeFrame .qRegister .qRow button.qOpen{grid-template-columns:auto auto auto 1fr;gap:6px 12px;padding:14px}
+.qRegister .qOpen span:nth-child(5){grid-column:1/-1;font-weight:550}
+.qRegister .qOpen span:nth-child(6){grid-column:1/4}
+.qRegister .qOpen em{display:inline;font-style:normal}
+}
+@container(max-width:385px){
+.officeFrame .qRegister .qRow button.qOpen{grid-template-columns:1fr auto auto}
+.qRegister .qOpen span:nth-child(n+4){grid-column:1/-1}
+}
+@media(max-width:520px){
+.officeFrame .requestSheet .queueBody{padding:16px}
+.requestSheet .qProfile>div:nth-child(n+5){grid-column:1/-1}
+.requestSheet .auIntake .aiSection{padding:16px}
+.officeFrame dialog.requestSheet>form{padding:12px;gap:6px}
+.officeFrame dialog.requestSheet>form :is(button,a.qChat){padding:8px 10px}
+}

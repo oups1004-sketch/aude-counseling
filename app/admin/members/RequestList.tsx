@@ -3,10 +3,14 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {useRouter} from 'next/navigation'
 import Link from 'next/link'
 import {useFormStatus} from 'react-dom'
+import {MessagesSquare} from 'lucide-react'
 import ScrollList from '../ScrollList'
-type Row={id:string;client_id:string;linked_case:string|null;name:string;case_no:string;state:string;body:string;sent_at:string;info:string;phone?:string;email?:string}
+type Row={joined?:string;gender?:string;age:string;region?:string;birth?:string;id:string;client_id:string;linked_case:string|null;name:string;case_no:string;state:string;body:string;sent_at:string;info:string;phone?:string;email?:string}
 type Detail={state:string;body:ReactNode}
-const when=(s:string)=>new Date(s).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
+const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
+const day=(s?:string)=>s?fmt.format(new Date(s)).replaceAll('-','.'):'—'
+const headings=['이름','성별','나이','주소','신청 항목','가입일자','신청일자']
+const when=(s:string)=>new Date(s).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
 function Decision({value,label,busy}:{value:string;label:string;busy:boolean}){
  const {pending}=useFormStatus()
  return <button disabled={busy||pending} name="decision" value={value}>{label}</button>
@@ -49,19 +53,19 @@ export default function Inbox({rows,initial,mode,back,detailAction,reviewAction,
  }
  return <>
  {state&&<div className="qEdit">{editing&&<><button onClick={()=>check(checked.length===list.length?[]:list.map(r=>r.id))}>{checked.length===list.length?'선택 해제':'현재 페이지 전체 선택'}</button><button disabled={busy||!checked.length} onClick={()=>erase(checked,state)}>선택 삭제 {checked.length}</button></>}<button onClick={()=>{edit(!editing);check([])}}>{editing?'완료':'목록 편집'}</button></div>}
- <ScrollList reserve={75}><div className="qRows">{list.map(r=><div className="qRow" key={r.id}>
+ <ScrollList reserve={75}><div className="qRows qRegister" data-delete={!!state&&!editing}><div className="qColumns">{headings.map(v=><span key={v}>{v}</span>)}</div>{list.map(r=><div className="qRow" key={r.id}>
  <button className="qOpen" aria-pressed={editing?checked.includes(r.id):undefined} onClick={()=>editing?check(checked.includes(r.id)?checked.filter(x=>x!==r.id):checked.concat(r.id)):open(r)}>
- <span><strong>{r.name}</strong><small>{r.case_no}</small></span><span>{r.info}<small>{r.phone}</small></span>
- <span>{r.body.split(' · ')[0]}<small>{r.body.split(' · ').slice(1).join(' · ')}</small></span>
- <span><b>{seen.includes(r.id)?'확인':r.state}</b><small>{when(r.sent_at)}</small></span></button>
+ <span><strong>{r.name}</strong>{!seen.includes(r.id)&&r.state==='신규'&&<i aria-label="신규" title="신규"/>}<small>{r.case_no}</small></span>
+ <span>{r.gender||'—'}</span><span>{r.age}</span><span>{r.region||'—'}</span>
+ <span>{r.body}</span><span><em>가입 </em>{day(r.joined)}</span><span><em>신청 </em>{day(r.sent_at)}</span></button>
  {state&&!editing&&<button disabled={busy} onClick={()=>erase([r.id],state)}>삭제</button>}</div>)}
  {!list.length&&<p>표시할 신청이 없어요.</p>}</div></ScrollList>
  <dialog ref={dialog} className="requestSheet" aria-label="신청 상세" onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(!busy&&e.clientX<e.currentTarget.getBoundingClientRect().left)close()}}>
  <header><strong>{current?.name}　{current?.case_no}</strong><button disabled={busy} aria-label="닫기" onClick={close}>×</button></header>
- {current&&<><div className="queueBody" key={current.id}><div className="aiPerson"><strong>{current.info}</strong><div>{[current.phone,current.email].filter(Boolean).join(' · ')}</div><small>{when(current.sent_at)} 접수</small></div>
+ {current&&<><div className="queueBody" key={current.id}><dl className="qProfile">{[['성별',current.gender],['나이',current.age],['생년월일',current.birth],['주소',current.region],['휴대전화',current.phone?.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3')],['이메일',current.email],['가입일자',day(current.joined)],['신청일시',when(current.sent_at)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
  {body||<p role="status">신청서 불러오는 중…</p>}</div>
  <form action={reviewAction.bind(null,current.id,current.client_id)} onSubmit={e=>{if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='거절'&&!confirm('거절로 이동할까요?'))e.preventDefault()}}>
- <Link prefetch={false} href={'/admin/messages?member='+current.client_id}>대화</Link>
+ <Link className="qChat" prefetch={false} href={'/admin/messages?member='+current.client_id}><MessagesSquare size={18} aria-hidden="true"/>대화</Link>
  {ready&&(['등록','접수','확정'].includes(current.state)?<Link href={'/admin/clients?client='+current.linked_case}>기록 보기</Link>:<>
  {['거절','보류'].includes(current.state)&&<><button type="button" disabled={busy} onClick={()=>erase([current.id],current.state)}>삭제</button><Decision value="복귀" label="복귀" busy={busy}/></>}
  {['거절','보류','등록'].filter(v=>v!==current.state).map(v=><Decision busy={busy} key={v} value={v} label={v==='등록'?current.linked_case?'추가 접수':'내담자 등록':v}/>)}</>)}
