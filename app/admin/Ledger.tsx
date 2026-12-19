@@ -4,8 +4,9 @@ import {useState,useMemo} from 'react'
 import {Search,ChevronRight} from 'lucide-react'
 import {accountLabel,expenseAccount,paymentAccount,paymentLabel,chargeTotals,seoulDate,won,type Operations,type OperationRow,type AccountFilter,monthTotals} from '../lib/operations-model'
 import './ledger.css'
+import './receipt.css'
 type Kind='미수납'|'수납'|'환불'|'지출'|'취소'
-type Line={row:OperationRow;date:string;kind:Kind;method:string;amount:number;id:string;label:string}
+type Line={batch?:string;row:OperationRow;date:string;kind:Kind;method:string;amount:number;id:string;label:string}
 export function transactions(data:Operations,month:string,account:AccountFilter,unpaid=false){
  const result:Line[]=[]
  const appointments=new Map(data.appointments.map(a=>[a.data.chargeId,a.data]))
@@ -18,8 +19,9 @@ export function transactions(data:Operations,month:string,account:AccountFilter,
   if(unpaid)continue
   if(d.archived&&d.archiveSource!=='appointment'&&date.startsWith(month)&&account==='all')result.push({row,date,kind:'취소',method:'청구',amount:0,id:row.id,label})
   for(const p of d.payments||[]){
+   if(p.voidedAt&&p.voided&&seoulDate(p.voidedAt).startsWith(month)&&(account==='all'||paymentAccount(p)===account))result.push({row,date:seoulDate(p.voidedAt),kind:'취소',amount:0,method:'수납 취소',id:row.id+p.id,label})
    if(p.voided||!p.date.startsWith(month)||account!=='all'&&paymentAccount(p)!==account)continue
-   result.push({row,date:p.date,kind:p.direction==='receipt'?'수납':'환불',amount:p.amount,method:paymentLabel(p),id:row.id+p.id,label})
+   result.push({row,batch:p.batchId,date:p.date,kind:p.direction==='receipt'?'수납':'환불',amount:p.amount,method:paymentLabel(p),id:row.id+p.id,label})
   }
  }
  if(!unpaid)for(const row of data.expenses){
@@ -37,6 +39,16 @@ export default function Ledger({data,month,client,account,onOpen}:{data:Operatio
  const needle=q.trim().toLowerCase()
  const lines=useMemo(()=>transactions(scoped,month,account,unpaid),[scoped,month,account,unpaid])
  const visible=lines.filter(l=>(tab==='전체 내역'||l.kind===tab||tab==='지출'&&l.row.data.type==='aude-expense')&&[l.label,l.method,l.row.data.memo].join(' ').toLowerCase().includes(needle))
+ const groups=new Map<string,Line[]>()
+ for(const l of visible){
+  const key=tab==='환불'&&l.batch?l.row.data.clientId+'/'+l.batch:l.id
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key)!.push(l)
+ }
+ const line=(l:Line)=><button className="ledgerRow" key={l.id} data-kind={l.kind} onClick={()=>onOpen(l.row,l.kind==='환불')}>
+ <time>{l.date.slice(tab==='미수납'?2:5).replaceAll('-','.')}</time>
+ <span className="ledgerName">{l.label}</span><span className="ledgerMethod">{l.method}</span>
+ <em>{l.kind}</em><strong>{l.kind==='취소'?'—':(l.kind==='수납'?'+':l.kind==='환불'||l.kind==='지출'?'−':'')+won(l.amount)}</strong><ChevronRight size={15}/></button>
  return <section className="ledger">
  <div className="balanceLine">{[['수납',totals.net],['지출',totals.spent],['수지차액',totals.balance],['미수납',totals.due]].map(([title,amount])=><div key={title}><span>{title}{title==='미수납'&&<small>전체 기간</small>}{title==='수납'&&!!totals.refunded&&<small>환불 반영</small>}</span><strong>{won(Number(amount))}</strong></div>)}</div>
  <div className="ledgerBar"><OfficeSegments className="financeSegments" aria-label="수납 및 지출 내역">{['전체 내역','미수납','지출','환불'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>set(t)}>{t}{t==='미수납'&&totals.unpaidCount>0&&<small>{totals.unpaidCount}</small>}</button>)}</OfficeSegments>
@@ -44,9 +56,6 @@ export default function Ledger({data,month,client,account,onOpen}:{data:Operatio
  {tab==='미수납'&&<p className="ledgerCaption">전체 기간 · 계좌 지정 전</p>}
  <div className="ledgerTable"><div className="ledgerRow ledgerHead"><span>날짜</span><span>내역</span><span>결제수단</span><span>상태</span><span>금액</span></div>
  {!visible.length&&<p>{client&&tab==='지출'?'전체 내담자를 선택하면 지출이 표시됩니다.':'내역 없음'}</p>}
- {visible.map(l=><button className="ledgerRow" key={l.id} data-kind={l.kind} onClick={()=>onOpen(l.row,l.kind==='환불')}>
- <time>{l.date.slice(tab==='미수납'?2:5).replaceAll('-','.')}</time>
- <span className="ledgerName">{l.label}</span><span className="ledgerMethod">{l.method}</span>
- <em>{l.kind}</em><strong>{l.kind==='취소'?'—':(l.kind==='수납'?'+':l.kind==='환불'||l.kind==='지출'?'−':'')+won(l.amount)}</strong><ChevronRight size={15}/></button>)}</div>
+ {Array.from(groups,([key,items])=>items.length===1?line(items[0]):<details className="batch" key={key}><summary>{items[0].date} · {items[0].row.data.clientName} · 환불 {items.length}건 <strong>−{won(items.reduce((a,b)=>a+b.amount,0))} ⌄</strong></summary>{items.map(line)}</details>)}</div>
  </section>
 }

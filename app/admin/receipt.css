@@ -1,0 +1,32 @@
+.opsDialog .receiptBox{display:grid;gap:14px;padding:20px clamp(14px,4vw,28px) 26px;color:#1b2b40;letter-spacing:-.025em;line-height:1.5;font-size:15px;font-variant-numeric:tabular-nums;overflow:auto;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.receiptBox :is(header,footer,nav,article>div),.ledger .batch summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.receiptBox header>div,.receiptBox article strong{margin-right:auto}
+.receiptBox header strong,.receiptBox aside strong{display:block;font-size:24px;letter-spacing:-.04em}
+.receiptBox header b{padding:5px 11px;background:#eff1f4;color:#525d6a;font-size:13px;border-radius:30px}
+.receiptBox b[data-state="수납 완료"]{background:#e3f2ea;color:#28624b}
+.receiptBox b:is([data-state="미수납"],[data-state="일부 수납"]){background:#fff2dd;color:#855312}
+.receiptBox b[data-state="부분 환불"]{background:#f0ebfe;color:#675295}
+.receiptBox b[data-state="전액 환불"]{background:#e6eef9;color:#405e88}
+.receiptBox article{border-top:1px solid #e5eaf0;padding-top:14px}
+.receiptBox small{display:block;color:#607084;font-size:14px}
+.receiptBox aside,.receiptBox [role=status]{padding:14px 16px;border-radius:14px;background:#f4f7fa;white-space:pre-line}
+.receiptBox p{margin:5px 0;white-space:pre-line}
+.opsDialog .receiptBox button,.ledger .batch summary{cursor:pointer;background:#f2f5f8;color:#354861;font:inherit;font-weight:550;border:1px solid transparent;border-radius:11px;padding:9px 13px;transition:background .16s,transform .16s}
+.opsDialog .receiptBox button:hover{background:#e7eef7;transform:translateY(-1px)}
+.opsDialog .receiptBox button[aria-pressed=true]{background:#eaf2ff;border-color:#85afe7;color:#164f99}
+.opsDialog .receiptBox :is(.main,.opsPrimary){background:#255fb9;color:white}
+.opsDialog .receiptBox :is(.main,.opsPrimary):hover{background:#174e9e}
+.opsDialog .receiptBox button:disabled{cursor:default;opacity:.5;transform:none}
+.opsDialog .receiptBox .danger,.receiptBox [role=alert]{color:#993f43;background:#fff5f5}
+.receiptBox footer{justify-content:flex-end;padding-top:8px}
+.receiptBox form,.receiptBox label,.receiptChoices{display:grid;gap:10px;min-width:0}
+.receiptBox form{gap:16px}
+.receiptBox .verify{display:flex;align-items:center}
+.receiptBox :is(input:not([type=checkbox]),select,textarea){font:inherit;background:white;width:100%;min-width:0;box-sizing:border-box;color:inherit;border-radius:10px;border:1px solid #ced7e1;padding:10px}
+.receiptBox .verify input{width:18px;height:18px;flex:none}
+.receiptChoices{max-height:240px;overflow:auto;padding:2px}
+.receiptChoices button{text-align:left}
+.receiptChoices strong,.ledger .batch summary strong{margin-left:auto;float:right}
+.ledger .batch{padding:5px}
+@media(prefers-reduced-motion:reduce){.opsDialog .receiptBox button:hover{transform:none;transition:none}}
+.opsDialog:has(.receiptBox){padding:0;background:white}.opsDialog:has(.receiptBox) .opsDialogHeading{padding:20px 22px 12px;margin:0;border-bottom:1px solid #edf0f4}

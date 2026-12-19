@@ -12,9 +12,9 @@ export const accountLabel=(account:AccountFilter)=>({all:'전체 계좌',aude:'�
 export function paymentAccount(p:{method:string;account?:string}):FinanceAccount { return p.method==='카드결제'||p.method===paymentMethods[0]?'aude':p.method===paymentMethods[1]?'counselor':'unknown'; }
 export function expenseAccount(d:{account?:string}):FinanceAccount { return d.account==='aude'||d.account==='counselor'?d.account:'unknown'; }
 export function paymentLabel(p:{method:string}) { const a=paymentAccount(p);return a==='unknown'?p.method:accountLabel(a).replace(' 계좌','')+' · '+(p.method==='카드결제'?'카드':'이체'); }
-export type Payment={account?:FinanceAccount;id:string;date:string;amount:number;direction:'receipt'|'refund';method:string;evidence:string;memo:string;refundReason?:string;voided?:boolean};
+export type Payment={batchId?:string;receiptId?:string;voidReason?:string;voidedAt?:string;account?:FinanceAccount;id:string;date:string;amount:number;direction:'receipt'|'refund';method:string;evidence:string;memo:string;refundReason?:string;voided?:boolean};
 export type Attachment={id:string;name:string;mime:string;size:number};
-export type Operation={examOrder?:string;meet?:string;stockPurchase?:import("./assessment-hub-model").StockMovement;purchaseMethod?:string;account?:FinanceAccount;type:OperationType;creationNonce:string;creationSignature:string;version:number;clientId?:string;clientName?:string;title:string;memo:string;startAt?:string;duration?:number;kind?:string;status?:string;sessionNo?:number;assessmentKeys?:string[];chargeId?:string;date?:string;amount?:number;payments?:Payment[];category?:string;attachments?:Attachment[];archived?:boolean;archiveSource?:'manual'|'appointment';updatedAt?:string};
+export type Operation={memoHistory?:{at:string;memo:string}[];examOrder?:string;meet?:string;stockPurchase?:import("./assessment-hub-model").StockMovement;purchaseMethod?:string;account?:FinanceAccount;type:OperationType;creationNonce:string;creationSignature:string;version:number;clientId?:string;clientName?:string;title:string;memo:string;startAt?:string;duration?:number;kind?:string;status?:string;sessionNo?:number;assessmentKeys?:string[];chargeId?:string;date?:string;amount?:number;payments?:Payment[];category?:string;attachments?:Attachment[];archived?:boolean;archiveSource?:'manual'|'appointment';updatedAt?:string};
 export type OperationRow={id:string;created_at:string;data:Operation};
 export type Operations={appointments:OperationRow[];charges:OperationRow[];expenses:OperationRow[]};
 const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
@@ -34,3 +34,31 @@ export function monthTotals(data:Operations,month:string,account:AccountFilter='
 export function overlaps(a:Operation,b:Operation){return a.status==='예약'&&b.status==='예약'&&Date.parse(a.startAt!)<Date.parse(b.startAt!)+(b.duration||60)*60000&&Date.parse(b.startAt!)<Date.parse(a.startAt!)+(a.duration||60)*60000;}
 
 
+
+// Legacy refunds had no receipt reference. Consume those oldest-first.
+export function balances(d:Operation){
+ const entries=(d.payments||[]).filter(p=>!p.voided)
+ const amounts=new Map(entries.filter(p=>p.direction==='receipt').map(p=>[p.id,p.amount]))
+ let legacy=0
+ for(const p of entries)if(p.direction==='refund'){
+  if(p.receiptId&&amounts.has(p.receiptId)) amounts.set(p.receiptId,amounts.get(p.receiptId)!-p.amount)
+  else legacy+=p.amount
+ }
+ return entries.filter(p=>p.direction==='receipt').map(p=>{
+  const n=amounts.get(p.id)!,used=Math.min(n,legacy)
+  legacy-=used
+  return {p,left:n-used}
+ })
+}
+export function allocate(values:number[],target:number){
+ const total=values.reduce((a,b)=>a+b,0)
+ let n=0,assigned=0
+ return values.map(value=>{
+  n+=value
+  const next=total?Number((BigInt(n)*BigInt(target)+BigInt(Math.floor(total/2)))/BigInt(total)):0
+  const share=next-assigned
+  assigned=next
+  return share
+ })
+}
+export const corrections=['중복 등록','금액 오입력','내담자 오선택','기타']
