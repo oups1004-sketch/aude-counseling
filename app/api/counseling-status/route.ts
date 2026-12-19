@@ -1,3 +1,4 @@
+import {unavailable} from "../../intake"
 import { NextResponse } from "next/server";
 import { getApplicationStatus } from "../../lib/counseling-status";
 
@@ -9,6 +10,6 @@ export async function GET() {
     return NextResponse.json(await getApplicationStatus());
   } catch (error) {
     console.error("Counseling status read failed", error);
-    return NextResponse.json({ counselingOpen: true, assessmentOpen: true });
+    return NextResponse.json(unavailable,{status:503});
   }
 }

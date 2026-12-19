@@ -1,3 +1,4 @@
+import {getApplicationStatus} from '../lib/counseling-status'
 import {forService} from '../forms/model'
 import {selection} from "../prices"
 import {catalog,receipt} from "../forms/server";
@@ -47,6 +48,11 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
     if (!(file instanceof File) || !file.size || file.size>700000 || !/\.(pdf|jpe?g|png)$/i.test(file.name)) redirect(back+"&error=file");
     payload = {body:file.name,details:{category:office?get("category"):"제출 서류"},attachment:Buffer.from(await file.arrayBuffer()).toString("base64")};
   } else redirect(back+"&error=input");
+  if(kind==='request'){
+    const status=await getApplicationStatus().catch(()=>null)
+    if(!status)redirect(back+'&error=status')
+    if(!(get('service')==='개인상담 · 60분'?status.counselingOpen:status.assessmentOpen))redirect(back+'&error=capacity')
+  }
   try {
     await supabaseAdminRequest(items+"?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates"},body:JSON.stringify({...entry,...payload})});
   } catch {redirect(back+"&error=save");}

@@ -1,7 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { supabaseAdminRequest } from "./supabase";
 
+type Texts={counseling:string;assessment:string;both:string}
+const empty:Texts={counseling:'',assessment:'',both:''}
+function signedText(c:boolean,a:boolean,t:string,m:Texts){
+ return createHmac('sha256',settingsSecret()).update(JSON.stringify(['intake-v2',c,a,t,m.counseling,m.assessment,m.both])).digest('hex')
+}
 type SettingsData = {
+  messages?: Texts;
   type?: unknown;
   counselingOpen?: unknown;
   assessmentOpen?: unknown;
@@ -42,6 +48,12 @@ function validSettings(data: SettingsData | null): data is SettingsData & {
   // mean that psychological assessments are open.
   const assessmentOpen = typeof data.assessmentOpen === "boolean" ? data.assessmentOpen : true;
   const actual = Buffer.from(data.signature);
+  if(data.messages!==undefined){
+    const m=data.messages
+    if(!m||typeof data.assessmentOpen!=='boolean'||![m.counseling,m.assessment,m.both].every(x=>typeof x==='string'&&x.length<=200))return false
+    const expected=Buffer.from(signedText(data.counselingOpen,assessmentOpen,data.updatedAt,m))
+    return actual.length===expected.length&&timingSafeEqual(actual,expected)
+  }
   const expected = Buffer.from(signature(data.counselingOpen, assessmentOpen, data.updatedAt));
   const legacyExpected = Buffer.from(createHmac("sha256", settingsSecret()).update(`${data.counselingOpen}:${data.updatedAt}`).digest("hex"));
   return (actual.length === expected.length && timingSafeEqual(actual, expected)) || (actual.length === legacyExpected.length && timingSafeEqual(actual, legacyExpected));
@@ -49,17 +61,20 @@ function validSettings(data: SettingsData | null): data is SettingsData & {
 
 export async function getApplicationStatus() {
   const response = await supabaseAdminRequest(
-    "/rest/v1/counseling_requests?select=data&order=created_at.desc&limit=1000",
+    "/rest/v1/counseling_requests?select=data&data->>type=eq.site-settings&order=created_at.desc&limit=1000",
   );
   const rows = (await response.json()) as SettingsRow[];
   const settings = rows.find((row) => validSettings(row.data));
+  if(rows.length&&!settings)throw new Error('Unable to verify intake settings')
+  const m=settings?.data?.messages||empty
   return {
+    counseling:m.counseling,assessment:m.assessment,both:m.both,
     counselingOpen: settings?.data?.counselingOpen !== false,
     assessmentOpen: settings?.data?.assessmentOpen !== false,
   };
 }
 
-export async function setApplicationStatus(counselingOpen: boolean, assessmentOpen: boolean) {
+export async function setApplicationStatus(counselingOpen: boolean, assessmentOpen: boolean,messages:Texts=empty) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !publishableKey) throw new Error("Supabase public connection is not configured.");
@@ -70,7 +85,7 @@ export async function setApplicationStatus(counselingOpen: boolean, assessmentOp
     counselingOpen,
     assessmentOpen,
     updatedAt,
-    signature: signature(counselingOpen, assessmentOpen, updatedAt),
+    messages,signature: signedText(counselingOpen,assessmentOpen,updatedAt,messages),
   };
 
   // The live database grants INSERT-only access for new requests, while its

@@ -1,4 +1,6 @@
 "use client";
+import {useIntake} from "./useIntake"
+import {notice,unavailable} from "./intake"
 
 import {Privacy,Sensitive, type Scope} from "./Privacy";
 import { preload } from "react-dom";
@@ -36,8 +38,10 @@ export default function Home({journal}:{journal:React.ReactNode}) {
   const [testModalOpen, setTestModalOpen] = useState(false);
   const [counselingModalOpen, setCounselingModalOpen] = useState(false);
   const [capacityModalOpen, setCapacityModalOpen] = useState(false);
-  const [counselingOpen, setCounselingOpen] = useState(true);
-  const [assessmentOpen, setAssessmentOpen] = useState(true);
+  const intake=useIntake()
+  const counselingOpen=intake?.counselingOpen===true
+  const assessmentOpen=intake?.assessmentOpen===true
+
   const [privacy,setPrivacy]=useState<Scope|"all"|null>(null);
   const privacyModalOpen=!!privacy;
 
@@ -60,17 +64,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
 
   useEffect(() => {
     void fetch("/api/visits", { method: "POST" }).catch(() => undefined);
-    fetch("/api/counseling-status", { cache: "no-store" })
-      .then((response) => response.json())
-      .then(({ counselingOpen: counseling, assessmentOpen: assessment }) => {
-        const isOpen = counseling !== false;
-        const isAssessmentOpen = assessment !== false;
-        setCounselingOpen(isOpen);
-        setAssessmentOpen(isAssessmentOpen);
-        const today = new Date().toLocaleDateString("en-CA");
-        if (!isOpen && !isAssessmentOpen && localStorage.getItem("aude-capacity-notice-hidden") !== today) setCapacityModalOpen(true);
-      })
-      .catch(() => undefined);
+
 
     const showCapacityNotice = () => setCapacityModalOpen(true);
     window.addEventListener("aude-counseling-closed", showCapacityNotice);
@@ -95,9 +89,15 @@ export default function Home({journal}:{journal:React.ReactNode}) {
     };
   }, [testModalOpen, counselingModalOpen, capacityModalOpen, privacyModalOpen]);
 
+  useEffect(()=>{
+    if(!intake)return
+    if(intake.counselingOpen||intake.assessmentOpen){setCapacityModalOpen(false);return}
+    setCounselingModalOpen(false)
+    if(intake===unavailable)return
+    try{if(new URLSearchParams(location.search).has('intake')||localStorage.getItem('aude-capacity-notice-hidden')!==new Date().toLocaleDateString('en-CA'))setCapacityModalOpen(true)}catch{}
+  },[intake?.counselingOpen,intake?.assessmentOpen,intake===unavailable])
   function openCounselingForm() {
     setAccess(document.body.dataset.access || "");
-    if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
     showChoices();
   }
 
@@ -105,6 +105,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
     setAccess(document.body.dataset.access || "");
   }, []);
   function showChoices() {
+    window.dispatchEvent(new Event('aude-intake-check'))
     if (!counselingOpen && !assessmentOpen) return setCapacityModalOpen(true);
     setCounselingModalOpen(true);
   }
@@ -248,8 +249,8 @@ export default function Home({journal}:{journal:React.ReactNode}) {
               <a className="primaryButton heroChoice" href="#story">
                 <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
               </a>
-              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({behavior:"smooth"}) : setCapacityModalOpen(true)}>
-                <span className="heroChoiceCopy"><small>COUNSELING</small><strong>{counselingOpen ? "온라인 상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}</strong></span><ArrowIcon />
+              <button className={`secondaryButton heroChoice${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" disabled={!intake} onClick={() => counselingOpen || assessmentOpen ? document.getElementById("counseling")?.scrollIntoView({behavior:"smooth"}) : setCapacityModalOpen(true)}>
+                <span className="heroChoiceCopy"><small>COUNSELING</small><strong>{counselingOpen ? "온라인 상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : (!intake?"접수 확인 중":intake===unavailable?"접수 상태 확인":"현재 신청 마감")}</strong></span><ArrowIcon />
               </button>
             </div>
           </div>
@@ -318,7 +319,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         </dialog>
         <div className="counselingCta">
           <div className="counselingCtaInner">
-            <button className={`counselingApplyButton${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounselingForm}>{counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"} <ArrowIcon /></button>
+            <button className={`counselingApplyButton${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" disabled={!intake} onClick={openCounselingForm}>{counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : (!intake?"접수 확인 중":intake===unavailable?"접수 상태 확인":"현재 신청 마감")} <ArrowIcon /></button>
           </div>
         </div>
       </section>
@@ -395,16 +396,16 @@ export default function Home({journal}:{journal:React.ReactNode}) {
 
                 <h2 id="counseling-modal-title">상담·심리검사 신청</h2>
                 <div className="applicationChoices">
-                  <button className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { window.location.assign("/account?mode=login&apply=counseling") }}>
-                    <strong>{counselingOpen ? "개인상담 신청하기" : "현재 상담 신청 마감"}</strong>
-                    <p>{counselingOpen ? "Google Meet 화상상담 · 60분" : "현재 새로운 개인상담 신청을 잠시 받고 있지 않습니다."}</p>
-                    <small>{counselingOpen ? "80,000원" : "상담 가능 인원이 생기면 다시 열겠습니다."}</small>
+                  <button style={!counselingOpen?{color:"#58554e",overflowWrap:"anywhere",opacity:1}:undefined} className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { window.location.assign("/account?mode=login&apply=counseling") }}>
+                    <strong>{counselingOpen ? "개인상담 신청하기" : "개인상담 · 접수 마감"}</strong>
+                    <p>{counselingOpen ? "Google Meet 화상상담 · 60분" : notice(intake||unavailable,'counseling')}</p>
+                    <small>{counselingOpen ? "80,000원" : ""}</small>
                     <ArrowIcon />
                   </button>
-                  <button className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { window.location.assign("/account?mode=login&apply=assessment") }}>
-                    <strong>{assessmentOpen ? "심리검사 신청하기" : "현재 심리검사 신청 마감"}</strong>
-                    <p>{assessmentOpen ? "해석상담 · 단일 40분 / 기본 3종 및 맞춤형 80분" : "현재 새로운 심리검사 신청을 잠시 받고 있지 않습니다."}</p>
-                    <small>{assessmentOpen ? "단일 검사 · 60,000원~" : "신청 가능 시 다시 안내하겠습니다."}</small>
+                  <button style={!assessmentOpen?{color:"#58554e",overflowWrap:"anywhere",opacity:1}:undefined} className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { window.location.assign("/account?mode=login&apply=assessment") }}>
+                    <strong>{assessmentOpen ? "심리검사 신청하기" : "심리검사 · 접수 마감"}</strong>
+                    <p>{assessmentOpen ? "해석상담 · 단일 40분 / 기본 3종 및 맞춤형 80분" : notice(intake||unavailable,'assessment')}</p>
+                    <small>{assessmentOpen ? "단일 검사 · 60,000원~" : ""}</small>
                     <ArrowIcon />
                   </button>
                 </div>
@@ -436,7 +437,9 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <section className="testModal capacityModal" role="dialog" aria-modal="true" aria-labelledby="capacity-modal-title">
             <button className="testModalClose" type="button" onClick={() => setCapacityModalOpen(false)} aria-label="상담 마감 안내 닫기">×</button>
             <p className="testModalEyebrow">COUNSELING NOTICE</p>
-            <h2 id="capacity-modal-title">현재 상담 인원이<br />모두 찼습니다.</h2>
+            <h2 id="capacity-modal-title">{intake===unavailable?'접수 상태 확인이 필요해요':'현재 신규 신청이 마감되었습니다.'}</h2>
+            <p style={{overflowWrap:"anywhere",whiteSpace:'pre-line',lineHeight:1.75,wordBreak:'keep-all'}}>{notice(intake||unavailable,'both')}</p>
+            <a style={{display:'inline-block',marginBlock:16,textDecoration:'underline'}} href="https://pf.kakao.com/_leZDX/chat" target="_blank" rel="noopener noreferrer">카카오톡 문의하기 ↗</a>
             <div className="capacityModalActions">
               <button className="capacityTodayButton" type="button" onClick={hideCapacityNoticeToday}>오늘 하루 동안 이 창을 열지 않습니다</button>
               <button className="submitButton" type="button" onClick={() => setCapacityModalOpen(false)}>확인</button>

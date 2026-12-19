@@ -147,3 +147,49 @@ dialog.examDialog nav.officeSegments button:enabled{cursor:pointer}
  .officeFrame.adminDesign nav.officeSegments.storySegments>button:nth-child(n+4){grid-column:span 3}
  .officeFrame.adminDesign nav.officeSegments:is(.financeSegments,.rorStage){width:100%}
 }
+.officeFrame .casePage>section>header{margin-bottom:16px}
+.officeFrame .casePage .peopleTools{width:min(100%,316px)}
+.officeFrame .casePage .peopleSearch{width:100%;height:42px;padding-inline:13px;background:#f6f8fb;color:#64748b;border:1px solid #dfe5ed;border-radius:12px}
+.officeFrame .casePage .peopleSearch:focus-within{border-color:#85ace9;background:#fff}
+.officeFrame .casePage .peopleSearch input{font-size:14px;min-height:0}
+.caseFilterRow,.servicePills,.officeIntakeControl,.officeIntakeControl>button,dialog.intakeSheet footer{display:flex;align-items:center;gap:10px}
+.officeFrame .caseFilterRow{justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.officeFrame.adminDesign .caseFilterRow nav.officeSegments.caseFilters{margin:0}
+.officeFrame .servicePills{gap:4px}
+.officeFrame .servicePills button{padding:8px 13px;border-radius:20px;line-height:1.5;font-family:inherit;font-size:13px;font-weight:600;min-height:36px;border:1px solid transparent;color:#596a80;background:transparent;cursor:pointer}
+.officeFrame .servicePills button:hover,.officeFrame .officeIntakeControl>button:hover{background:#f2f6fc;color:#2359af}
+.officeFrame .servicePills button[aria-pressed=true]{background:#eaf2ff;color:#1e56b9}
+.officeFrame .officeIntakeControl{flex-wrap:wrap;gap:8px}
+.officeFrame .requestsHome .qTop form{margin-left:auto}
+.officeFrame .officeIntakeControl>small{padding:5px 9px;border-radius:8px;background:#fff4e6;color:#8c4d17;font-size:12px;font-weight:600}
+.officeFrame .officeIntakeControl>button,dialog.intakeSheet footer button{background:white;border:1px solid #dce3ed;border-radius:12px;padding:10px 14px;gap:7px;font-size:14px;font-weight:600;color:#31435d;cursor:pointer}
+dialog.intakeSheet{position:fixed;inset:0;margin:auto;padding:26px;width:min(440px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;border:0;border-radius:24px;color:#192536;background:#fff;box-shadow:0 24px 90px #17223930;text-align:left;overscroll-behavior:contain}
+dialog.intakeSheet::backdrop{background:#17223959}
+dialog.intakeSheet h2{margin:0;font-size:21px;letter-spacing:-.04em}
+dialog.intakeSheet p{margin:8px 0 18px;font-size:13px;color:#5b697c;line-height:1.65;word-break:keep-all}
+dialog.intakeSheet p[role=alert]{color:#af3844}
+dialog.intakeSheet button.intakeSwitch{width:100%;padding:17px 0;display:flex;gap:10px;align-items:center;border:0;border-top:1px solid #edf0f5;border-radius:0;background:white;font-size:16px;font-weight:600;color:#213047}
+dialog.intakeSheet .intakeSwitch span{margin-left:auto;font-size:13px;color:#67748a}
+dialog.intakeSheet .intakeSwitch i{display:block;width:46px;height:28px;box-sizing:border-box;padding:3px;border-radius:20px;background:#c3cbd6}
+dialog.intakeSheet .intakeSwitch i:before{content:'';display:block;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 4px #17223933}
+dialog.intakeSheet .intakeSwitch[aria-checked=true] i{background:#268456}
+dialog.intakeSheet .intakeSwitch[aria-checked=true] i:before{transform:translateX(18px)}
+dialog.intakeSheet .intakeSwitch[aria-checked=true] span{color:#207449}
+dialog.intakeSheet details{border-top:1px solid #edf0f5;padding:16px 0;font-size:14px}
+dialog.intakeSheet summary{color:#415675;font-weight:600;cursor:pointer}
+dialog.intakeSheet label{display:block;margin-top:12px;font-weight:600}
+dialog.intakeSheet textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:88px;margin-top:6px;padding:10px;border:1px solid #dae1eb;border-radius:12px;font:400 14px/1.55 sans-serif}
+dialog.intakeSheet footer{position:sticky;bottom:-26px;background:white;padding:16px 0 12px;justify-content:flex-end}
+dialog.intakeSheet footer button:last-child{color:#fff;background:#2563d7;border-color:#2563d7}
+dialog.intakeSheet button:disabled{opacity:.55}
+@media(max-width:720px){
+ .officeFrame .casePage .peopleTools,.officeFrame .requestsHome .qTop form{width:100%}
+ .officeFrame .requestsHome .qTop form input{flex:1;max-width:none;min-width:0}
+ .officeFrame .caseFilterRow{gap:8px;margin-bottom:12px}
+ .officeFrame .caseFilterRow .servicePills button{min-height:40px}
+ dialog.intakeSheet{padding:20px}
+ dialog.intakeSheet footer{bottom:-20px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .intakeSwitch i:before,.intakeSwitch i,.servicePills button{transition:transform .18s ease,background-color .16s ease,color .16s ease}
+}

@@ -1,4 +1,6 @@
 "use client";
+import {useIntake} from "./useIntake"
+import {unavailable} from "./intake"
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,18 +21,14 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
   const isAdmin = pathname === "/room" || pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/test-room" || pathname === "/rorschach-room";
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
-  const [counselingOpen, setCounselingOpen] = useState(true);
-  const [assessmentOpen, setAssessmentOpen] = useState(true);
+  const intake=useIntake(!isAdmin)
+  const counselingOpen=intake?.counselingOpen===true
+  const assessmentOpen=intake?.assessmentOpen===true
+
 
   useEffect(() => {
     if (isAdmin) return;
-    fetch("/api/counseling-status", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((data) => {
-        setCounselingOpen(data.counselingOpen !== false);
-        setAssessmentOpen(data.assessmentOpen !== false);
-      })
-      .catch(() => undefined);
+
 
     const updateActive = () => {
       const marker = window.scrollY + 150;
@@ -56,6 +54,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
 
 
     if (!counselingOpen && !assessmentOpen) {
+      if(pathname!=='/'){window.location.assign('/?intake=closed');return}
       window.dispatchEvent(new Event("aude-counseling-closed"));
       return;
     }
@@ -94,8 +93,8 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
           </a>
         ))}
         <Link onClick={()=>setMenuOpen(false)} href={signedIn?"/account":"/account?mode=login"}>{signedIn?"내 상담실":"로그인"}</Link>
-        <button className={`siteConsultCta${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" aria-disabled={!counselingOpen && !assessmentOpen} onClick={openCounseling}>
-          {counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : "현재 신청 마감"}
+        <button className={`siteConsultCta${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" disabled={!intake} onClick={openCounseling}>
+          {counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : (!intake?"접수 확인 중":intake===unavailable?"접수 상태 확인":"현재 신청 마감")}
         </button>
       </nav>
     </header>

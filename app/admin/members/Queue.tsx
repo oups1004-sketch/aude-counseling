@@ -1,3 +1,4 @@
+import IntakeSettings from './IntakeSettings'
 import OfficeSegments from '../OfficeSegments'
 import Link from 'next/link'
 import {redirect} from 'next/navigation'
@@ -59,7 +60,7 @@ export default async function Queue({tab,request,error,page,q}:{tab?:string;requ
  const byId=new Map<string,{gender:string;birth_date:string;region:string;phone:string;email:string}>(people.map((m:{id:string})=>[m.id,m]))
  const enrich=(r:Entry)=>{const m=byId.get(r.client_id);return {...r,info:[m?.gender,m?.birth_date&&ageLabel(m.birth_date),m?.region].filter(Boolean).join(' · '),phone:m?.phone,email:m?.email}}
  return <main className={styles.directory+' requestsHome'}>
- <div className="qTop"><h1 className={styles.title}>신청 관리</h1><form action="/admin/applications"><input type="hidden" name="tab" value={mode[0]}/><input type="search" name="q" aria-label="이름 또는 사례번호 검색" placeholder="이름, 사례번호" defaultValue={term}/><button>검색</button></form></div>
+ <div className="qTop"><h1 className={styles.title}>신청 관리</h1><IntakeSettings/><form action="/admin/applications"><input type="hidden" name="tab" value={mode[0]}/><input type="search" name="q" aria-label="이름 또는 사례번호 검색" placeholder="이름, 사례번호" defaultValue={term}/><button>검색</button></form></div>
  <OfficeSegments className="memberTabs" aria-label="신청 상태">{modes.map(([v,label])=><Link key={v} href={'/admin/applications?tab='+v} aria-current={mode[0]===v?'page':undefined}>{label}{v==='new'&&<Count/>}</Link>)}</OfficeSegments>
  {request&&!one.length&&<p role="alert">신청을 찾을 수 없습니다.</p>}{error&&<p role="alert">처리 상태를 다시 확인해 주세요.</p>}
  <Inbox key={url+page+(request||'')} rows={list.slice(0,50).map(enrich)} initial={one[0]&&enrich(one[0])} back={url+'&page='+page} mode={mode[0]} detailAction={detail} reviewAction={review} removeAction={remove}/>

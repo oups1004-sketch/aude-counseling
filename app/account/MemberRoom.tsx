@@ -1,3 +1,6 @@
+import {getApplicationStatus} from '../lib/counseling-status'
+import {notice,unavailable} from '../intake'
+const intakeForRequest=cache(()=>getApplicationStatus().catch(()=>unavailable))
 import {Suspense,cache} from 'react'
 import RoomWelcome from './RoomWelcome'
 import RoomTabs,{Panel,SharedCalendar} from './RoomTabs'
@@ -27,9 +30,11 @@ const href=(v:string)=>v==='home'?'/account':'/account?view='+v
 const date=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short',year:'numeric'})
 const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
 type RoomProps={member:Member;view?:string;intent?:string;saved?:string;error?:string}
-function Choices({intent}:{intent?:string}){
+async function Choices({intent}:{intent?:string}){
+ const status=await intakeForRequest()
+ if(!status.counselingOpen&&!status.assessmentOpen)return <div className="arBlock"><h2>{status===unavailable?'접수 상태 확인':'신규 신청 마감'}</h2><p>{notice(status,'both')}</p></div>
  return <div className="arChoices">{([['counseling','개인상담',MessagesSquare],['assessment','심리검사',ClipboardList]] as const).map(([type,label,Icon])=>
-  <Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청<small>{type==='counseling'?'상담을 신청하고 일정을 조율해요.':'나를 더 깊이 이해하는 시간을 가져요.'}</small></span><ArrowUpRight size={18}/></Link>)}</div>
+  !status[type==='counseling'?'counselingOpen':'assessmentOpen']?<div key={type} aria-disabled="true" style={{padding:20,borderRadius:18,background:'#efeee9',color:'#605e56',wordBreak:'keep-all',overflowWrap:'anywhere'}}><strong>{label} · 접수 마감</strong><p style={{fontSize:14,lineHeight:1.65}}>{notice(status,type)}</p></div>:<Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청<small>{type==='counseling'?'상담을 신청하고 일정을 조율해요.':'나를 더 깊이 이해하는 시간을 가져요.'}</small></span><ArrowUpRight size={18}/></Link>)}</div>
 }
 const read=async(path:string)=>(await supabaseAdminRequest('/rest/v1/'+path)).json()
 // Only share data within one authenticated render. Never cache across members.
@@ -49,7 +54,7 @@ export default function MemberRoom(props:RoomProps){
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
  return <RoomTabs memberId={m.id} key={m.id} screen={screen}>
  <Panel view={screen}>
- {error&&<p role="alert">{error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
+ {error&&<p role="alert">{error==='capacity'?'접수가 마감되어 신청서가 제출되지 않았어요.':error==='status'?'접수 상태를 확인하지 못해 제출되지 않았어요. 잠시 후 다시 시도해 주세요.':error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
  {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
  </Panel>
  {shared&&<>
@@ -90,6 +95,11 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const birth=m.birth_date
  const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0
  const title=profile.find(p=>p[0]===screen)?.[1]
+ if(apply){
+  const state=await intakeForRequest()
+  const type=intent==='assessment'?'assessment':'counseling'
+  if(!state[type==='assessment'?'assessmentOpen':'counselingOpen'])return <div className="arBlock"><h1>{state===unavailable?'접수 상태 확인':(type==='assessment'?'심리검사':'개인상담')+' 접수 마감'}</h1><p>{notice(state,!state.counselingOpen&&!state.assessmentOpen?'both':type)}</p><Link className="arLine" href="/account">아우데 룸으로 돌아가기</Link><a className="arLine" href="https://pf.kakao.com/_leZDX/chat" target="_blank" rel="noopener noreferrer">카카오톡 문의하기 ↗</a></div>
+ }
  const choices=<Choices intent={intent}/>
  return <>
  {home&&<>

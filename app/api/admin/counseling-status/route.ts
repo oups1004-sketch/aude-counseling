@@ -27,11 +27,14 @@ export async function PATCH(request: Request) {
     if (typeof input.counselingOpen !== "boolean" || typeof input.assessmentOpen !== "boolean") {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
-    await setApplicationStatus(input.counselingOpen, input.assessmentOpen);
-    return NextResponse.json({ counselingOpen: input.counselingOpen, assessmentOpen: input.assessmentOpen });
+    const {counseling='',assessment='',both=''}=input
+    if(![counseling,assessment,both].every(v=>typeof v==='string'&&v.length<=200))return NextResponse.json({error:'Invalid notice'},{status:400})
+    const messages={counseling:counseling.trim(),assessment:assessment.trim(),both:both.trim()}
+    await setApplicationStatus(input.counselingOpen,input.assessmentOpen,messages);
+    return NextResponse.json({ ...messages,counselingOpen: input.counselingOpen, assessmentOpen: input.assessmentOpen });
   } catch (error) {
     console.error("Admin counseling status update failed", error);
-    const detail = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ error: "상담 신청 상태를 변경하지 못했습니다.", detail }, { status: 500 });
+
+    return NextResponse.json({ error: "상담 신청 상태를 변경하지 못했습니다." }, { status: 500 });
   }
 }
