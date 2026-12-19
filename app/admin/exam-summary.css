@@ -1,0 +1,51 @@
+.assessmentDrawer .examSummary{padding:clamp(14px,2vw,22px);border-radius:18px;background:#fff;border:1px solid #e1e7ef;color:#1e3046;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.assessmentDrawer .examSummary button.examHead{display:flex;align-items:center;gap:10px;text-align:left;background:none;padding:0;border:none;width:100%;color:inherit;cursor:pointer}
+.examHead>span{flex:1;min-width:0}
+.assessmentDrawer .examHead strong{font-size:21px;line-height:1.4;letter-spacing:-.035em;margin-right:10px}
+.examHead em{font:inherit;font-size:15px;color:#475e76;display:inline-block}
+.assessmentDrawer .examHead small{display:block;font-size:14px;color:#596f86;line-height:1.6;margin-top:4px}
+.examHead b{border-radius:10px;font-size:13px;background:#ecf3ff;color:#28569a;padding:6px 9px}
+.examHead b[data-stage="해석 완료"]{background:#e6f3ee;color:#29654d}
+.examHead i{font-style:normal;color:#637890}
+.examTags,.examTools,.examNext{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.examTags{margin-top:12px}
+.examTags span{padding:5px 11px;background:#eef3fa;border-radius:15px;font-size:14px;font-weight:600}
+.assessmentDrawer .examFacts,.reportWork .reportIdentity{background:#f6f8fc;padding:6px 16px;border-radius:14px;margin:16px 0;display:grid;gap:0}
+.examFacts>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:11px 0}
+.examFacts>div+div{border-top:1px solid #e4eaf1}
+.assessmentDrawer :is(.examFacts,.reportIdentity) :is(dt,dd){font-size:15px;color:#52657a;margin:0;line-height:1.55}
+.assessmentDrawer :is(.examFacts,.reportIdentity) dd{color:#192e48;font-weight:600}
+.examFacts dd{text-align:right;font-variant-numeric:tabular-nums}
+.assessmentDrawer .examNext>:is(button,a),.assessmentDrawer .examTools>button,.assessmentDrawer .examTools .hubActions summary{display:inline-flex;justify-content:center;align-items:center;padding:11px 16px;font-size:14px;font-weight:600;color:#fff;background:#265fc2;border:0;border-radius:11px;cursor:pointer;text-decoration:none;min-height:42px;box-sizing:border-box}
+.assessmentDrawer .examTools>button,.assessmentDrawer .examTools .hubActions summary{background:#eff3f9;color:#38516f}
+.examSummary .examTools .hubActions{margin:0;display:flex;gap:8px}
+.examSummary .examTools .assessmentStoredFiles:empty{display:none}
+.examSummary .examTools :is(form,.assessmentStoredFiles,.assessmentRecordNotes){flex-basis:100%}
+.examIndividual{margin-top:14px;border-top:1px solid #e2eaf1;padding-top:12px;font-size:14px}
+.examIndividual summary{cursor:pointer;font-weight:600}
+.examIndividual p{color:#516478;font-size:14px}
+.examSummary .assessmentExpanded:has(.examTools)>div:not(.examNext):last-child{margin-top:10px}
+.examSummary .assessmentExpanded:has(.examNext:not(:empty))>.examNext{float:left;margin:0 10px 8px 0}
+.examSummary .examIndividual,.examSummary .examTools form{clear:both}
+.reportWork .reportIdentity{margin:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px}
+.assessmentDrawer .reportIdentity dt{font-size:13px;margin-bottom:4px}
+.reportIdentity dd{overflow-wrap:anywhere}
+.assessmentDrawer .reportField textarea{font-family:inherit;font-size:16px;line-height:1.85;min-height:320px}
+dialog.examDrawer:has(.reportWork[data-wide=true]),.officeFrame dialog.caseDrawer:has(.reportWork[data-wide=true]){width:min(1120px,100vw)}
+.reportWork[data-wide=true] .reportField textarea{height:70dvh}
+.reportWork[data-wide=true] .reportIdentity{display:none}
+@media(max-width:580px){
+ .reportWork .reportIdentity{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .examHead em{display:block}
+ .assessmentDrawer .examSummary button.examHead{align-items:flex-start;gap:5px}
+ .assessmentDrawer .examFacts{padding-inline:12px}
+ .assessmentDrawer .examNext>:is(a,button),.assessmentDrawer .examTools>button,.assessmentDrawer .examTools .hubActions summary{padding-inline:10px}
+ .examSummary .assessmentExpanded:has(.examNext:not(:empty))>.examNext{float:none;margin-right:0}
+ .examNext>*{width:100%}
+}
+@media(hover:hover){.examSummary :is(button,a,summary):hover{filter:brightness(.94)}}
+.assessmentDrawer .examSummary .assessmentExpanded{display:flow-root}
+.assessmentDrawer .examNext:empty{display:none}
+.assessmentDrawer .examSummary .examTools .hubActions details[open]{display:flex;flex-wrap:wrap}
+.assessmentDrawer .examTools .assessmentStoredFiles:not(:has(a)){display:none}
+.assessmentDrawer .reportWork>.reportBar:first-child strong{font-size:19px}

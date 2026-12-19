@@ -19,12 +19,12 @@ export async function GET(req:Request){
  const q=new URL(req.url).searchParams,client=q.get('client')||'',key=q.get('key')||''
  const item=await access(client,key)
  if(!item)return send({},404)
- if(q.has('seal'))return send({seal})
+
  const [[draft],[member]]=await Promise.all([
-  db(path(client,key)+'&select=contents,version').then(r=>r.json()),
-  db('/rest/v1/aude_members?select=gender&linked_case=eq.'+client+'&limit=1').then(r=>r.json())
+  q.has('seal')?[]:db(path(client,key)+'&select=contents,version').then(r=>r.json()),
+  db('/rest/v1/aude_members?select=name,birth_date,gender&linked_case=eq.'+client+'&limit=1').then(r=>r.json())
  ])
- return send({gender:member?.gender||'',...draft})
+ return send({name:member?.name||'',birth:member?.birth_date||'',gender:member?.gender||'',...draft,...(q.has('seal')?{seal}:{})})
 
 }
 export async function POST(req:Request){

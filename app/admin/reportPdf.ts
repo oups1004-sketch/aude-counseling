@@ -21,7 +21,7 @@ export function pdfFile(images:string[]){
  add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF')
  return new Blob(parts as BlobPart[],{type:'application/pdf'})
 }
-export async function renderPages(name:string,tests:string,date:string,sections:string[][],seal:string,gender='미입력'){
+export async function renderPages(name:string,tests:string,date:string,sections:string[][],seal:string,gender='미입력',age=''){
  const stamp=new Image();stamp.src=seal;await stamp.decode()
  await document.fonts.ready
  const pages:string[]=[],canvas=document.createElement('canvas')
@@ -46,28 +46,27 @@ export async function renderPages(name:string,tests:string,date:string,sections:
  }
  function room(h:number){if(y+h>762){finish();begin()}}
  function paragraph(str:string){
-  let x=55,bold=false,under=false
-  for(const token of str.split(/(\*\*|__|\n)/)){
-   if(token==='**'){bold=!bold;continue}
-   if(token==='__'){under=!under;continue}
-   if(token==='\n'){x=55;y+=21;continue}
-   for(const ch of Array.from(token)){
-    font(bold);const w=c.measureText(ch).width
-    if(x+w>540){x=55;y+=21}
-    room(5);text(ch,x,y,11,'#2d302e',bold)
-    if(under)c.fillRect(x,y+2,w,.6)
-    x+=w
-   }
+  let x=55
+  for(const ch of Array.from(str.replace(/\r\n?/g,'\n'))){
+   if(ch==='\n'){x=55;y+=21;continue}
+   font();const w=c.measureText(ch).width
+   if(x+w>540){x=55;y+=21}
+   room(5);text(ch,x,y,11,'#2d302e');x+=w
   }
   y+=33
  }
  begin();text('심리검사 해석보고서',55,118,24,'#282725',true)
  text('PSYCHOLOGICAL ASSESSMENT REPORT',55,140,9,'#96765c')
- text('성명    '+name,55,177,11,'#49443e',true)
- text('성별    '+gender,245,177,11)
- text('검사실시자    이성민',390,177,11)
- if(date)text('해석상담일   '+date,390,140,10)
- y=203;paragraph('검사 구성    '+tests)
+ c.fillStyle='#f8f6f1';c.fillRect(55,159,485,75)
+ function field(k:string,v:string,x:number,top:number,width:number){
+  text(k,x,top,9,'#786758')
+  font(true,11);c.fillStyle='#302e29';c.fillText(v,x+57,top,width-60)
+ }
+ field('성명',name,70,185,176);field('성별',gender,256,185,119)
+ if(age)field('연령',age,386,185,142)
+ field('검사실시자','이성민',70,215,176)
+ if(date)field('해석상담일',date,256,215,260)
+ y=261;paragraph('검사 구성    '+tests)
  sections.forEach(([heading,body])=>{
   room(76);text(heading,55,y+9,14,'#805737',true);y+=38
   paragraph(body.trim())

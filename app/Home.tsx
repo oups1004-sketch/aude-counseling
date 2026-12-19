@@ -23,6 +23,7 @@ import { singleAssessmentTests } from "./prices";
 
 export default function Home({journal}:{journal:React.ReactNode}) {
   preload("/api/hero-image", {as: "image", type: "image/webp"});
+  const [examGuide,setExamGuide]=useState(false)
   const guide = useRef<HTMLDialogElement>(null);
   const [access,setAccess]=useState("");
   const home = useRef<HTMLElement>(null);
@@ -283,7 +284,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <strong>60분 · 80,000원</strong>
             <p>3회기 이상 진행 시 심리검사비 무료</p>
             <p>대면상담은 신청 후 개별 문의</p>
-            <button className="testModalTrigger" type="button" onClick={()=>guide.current?.showModal()}>상담 진행 방식 살펴보기 <ArrowIcon /></button>
+            <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(false);guide.current?.showModal()}}>개인상담 진행 방식 <ArrowIcon /></button>
           </article>
           <article id="assessment" className="assessmentService">
             <span>02</span>
@@ -293,20 +294,32 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <p className="testDuration">해석상담 <b>단일 40분 · 기본 3종 및 맞춤형 80분</b></p>
             <p>요약 해석본 제공</p>
             <p>기본 3종 · 개인 맞춤형 각 140,000원</p>
-            <button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button>
+            <div className="examLinks">
+              <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(true);guide.current?.showModal()}}>심리검사 진행 방식 <ArrowIcon /></button>
+              <button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button>
+            </div>
           </article>
         </div>
         <dialog ref={guide} className="audeGuide" aria-labelledby="guideTitle">
           <button className="testModalClose" type="button" onClick={()=>guide.current?.close()} aria-label="닫기">×</button>
-          <h3 id="guideTitle">개인상담 진행 방식</h3>
+          <h3 id="guideTitle">{examGuide?'심리검사':'개인상담'} 진행 방식</h3>
           <ol className="consultSteps">
-            <li><b>회원가입 · 로그인</b></li>
-            <li><b>개인상담 신청</b></li>
-            <li><b>일정 조율</b></li>
-            <li><b>예약 확정</b></li>
-            <li><b>화상상담 60분</b></li>
+           {(examGuide?[
+             ['회원가입 · 로그인','로그인 후 아우데 룸으로 들어와 주세요.'],
+             ['심리검사 선택 및 신청','단일 검사, 기본 성격검사 3종, 개인 맞춤형 검사 중 선택해 주세요.'],
+             ['검사 안내 및 결제','상담자가 신청서를 확인한 후 검사 방법과 결제를 안내합니다.'],
+             ['검사지 발송 및 실시','보내드린 온라인 검사를 진행해 주세요. 상담자와 함께하는 검사는 별도로 일정을 정합니다.'],
+             ['해석상담 일정 조율','모든 검사를 마치면 아우데 룸 1:1 대화로 알려주세요. 함께 해석상담 일정을 정합니다.'],
+             ['해석상담 및 결과 안내','Google Meet에서 검사 결과를 함께 살펴봅니다. 요약 해석본은 이메일로 보내드립니다.']
+           ]:[
+             ['회원가입 · 로그인','로그인 후 아우데 룸으로 들어와 주세요.'],
+             ['개인상담 신청','상담을 원하는 이유와 가능한 시간을 적어 주세요.'],
+             ['일정 조율','아우데 룸 1:1 대화에서 상담 시간을 정합니다. 대면상담을 원하시면 이때 말씀해 주세요.'],
+             ['예약 확정','상담 일시와 비용을 확인하고 안내에 따라 결제해 주세요.'],
+             ['개인상담 60분','비대면 상담은 아우데 룸의 입장 링크를 통해 Google Meet에서 진행합니다.']
+           ]).map(([title,body])=><li key={title}><b>{title}</b><span>{body}</span></li>)}
           </ol>
-          <button type="button" className="guideApply" onClick={()=>{guide.current?.close();openCounselingForm()}}>상담 신청하기 <ArrowIcon /></button>
+          <button type="button" className="guideApply" onClick={()=>{guide.current?.close();openCounselingForm()}}>{(examGuide?assessmentOpen:counselingOpen)?(examGuide?'심리검사':'개인상담')+' 신청하기':'접수 현황 확인하기'} <ArrowIcon /></button>
         </dialog>
         <div className="counselingCta">
           <div className="counselingCtaInner">

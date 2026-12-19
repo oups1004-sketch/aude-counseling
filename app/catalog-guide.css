@@ -1,0 +1,41 @@
+.serviceGrid .examLinks{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto;padding-top:26px;container-type:inline-size}
+.serviceGrid .examLinks button.testModalTrigger{margin:0;min-width:0;height:100%;padding:15px 12px;font-size:clamp(12px,3.4cqw,15px);word-break:keep-all}
+@container(max-width:350px){.examLinks button.testModalTrigger svg{display:none}.serviceGrid .examLinks button.testModalTrigger{justify-content:center;padding-inline:3px}}
+dialog.audeGuide .consultSteps li{align-items:start}
+.audeGuide .consultSteps li span{grid-column:2;font-size:14px;line-height:1.65;color:#655c51;word-break:keep-all}
+.audeGuide .consultSteps li:before{grid-row:1/3}
+.audeGuide .consultSteps li:not(:last-child):after{top:42px;height:calc(100% - 30px)}
+.catalogGuide .guideHint{margin:0 0 4px;font-size:14px;color:#736b61}
+body .tc.catalogGuide button.tcPlan{position:relative;padding:19px 56px 19px 20px;border-radius:18px}
+.catalogGuide .tcPlan i,.planStory i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#f3eee4;color:#796145;font:600 14px system-ui}
+.catalogGuide .tcPlan i{position:absolute;right:14px;top:16px}
+body .tc.catalogGuide button.tcPlan[aria-expanded=true]{background:#f6efe4;color:#40382f;border-color:#b89a76}
+.catalogGuide .tcPlan[aria-expanded=true] i{background:#4c5b42;color:white;transform:rotate(180deg)}
+body .tc.catalogGuide .tcTabs button[aria-pressed=true]{background:#485940;border-color:#485940}
+.catalogGuide .tcReveal{padding:12px 6px}
+.catalogGuide .tcList summary{display:grid;grid-template-columns:minmax(84px,auto) 1fr auto 18px;gap:8px;align-items:center;min-height:32px;list-style:none}
+.catalogGuide summary::-webkit-details-marker{display:none}
+.catalogGuide summary em{font:inherit;font-size:14px;color:#655d54}
+.catalogGuide details[open] summary svg{transform:rotate(180deg)}
+.catalogGuide details p:last-child,.planStory aside{background:#edf0e7;border-radius:14px;padding:16px;color:#46573e}
+.planStory h4{font-size:19px;letter-spacing:-.04em;margin:4px 0 10px}
+.planStory>div{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid #e9e1d7}
+.planStory i{flex:none}
+.planStory section{padding:0;margin:0;text-align:left;font-size:15px}
+.catalogGuide .planStory p{margin:5px 0 0;font-size:14px}
+@media(max-width:540px){.catalogGuide .tcList summary{grid-template-columns:1fr auto 16px}.catalogGuide summary em{grid-row:2;grid-column:1/-1}.catalogGuide .tcPlan small{margin-right:-32px}}
+@media(prefers-reduced-motion:no-preference){
+ .catalogGuide :is(i,summary svg,summary){transition:transform .22s ease,color .16s}
+ .catalogGuide details[open] p{animation:tcEnter .2s ease-out}
+ @media(hover:hover){body .tc.catalogGuide button:hover{transform:translateY(-2px);border-color:#b89973;box-shadow:0 5px 15px #6339190d}.catalogGuide summary:hover{color:#886438;transform:translateX(3px)}}
+ body .tc.catalogGuide button:active{transform:scale(.985)}
+}
+@media(min-width:901px){#counseling .serviceGrid article>.examLinks{grid-row:7;align-self:end}}
+#counseling .serviceGrid .examLinks .testModalTrigger{margin:0;height:auto;min-height:53px;box-sizing:border-box}
+#counseling .serviceGrid .examLinks{padding-top:24px}
+#counseling .serviceGrid article>.testModalTrigger{min-height:53px;box-sizing:border-box}
+@media(max-width:560px){
+ .testModal:has(.catalogGuide) .testModalClose{position:absolute;top:12px;right:14px;margin:0}
+ .testModal:has(.catalogGuide) .testModalEyebrow{padding-right:38px}
+}
+@media(min-width:901px){#counseling .serviceGrid .examLinks .testModalTrigger{min-height:55px}}

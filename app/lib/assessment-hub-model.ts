@@ -6,12 +6,13 @@ export type StockItem={id:string;name:string;format:string;purchased:number;adju
 export type StockMovement={id:string;itemId:string;name:string;format:string;date:string;quantity:number;amount?:number;kind:'purchase'|'initial'|'adjustment';note:string};
 export function linkInterpretation(entry:AssessmentEntry,appointments:OperationRow[]):AssessmentEntry {
  const exam=entry.orderId&&appointments.find(r=>r.data.examOrder===entry.orderId&&r.data.clientId===entry.clientId&&!r.data.archived&&r.data.kind==='투사검사 실시'&&['예약','완료'].includes(r.data.status||''))
- const linked=appointments.filter(r=>r.data.clientId===entry.clientId&&(r.data.assessmentKeys||[]).includes(entry.key)&&!r.data.archived);
- const completed=linked.filter(r=>r.data.status==='완료').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
- const reserved=linked.filter(r=>r.data.status==='예약').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
+ const linked=appointments.filter(r=>r.data.clientId===entry.clientId&&(r.data.assessmentKeys||[]).includes(entry.key));
+ const completed=linked.filter(r=>!r.data.archived&&r.data.status==='완료').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
+ const reserved=linked.filter(r=>!r.data.archived&&r.data.status==='예약').sort((a,b)=>(a.data.startAt||'').localeCompare(b.data.startAt||''))[0];
  const interpretationDate=entry.manualInterpretationDate||(completed?.data.startAt?seoulDate(completed.data.startAt):'');
+ const scheduledDate=linked.length?undefined:entry.scheduledDate;
  const done=!!interpretationDate||!!entry.legacyCompleted;
- return {...entry,examAppointmentId:exam?exam.id:undefined,examDone:!!exam&&exam.data.status==='완료',examTime:exam&&exam.data.status==='예약'?exam.data.startAt:undefined,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||(entry.scheduledDate?entry.scheduledDate+'T00:00:00+09:00':''),appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved||entry.scheduledDate?'해석 예정':entry.status==='발송 전'&&!exam?'검사 대기':'검사 진행 중'};
+ return {...entry,scheduledDate,examAppointmentId:exam?exam.id:undefined,examDone:!!exam&&exam.data.status==='완료',examTime:exam&&exam.data.status==='예약'?exam.data.startAt:undefined,interpretationDate,scheduledAt:done?'':reserved?.data.startAt||(scheduledDate?scheduledDate+'T00:00:00+09:00':''),appointmentId:completed?.id||reserved?.id||'',status:done?'해석 완료':reserved||scheduledDate?'해석 예정':entry.status==='발송 전'&&!exam?'검사 대기':'검사 진행 중'};
 }
 export function stockSummary(movements:StockMovement[],entries:AssessmentEntry[],usage:Record<string,number>={}):StockItem[]{
  const items=new Map<string,StockItem>();
