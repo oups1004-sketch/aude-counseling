@@ -45,7 +45,7 @@ async function detail(id:string){
  if(!r||!item)return null
  const d=item.details||{}
  const answers:Answers=d.receipt?.answers||{},docs:Doc[]=Array.isArray(d.docs)?d.docs:[]
- return {body:docs.some(doc=>['assessment','counseling'].includes(doc.key))&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="auIntake"><div className="aiPlan"><small>신청 항목</small><strong>{r.body}</strong></div><div className="aiSection"><h4>이전 신청서</h4><dl>{[['신청 사유',d.reason],['희망 일정',d.time],['연령대',d.age]].map(([k,v])=>v&&<div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl></div></div>,state:r.state}
+ return {body:docs.some(doc=>['assessment','counseling'].includes(doc.key))&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="auIntake"><IntakeSummary docs={[]} answers={{}} label={r.body}/><div className="aiSection"><h4>이전 신청서</h4><dl>{[['신청 사유',d.reason],['희망 일정',d.time],['연령대',d.age]].map(([k,v])=>v&&<div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl></div></div>,state:r.state}
 }
 export default async function Queue({tab,request,error,page,q}:{tab?:string;request?:string;error?:string;page:number;q?:string}){
  const modes=[['all','현재 신청'],['new','신규'],['hold','보류'],['rejected','거절']]
