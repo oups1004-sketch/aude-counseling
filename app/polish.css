@@ -59,7 +59,7 @@
 .storyBoundary { color: #585a53; }
 
 /* Do not expose a placeholder email address if production contact is not configured. */
-footer a[href="mailto:hello@example.com"] { display: none; }
+footer:has(> .footerBrand) a[href="mailto:hello@example.com"] { display: none; }
 
 .privacyFootnote { font-size: 12px; line-height: 1.8; }
 

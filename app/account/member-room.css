@@ -283,14 +283,15 @@ body:has(.memberPreview .arDesk) .siteHeader{position:relative;top:auto}
 .arDesk .arNotify span{margin-left:auto;white-space:nowrap;font-weight:600}
 .arDesk .arBlock .arKakao{background:#fff1bc;color:#493e24;justify-content:center;width:fit-content;margin-top:16px;font-weight:600}
 .arDesk .arBlock .arKakao:hover{background:#ffe999}
-dialog.arUnlock{position:fixed;inset:0;margin:auto;width:min(390px,92vw);padding:26px;border:1px solid #ebe6dd;background:#fffefa;border-radius:24px;color:#382f25;box-shadow:0 20px 70px #31291526}
+dialog.arUnlock{position:fixed;inset:0;margin:auto;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(18px,5vw,26px);border:1px solid #ebe6dd;background:#fffefa;border-radius:24px;color:#382f25;box-shadow:0 20px 70px #31291526}
 dialog.arUnlock::backdrop{background:#23201963}
-dialog.arUnlock form{display:grid;gap:16px}
+dialog.arUnlock form{display:grid;gap:16px;margin:0;min-width:0}
 dialog.arUnlock :is(h2,p){margin:0;word-break:keep-all}
 dialog.arUnlock p{font-size:14px;color:#685e53;line-height:1.65}
-dialog.arUnlock input{border:1px solid #dedad2;padding:12px;border-radius:12px;font-size:16px}
-dialog.arUnlock footer{display:flex;justify-content:flex-end;gap:8px}
-dialog.arUnlock footer button{border:0;padding:12px 24px;border-radius:12px;background:#f0ede7;color:#463f36;cursor:pointer}
+dialog.arUnlock input[name=password]{border:1px solid #dedad2;padding:11px 12px;margin:0;min-height:44px;border-radius:12px;font-size:16px;line-height:20px}
+dialog.arUnlock button[aria-label]{display:grid;place-items:center}
+dialog.arUnlock footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:0;background:transparent;color:inherit;font-size:inherit}
+dialog.arUnlock footer button{border:0;min-height:44px;padding:10px 20px;border-radius:12px;background:#f0ede7;color:#463f36;cursor:pointer}
 dialog.arUnlock footer button:last-child{background:#485c46;color:white}
 dialog.arUnlock [role=alert]{color:#a13e35}
 @media(max-width:680px){
