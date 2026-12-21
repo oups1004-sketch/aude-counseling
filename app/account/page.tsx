@@ -81,7 +81,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
         <AuthButton disabled={needsCode} action={signup?"signup":reset?"reset":"login"}/>
       </form>
       <nav className="authLinks">
-        {(!signup && !reset && !legacy)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a>{!preview&&<a href={"/account?mode=login&via=email"+suffix}>기존 이메일 회원</a>}</>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
+        {(!signup && !reset && !legacy)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
       </nav>
       {needsCode&&<section className="signupNotice"><p>연락처 인증 준비 중으로 {legacy?"계정 전환":reset?"비밀번호 변경":"신규 가입"} 기능은 잠시 이용할 수 없어요.</p></section>}
     </>}
