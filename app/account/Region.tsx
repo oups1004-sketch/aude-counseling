@@ -1,8 +1,8 @@
 'use client'
 import {useState} from 'react'
 import {areas} from './regions'
-export default function Region({initial='',field}:{initial?:string;field?:string}){
- const [province='',district='']=initial.split(' ')
+export default function Region({initial='',field}:{initial?:string|null;field?:string}){
+ const [province='',district='']=(initial??'').split(' ')
  const [p,set]=useState(province),[city,choose]=useState(district)
  return <fieldset className="residence">
  {!field&&<legend>거주지역 (선택)</legend>}
