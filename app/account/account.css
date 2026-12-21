@@ -137,7 +137,6 @@ main.memberPreview.authCard{
 .authCard .genderFields,.authCard .authChannels .genderFields{background:#f3eee6}
 .hasDesk .memberDesk .application input[type=radio],.hasDesk .memberDesk .application input[type=checkbox]{width:17px;height:17px;margin:0;flex:none;padding:0}
 .hasDesk .application .applyIntro label{display:flex;align-items:center;gap:8px;margin-top:12px}
-@media(max-width:360px){.authCard .phoneRow:has(button){flex-wrap:wrap}.authCard .phoneRow:has(button) input:not([type=radio]):not([type=checkbox]){flex-basis:100%}.authCard .phoneRow:has(button) button{width:100%}}
 
 .hasDesk .application .applyProfile{font-size:14px;line-height:1.8;color:#72665a;word-break:keep-all}
 .hasDesk .application form>*{min-width:0}
@@ -166,3 +165,18 @@ main.memberPreview.authCard{
 
 .authCard #deliveryHint{display:block;color:#706b65;font-size:12px;font-weight:400;line-height:1.6;word-break:keep-all;text-wrap:pretty}
 .authCard .authLinks{flex-wrap:wrap;row-gap:10px}
+.authCard form{row-gap:24px}
+.authCard form input:not([type=checkbox]):not([type=radio]){border-radius:12px}
+.authCard form .deliveryField{display:block}
+.authCard form #deliveryHint{display:block;margin:6px 0 0;font-size:13px;line-height:1.55;color:#706b65;letter-spacing:-.025em;text-wrap:pretty}
+.authCard .phoneBlock .phoneRow:has(button){height:50px;padding:4px;box-sizing:border-box;border-radius:12px;gap:4px}
+.authCard .phoneBlock .phoneRow:has(button) button{margin:0;padding:0 12px;width:auto;flex:none;font-size:14px;font-weight:500;line-height:1.2;background:#694930}
+.authCard .phoneBlock .phoneRow button:disabled{color:#806b58;background:#f2ede6}
+.authCard .otpPanel{margin-top:16px;animation:audeOtpIn .2s ease-out}
+.authCard .otpClock,.authCard .otpOK{white-space:nowrap;margin-right:6px;font-size:14px;font-variant-numeric:tabular-nums;color:#88512e}
+.authCard .otpOK{color:#406750;font-weight:600}
+.authCard .phoneBlock .phoneRow button.editNumber{background:#f2eee7;color:#574838}
+.authCard .phoneBlock p[role=alert]{color:#a53b2b;margin:6px 0 0}
+@keyframes audeOtpIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.authCard .otpPanel{animation:none}}
+@media(max-width:390px){.authCard .phoneBlock .phoneRow:has(button) button{font-size:13px;padding-inline:8px}.authCard .otpOK,.authCard .otpClock{font-size:12px;margin-right:2px}}

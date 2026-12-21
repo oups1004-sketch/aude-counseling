@@ -80,3 +80,19 @@ export async function verifyCode(channel:Channel,ticket:string,value:string,code
     /^[0-9a-f-]{36}$/.test(ticket) && /^\d{6}$/.test(code) &&
     rpc("check_signup_code",{ticket,signature:proof(channel,reset,ticket,value,code)});
 }
+
+// Exchange a consumed OTP for a single-use form grant. Never send a second message.
+function grantSignature(channel:Channel,purpose:boolean|"convert",ticket:string,value:string){
+  return sign(JSON.stringify(["verified-phone-v1",channel,purpose,ticket,value]));
+}
+export async function exchangeCode(channel:Channel,raw:string,ticket:string,code:string,purpose:boolean|"convert"){
+  const value=contactValue(channel,raw);
+  if(!value||typeof ticket!=="string"||typeof code!=="string"||!await verifyCode(channel,ticket,value,code,purpose))return "";
+  const grant=randomUUID();
+  const signature=grantSignature(channel,purpose,grant,value);
+  return await rpc("reserve_signup_code",{ticket:grant,recipient:sign("grant:"+ticket),signature})?grant:"";
+}
+export async function consumeGrant(channel:Channel,value:string,grant:string,purpose:boolean|"convert"){
+  return !!channels[channel] && /^[a-f0-9-]{36}$/.test(grant) &&
+    rpc("check_signup_code",{ticket:grant,signature:grantSignature(channel,purpose,grant,value)});
+}

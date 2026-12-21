@@ -1,6 +1,6 @@
 "use client";
-import {useEffect,useState} from "react";
-import {requestCode} from "./actions";
+import {useEffect,useState,useRef} from "react";
+import {requestCode,confirmPhone} from "./actions";
 import {formatPhoneInput} from "./phone-format";
 import {contactValue,type Channel} from "./contact";
 
@@ -12,26 +12,57 @@ export default function PhoneField({channels,reset,preview,initialValue="",legac
   const [ticket,setTicket]=useState("");
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState("");
-  const [remaining,count]=useState(0);
+  const [code,setCode]=useState("");
+  const [grant,approve]=useState("");
+  const [deadline,until]=useState(0);
+  const [seconds,count]=useState(0);
+  const [checking,check]=useState(false);
+  const otp=useRef<HTMLInputElement>(null);
+  const phone=useRef<HTMLInputElement>(null);
+  const pending=busy||checking;
   useEffect(()=>{
-    if(!remaining)return;
-    const timer=setTimeout(()=>count(n=>Math.max(0,n-1)),1000);
-    return ()=>clearTimeout(timer);
-  },[remaining]);
+    if(!deadline)return;
+    const tick=()=>{
+      const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+      count(left);
+      if(!left){
+        until(0);
+        if(grant){approve("");setTicket("");setNote("인증 유효시간이 지났어요. 다시 인증해 주세요.");}
+      }
+    };
+    tick();
+    const timer=setInterval(tick,500);
+    return ()=>clearInterval(timer);
+  },[deadline,grant]);
+  useEffect(()=>{if(ticket&&!grant)otp.current?.focus()},[ticket,grant]);
   const value=number;
   const verify=!preview || reset || legacy;
   const enabled=channels[channel];
   const options=["kakao","sms"] as const;
-  function clear(){setTicket("");setNote("");}
+  const wait=Math.max(0,seconds-120);
+  useEffect(()=>{
+    phone.current?.setCustomValidity(verify&&!grant?"휴대전화 인증을 완료해 주세요.":"");
+  },[verify,grant,number]);
+  function clear(){setTicket("");setNote("");setCode("");until(0);count(0);approve("");}
   async function send(){
-    setBusy(true);
+    setBusy(true);setNote("");
+    const start=Date.now();
     const id=await requestCode(channel,value,reset,legacy).catch(()=>"");
     setBusy(false);
-    if(id){setTicket(id);count(60);}
-    setNote(id?"발송을 요청했어요. 3분 안에 인증번호를 입력해 주세요.":"발송하지 못했어요. 연락처를 확인하고 1분 뒤 다시 시도해 주세요.");
+    if(id){setTicket(id);setCode("");count(180);until(start+180000);}
+    else setNote("발송하지 못했어요. 번호를 확인하고 1분 뒤 다시 시도해 주세요.");
+  }
+  async function confirm(){
+    if(pending||!ticket||!seconds||code.length!==6)return;
+    check(true);setNote("");
+    const start=Date.now();
+    const proof=await confirmPhone(channel,value,ticket,code,reset,legacy).catch(()=>"");
+    check(false);
+    if(proof){approve(proof);until(start+180000);setCode("");}
+    else {setNote("인증번호를 확인해 주세요. 계속 실패하면 새 번호를 받아 주세요.");otp.current?.select();}
   }
   return <>
-    {verify&&channels.sms&&channels.kakao?<fieldset disabled={busy} className="authChannels">
+    {verify&&!grant&&channels.sms&&channels.kakao?<fieldset disabled={pending} className="authChannels">
       <legend>인증 방법</legend>
       <div className="genderFields">{options.map(option=>
         <label key={option}>
@@ -44,9 +75,10 @@ export default function PhoneField({channels,reset,preview,initialValue="",legac
     <div className="phoneBlock">
       <label htmlFor="authContact">휴대전화 번호</label>
       <div className="phoneRow">
-        <input id="authContact" name="phone" type="tel" autoComplete="tel-national" required maxLength={13}
-          value={value} readOnly={busy} placeholder="010-1234-5678" pattern="010-?[0-9]{4}-?[0-9]{4}"
+        <input ref={phone} id="authContact" name="phone" type="tel" autoComplete="tel-national" required maxLength={13}
+          value={value} readOnly={pending||!!grant} placeholder="010-1234-5678" pattern="010-?[0-9]{4}-?[0-9]{4}"
           onKeyDown={e=>{
+            if(e.key==="Enter"&&verify&&!grant){e.preventDefault();if(!pending&&!wait&&enabled&&contactValue(channel,value))void send();return;}
             
             const el=e.currentTarget,i=el.selectionStart??0;
             if(i!==el.selectionEnd)return;
@@ -57,20 +89,26 @@ export default function PhoneField({channels,reset,preview,initialValue="",legac
             formatPhoneInput(e.currentTarget);
             setNumber(e.currentTarget.value);clear();
           }}/>
-        {verify&&<button type="button" onClick={send} disabled={!enabled||busy||remaining>0||!contactValue(channel,value)}>
-          {busy?"발송 중…":remaining?remaining+"초 후 재발송":ticket?"다시 받기":"인증번호 받기"}</button>}
+        {verify&&(grant?<><span role="status" className="otpOK">✓ 인증 완료</span>
+          <button type="button" className="editNumber" onClick={()=>{clear();phone.current?.focus();phone.current?.select()}}>변경</button></>:
+          <button type="button" onClick={send} disabled={!enabled||pending||wait>0||!contactValue(channel,value)}>
+          {busy?"발송 중…":wait?"재발송 "+wait+"초":ticket?"다시 받기":"인증번호 받기"}</button>)}
       </div>
-      {verify&&enabled&&<small>{channel==="kakao"?"카카오톡으로 인증번호를 보내요.":"문자로 인증번호를 보내요."}</small>}
-      
-
-      {note&&<p role="status">{note}</p>}
+      {verify&&ticket&&!grant&&<div className="otpPanel">
+        <label htmlFor="otpCode">인증번호</label>
+        <div className="phoneRow">
+          <input id="otpCode" ref={otp} type="text" inputMode="numeric" autoComplete="one-time-code"
+            maxLength={6} placeholder="숫자 6자리" value={code} readOnly={pending||!seconds}
+            onChange={e=>{setCode(e.target.value.replace(/[^0-9]/g,""));setNote("")}}
+            onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void confirm()}}}/>
+          <span className="otpClock" role="timer">{String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")}</span>
+          <button type="button" disabled={pending||code.length!==6||!seconds} onClick={confirm}>{checking?"확인 중…":"인증하기"}</button>
+        </div>
+      </div>}
+      {verify&&<input type="hidden" name="grant" value={grant}/>}
+      {ticket&&!grant&&!seconds?<p role="alert">인증 시간이 만료됐어요. 다시 받기를 눌러 주세요.</p>:note&&<p role="alert">{note}</p>}
     </div>
-    {verify&&<>
-      <input type="hidden" name="ticket" value={ticket}/>
-      <label>인증번호<input key={ticket+channel} name="code" readOnly={busy} required inputMode="numeric"
-        pattern="[0-9]{6}" autoComplete="one-time-code" maxLength={6} placeholder="숫자 6자리"/></label>
-    </>}
-    {!reset&&!legacy&&<label>이메일 (필수)
+    {!reset&&!legacy&&<label className="deliveryField">이메일
       <input name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none"
         spellCheck={false} placeholder="name@example.com" value={address}
         onChange={e=>{setAddress(e.target.value);e.target.setCustomValidity(contactValue("email",e.target.value)?"":"이메일 주소를 확인해 주세요.");}} aria-describedby="deliveryHint"/>

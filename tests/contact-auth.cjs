@@ -44,13 +44,17 @@ for(const name of ["contact","regions","phone","actions"]){
   const exports=mock["./"+name]={};
   new Function("exports","require","process","fetch",out)(exports,k=>mock[k]||require(k),{env},send);
 }
-const {requestCode,submitAccount}=mock["./actions"];
+const {requestCode,confirmPhone,submitAccount}=mock["./actions"];
 const phone="01000000000",email="EXAMPLE+test@example.com";
 async function form(channel,action){
   const ticket=await requestCode(channel,channel==="email"?email:phone,action==="reset");
   assert.ok(ticket);
   const f=new FormData();
   for(const [k,v] of Object.entries({phone,email,ticket,channel,action,code:last,year:"1995",month:"01",day:"02",name:"Test",gender:"기타",age:"yes",privacy:"yes",password:"abcdefghijkl",confirm:"abcdefghijkl"}))f.set(k,v);
+  const grant=await confirmPhone(channel,phone,ticket,last,action==="reset");
+  assert.ok(grant);
+  assert.equal(await confirmPhone(channel,phone,ticket,last,action==="reset"),"");
+  f.set("grant",grant);
   return f;
 }
 (async()=>{
@@ -80,7 +84,7 @@ async function form(channel,action){
   const old=await form("kakao","signup");
   old.set("action","login");old.set("identifier",email);
   await assert.rejects(submitAccount(old),/error=code/);
-  old.set("ticket",await requestCode("kakao",phone,false,true));old.set("code",last);
+  old.set("ticket",await requestCode("kakao",phone,false,true));old.set("code",last);old.set("grant",await confirmPhone("kakao",phone,old.get("ticket"),last,false,true));
   await assert.rejects(submitAccount(old),/^Error: \/account$/);
   assert.match(patches[1],/email=eq.example%2Btest%40example.com/);
   const db=new PGlite();

@@ -1,0 +1,8 @@
+.audeLocation{position:relative;min-width:0;width:100%}
+.audeLocation .locationEntry{position:relative}
+.audeLocation .locationEntry input[role=combobox]{box-sizing:border-box;width:100%;padding-left:40px!important;border-radius:12px}
+.locationEntry:before,.locationEntry:after{content:"";position:absolute;pointer-events:none;color:#827666;left:15px;top:calc(50% - 8px);width:13px;height:13px;border:1.6px solid;border-radius:50%;box-sizing:border-box}
+.locationEntry:after{border:none;border-radius:1px;background:currentColor;width:7px;height:1.6px;transform:rotate(45deg);left:25px;top:calc(50% + 5px)}
+.audeLocation .locationList{position:absolute;z-index:30;top:calc(100% + 5px);inset-inline:0;max-height:min(224px,32dvh);overflow:auto;overscroll-behavior:contain;padding:5px;background:#fffefa;border:1px solid #e2dacf;border-radius:12px;box-shadow:0 10px 26px #4a351519;color:#3c3831;font-size:15px;text-align:left}
+.locationList>div{padding:12px;border-radius:8px;cursor:pointer}
+.locationList>div:hover,.locationList [aria-selected=true]{background:#f4eee5;color:#694728}

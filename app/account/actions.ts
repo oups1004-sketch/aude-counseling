@@ -3,7 +3,7 @@
 import {cache} from "react";
 import {regionValue} from "./regions";
 import {contactValue,type Channel} from "./contact";
-import {channels,smsReady,sendCode,validBirth,verifyCode} from "./phone";
+import {channels,smsReady,sendCode,exchangeCode,consumeGrant,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomBytes,randomUUID } from "node:crypto";
@@ -16,6 +16,10 @@ export async function requestCode(channel:Channel,value:string,reset=false,legac
   return sendCode(channel,value,legacy===true?"convert":reset===true).catch(()=>"");
 }
 
+
+export async function confirmPhone(channel:Channel,value:string,ticket:string,code:string,reset=false,legacy=false){
+  return exchangeCode(channel,value,ticket,code,legacy===true?"convert":reset===true).catch(()=>"");
+}
 
 // Only explicitly enabled test members can sign in outside Office.
 function sessionFilter(office:boolean){
@@ -142,7 +146,7 @@ export async function submitAccount(form: FormData) {
     redirect(back + "input");
 
   if(signup&&!regionValue(form))redirect(back+"region");
-  if ((reset || (signup && !preview)) && !await verifyCode(channel,String(form.get("ticket")),contact,String(form.get("code")),reset).catch(()=>false))
+  if ((reset || (signup && !preview)) && !await consumeGrant(channel,contact,String(form.get("grant")),reset).catch(()=>false))
     redirect(back+"code");
   if(reset){
     const body={password_digest:await encodePassword(password),session_hash:null,session_until:null};
@@ -178,7 +182,7 @@ export async function submitAccount(form: FormData) {
         const migrate=column==="email"&&!preview;
         const method=form.get("channel");
         if(migrate && (!phone || (method!=="sms"&&method!=="kakao") ||
-          !await verifyCode(method,String(form.get("ticket")),phone,String(form.get("code")),"convert").catch(()=>false))) {
+          !await consumeGrant(method,phone,String(form.get("grant")),"convert").catch(()=>false))) {
           failure="code";
         } else {
         const changes=migrate?{...session,phone,email:null,delivery_email:member.delivery_email||contact,phone_verified_at:new Date().toISOString()}:session;
