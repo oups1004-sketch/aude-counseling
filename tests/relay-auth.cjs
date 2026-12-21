@@ -1,0 +1,43 @@
+// Mock network; no cost and no real message sent.
+const assert=require("node:assert/strict"), fs=require("node:fs"), ts=require("typescript");
+const crypto=require("node:crypto");
+const source=ts.transpileModule(fs.readFileSync("app/account/phone.ts","utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const contactCode=ts.transpileModule(fs.readFileSync("app/account/contact.ts","utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const contact={};new Function("exports",contactCode)(contact);
+const base={SOLAPI_API_KEY:"old",SOLAPI_API_SECRET:"old-secret",SOLAPI_SENDER:"01000000000",SOLAPI_PF_ID:"pf",SOLAPI_AUTH_TEMPLATE_ID:"template",AUDE_KAKAO_ENABLED:"true",AUDE_SMS_ENABLED:"true",RESEND_API_KEY:"resend",AUDE_EMAIL_FROM:"contact@example.com",AUDE_EMAIL_ENABLED:"true"};
+const ready={AUDE_RELAY_ENABLED:"true",AUDE_RELAY_TOKEN:"a".repeat(64),AUDE_RELAY_SOLAPI_API_KEY:"new",AUDE_RELAY_SOLAPI_API_SECRET:"new-secret"};
+function load(env, fail=false){
+  const calls=[],out={};
+  const mocks={"../lib/supabase":{supabaseAdminRequest:async()=>Response.json(true)},"../lib/tat":{sign:()=> "signed"},"./contact":contact};
+  new Function("exports","require","process","fetch",source)(out,k=>mocks[k]||require(k),{env},async(url,opts)=>{
+    calls.push({url,opts});
+    if(fail) return Response.json({}, {status:502});
+    return Response.json(url.includes("resend")?{id:"email"}:{groupInfo:{groupId:"id"}});
+  });
+  return {out,calls};
+}
+(async()=>{
+  let d=load(base);
+  assert.ok(await d.out.sendCode("sms","01012345678"));
+  assert.equal(d.calls[0].url,"https://api.solapi.com/messages/v4/send-many/detail");
+  assert.match(d.calls[0].opts.headers.Authorization,/apiKey=old,/);
+  d=load({...base,...ready});
+  for(const channel of ["sms","kakao"]) assert.ok(await d.out.sendCode(channel,"01012345678"));
+  for(const {url,opts} of d.calls){
+    assert.equal(url,"https://relay.audecounseling.com/v1/messages");
+    assert.equal(opts.headers["X-Aude-Relay-Token"],ready.AUDE_RELAY_TOKEN);
+    assert.equal(opts.redirect,"error");
+    const a=opts.headers.Authorization.match(/apiKey=new, date=(.*), salt=(.*), signature=(.*)$/);
+    assert.ok(a);
+    assert.equal(a[3],crypto.createHmac("sha256","new-secret").update(a[1]+a[2]).digest("hex"));
+  }
+  d=load({...base,...ready,AUDE_RELAY_TOKEN:""});
+  assert.equal(d.out.channels.sms,false);assert.equal(d.out.channels.kakao,false);
+  assert.equal(await d.out.sendCode("sms","01012345678"),"");
+  assert.ok(await d.out.sendCode("email","x@example.com"));
+  assert.equal(d.calls.length,1);assert.match(d.calls[0].url,/resend/);
+  d=load({...base,...ready},true);
+  assert.equal(await d.out.sendCode("sms","01012345678"),"");
+  assert.equal(d.calls.length,1);assert.match(d.calls[0].url,/relay/);
+  console.log("PASS relay routing, signing, email isolation, fail-closed and no direct fallback");
+})().catch(e=>{console.error(e);process.exitCode=1});

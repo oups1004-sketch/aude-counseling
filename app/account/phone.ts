@@ -2,8 +2,14 @@ import {createHmac,randomUUID,randomInt} from "node:crypto";
 import {supabaseAdminRequest} from "../lib/supabase";
 import {sign} from "../lib/tat";
 
-const key=process.env.SOLAPI_API_KEY;
-const secret=process.env.SOLAPI_API_SECRET;
+// Relay mode is opt-in; incomplete configuration fails closed, never falls back to direct delivery.
+const relayEnabled=process.env.AUDE_RELAY_ENABLED==="true";
+const relayToken=process.env.AUDE_RELAY_TOKEN;
+const key=relayEnabled?process.env.AUDE_RELAY_SOLAPI_API_KEY:process.env.SOLAPI_API_KEY;
+const secret=relayEnabled?process.env.AUDE_RELAY_SOLAPI_API_SECRET:process.env.SOLAPI_API_SECRET;
+const relayReady=!relayEnabled || /^[a-f0-9]{64}$/.test(relayToken||"");
+const providerReady=Boolean(key && secret && relayReady);
+const sendUrl=relayEnabled?"https://relay.audecounseling.com/v1/messages":"https://api.solapi.com/messages/v4/send-many/detail";
 const sender=process.env.SOLAPI_SENDER?.replace(/-/g,"");
 import { contactValue, type Channel } from "./contact";
 
@@ -13,9 +19,9 @@ const templateId=env.SOLAPI_AUTH_TEMPLATE_ID;
 const resend=env.RESEND_API_KEY;
 const from=env.AUDE_EMAIL_FROM;
 export const channels={
-  kakao:Boolean(key && secret && pfId && templateId && env.AUDE_KAKAO_ENABLED==="true"),
+  kakao:Boolean(providerReady && pfId && templateId && env.AUDE_KAKAO_ENABLED==="true"),
   email:Boolean(resend && contactValue("email",from) && env.AUDE_EMAIL_ENABLED==="true"),
-  sms:Boolean(key && secret && sender && env.AUDE_SMS_ENABLED==="true")
+  sms:Boolean(providerReady && sender && env.AUDE_SMS_ENABLED==="true")
 };
 // Existing site entry points use this flag for the guest/registration switch.
 export const smsReady=channels.kakao || channels.email || channels.sms;
@@ -48,15 +54,15 @@ async function deliver(channel:Channel,value:string,code:string,reset:boolean|"p
     });
     return response.ok && Boolean((await response.json()).id);
   }
-  if(!secret || !key) return false;
+  if(!secret || !key || !relayReady) return false;
   const date=new Date().toISOString(), salt=randomUUID();
   const mac=createHmac("sha256",secret).update(date+salt).digest("hex");
   const message=channel==="kakao"
     ? {to:value,type:"ATA",kakaoOptions:{pfId,templateId,disableSms:true,variables:{"#{인증번호}":code}}}
     : {from:sender,to:value,type:"SMS",text:"[아우데] "+purpose+" 인증번호 "+code+" (3분 이내 입력)"};
-  const response=await fetch("https://api.solapi.com/messages/v4/send-many/detail",{
-    method:"POST",signal,
-    headers:{"Content-Type":"application/json",Authorization:`HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${mac}`},
+  const response=await fetch(sendUrl,{
+    method:"POST",signal,redirect:"error",cache:"no-store",
+    headers:{"Content-Type":"application/json",Authorization:`HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${mac}`,...(relayEnabled && relayToken?{"X-Aude-Relay-Token":relayToken}:{})},
     body:JSON.stringify({messages:[message]})
   });
   if(!response.ok) return false;

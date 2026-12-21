@@ -8,7 +8,7 @@ const env={AUDE_KAKAO_ENABLED:"true",AUDE_EMAIL_ENABLED:"true",RESEND_API_KEY:"t
 const mock={
   "../lib/tat":{admin:async()=>false,sign:v=>require("node:crypto").createHash("sha256").update(v).digest("hex"),digest:v=>v},
   "../lib/room-login":{encodePassword:async()=>"hash",passwordMatches:async()=>true},
-  "next/headers":{cookies:async()=>({set(){}})},
+  "next/headers":{cookies:async()=>({set(){},delete(){}})},
   "next/navigation":{redirect:url=>{throw Error(url)}},
   "../lib/supabase":{supabaseAdminRequest:async(path,opts={})=>{
     const body=JSON.parse(opts.body||'{}');

@@ -21,3 +21,14 @@ SOLAPI_API_KEY, SOLAPI_API_SECRET, SOLAPI_PF_ID(솔라피 채널 프로필 ID), 
 휴대전화 번호는 두 방식 모두 필수다. 이메일 인증 계정의 전화번호는 연락용이며 로그인과 복구에는 인증한 이메일만 사용한다. 미인증 번호로는 계정을 병합하거나 기존 회원을 식별하지 않는다. 각 인증 방식으로 따로 가입하면 별도 계정이 생긴다. 자동 이메일 대체 발송은 하지 않는다.
 
 로컬 검증 명령은 node tests/contact-auth.cjs 와 npx tsc --noEmit 이다.
+
+## 고정 IP 중계 (AUDE Relay)
+기존 이메일 인증과 직접 발송 설정은 그대로 유지한다. 운영 환경에 다음 서버 전용 환경 변수를 설정하고 새 배포를 진행한다.
+
+- AUDE_RELAY_TOKEN: iwinv 서버의 /etc/aude-relay/token 값 (64자리 hex)
+- AUDE_RELAY_SOLAPI_API_KEY, AUDE_RELAY_SOLAPI_API_SECRET: 고정 IP 49.247.132.19에 제한된 별도 솔라피 API 키
+- AUDE_RELAY_ENABLED=true: 위 세 값이 준비된 후 중계 모드 활성화
+
+중계 주소는 https://relay.audecounseling.com/v1/messages 로 고정되어 있다. 중계 모드에서는 별도 키로 서명한 요청만 중계 서버에 전송한다. 중계 장애 시 기존 직접 발송으로 재시도하지 않는다. 기존 SMS, 알림톡 활성화 플래그/발신번호/템플릿 설정은 그대로 적용된다. 알림톡 자동 대체 발송은 기존처럼 꺼져 있다. 키나 토큰은 저장소나 화면 캡처에 남기지 않는다. 실제 발송은 운영자가 본인 번호로 확인한다. 롤백하려면 AUDE_RELAY_ENABLED=false로 설정하고 재배포한다.
+
+중계 라우팅 단위 테스트: node tests/relay-auth.cjs
