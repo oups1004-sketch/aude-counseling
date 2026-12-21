@@ -3,6 +3,7 @@ import IntakeSettings from './IntakeSettings'
 import OfficeSegments from '../OfficeSegments'
 import Link from 'next/link'
 import {redirect} from 'next/navigation'
+import {defaults} from '../../forms/model'
 import {admin,validId} from '../../lib/tat'
 import {supabaseAdminRequest as db} from '../../lib/supabase'
 import IntakeSummary from '../IntakeSummary'
@@ -25,7 +26,7 @@ async function review(id:string,member:string,form:FormData){
  let key
  try{
  if(decision==='등록'){const [m]=await (await db('/rest/v1/aude_members?select=withdrawn_at&id=eq.'+member)).json();if(!m||m.withdrawn_at)throw Error('탈퇴 회원');}
- const response=await db('/rest/v1/rpc/aude_review_request',{method:'POST',body:JSON.stringify({member_key:member,request_key:id,decision})})
+ const response=await db('/rest/v1/rpc/aude_review_with_session',{method:'POST',body:JSON.stringify({template:defaults.find(d=>d.key==='session'),member_key:member,request_key:id,decision})})
  key=await response.json()
  }catch{redirect('/admin/applications?request='+id+'&error=decision')}
  if(decision==='등록'&&key&&validId(key))redirect('/admin/clients?client='+key)

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { clearJournalDrafts, clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  BookOpen, Mail, House, MessagesSquare,
+  FileSignature, BookOpen, Mail, House, MessagesSquare,
   Contact,
   Inbox,
   Users,
@@ -26,6 +26,7 @@ const sections = [
   },
 
   { key: "applications", href: "/admin/applications", label: "신청 관리", icon: Inbox },
+  { key: "forms", href: "/admin/forms", label: "서류 관리", icon: FileSignature },
   { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
   {
     key: "assessments",

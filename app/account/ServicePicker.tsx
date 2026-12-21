@@ -8,7 +8,7 @@ import Link from 'next/link'
 import {selection} from '../prices'
 import TestCatalog from '../TestCatalog'
 
-export default function ServicePicker({intent,forms,email}:{email?:string;intent?:string;forms?:Doc[]}){
+export default function ServicePicker({intent,forms,email,region}:{region?:string;email?:string;intent?:string;forms?:Doc[]}){
  const router=useRouter()
  const touched=useRef(false)
  const [kind,setKind]=useState(intent||'')
@@ -37,7 +37,7 @@ export default function ServicePicker({intent,forms,email}:{email?:string;intent
  {exam&&choice.test&&<input type="hidden" name="test" value={choice.test}/>}
  <input type="hidden" name="versions" value={docs.map(d=>d.rev).join(',')}/>
  <div onChangeCapture={()=>{touched.current=true}}>
- <Fields onBack={()=>{
+ <Fields region={region} onBack={()=>{
   if(touched.current&&!confirm('이전으로 돌아가면 작성한 답변이 초기화됩니다. 돌아갈까요?'))return
   touched.current=false
   if(exam){setReady(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>('.arService')?.scrollIntoView({block:'start'}))}

@@ -5,7 +5,7 @@ import {useState,useRef} from 'react'
 import {type Doc} from '../../forms/model'
 import {type Packet} from '../../forms/server'
 import {Fields} from '../../forms/Fields'
-export default function Editor({initial:docs,packets}:{initial:Doc[],packets:Packet[]}){
+export default function Editor({initial:docs,packets}:{initial:Doc[],packets:(Packet&{person:string})[]}){
  const drawer=useRef<HTMLDialogElement>(null)
  const [selected,pick]=useState<Doc>(),[filter,setFilter]=useState('전체')
  const history=packets.filter(p=>filter==='전체'||!!p.signed_at===(filter==='제출 완료'))
@@ -17,7 +17,7 @@ export default function Editor({initial:docs,packets}:{initial:Doc[],packets:Pac
  {group.map(x=><button key={x.key} className="docTile" onClick={()=>{pick(x);drawer.current?.showModal()}}>
  <Icon size={21} strokeWidth={1.7}/><strong>{x.title}</strong></button>)}</div></section>:null})}</div>
  <article className="docLog"><div className="auRow"><h2>요청 내역</h2><OfficeSegments className="docSegments" aria-label="서류 상태">{['전체','작성 대기','제출 완료'].map(t=><button key={t} aria-pressed={filter===t} className={filter===t?'primary':''} onClick={()=>setFilter(t)}>{t}</button>)}</OfficeSegments></div>
- {!history.length&&<p>내역 없음</p>}{history.map(p=><a className="auLine" key={p.id} href={'/admin/members?member='+p.client_id+'&tab=papers#papers'}>{p.titles}<small>{new Date(p.created_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} · {p.signed_at?'제출 완료':'작성 대기'}</small></a>)}</article>
+ {!history.length&&<p>내역 없음</p>}{history.map(p=><a className="auLine" key={p.id} href={'/forms?id='+p.id+'&member='+p.client_id+'&office=1'}><strong>{p.person} · {p.titles}</strong><small>{new Date(p.created_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} · {p.signed_at?'제출 완료':'작성 대기'}</small></a>)}</article>
  <dialog className="docDrawer" aria-label="서류 미리보기" ref={drawer} onClose={()=>pick(undefined)} onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close()}}>
  <div><div className="auRow"><strong>서류 미리보기</strong><button aria-label="닫기" onClick={()=>drawer.current?.close()}><X size={18}/></button></div>
  {selected&&<><div className="docBody"><Fields key={selected.key} docs={[selected]} preview/>{selected.sign&&<p>제출 시 전자서명 1회</p>}</div>

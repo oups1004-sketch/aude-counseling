@@ -29,10 +29,10 @@
 .caseDrawer{margin:0 0 0 auto;inset:0;border:0;width:min(100%,510px);max-width:100%;height:100dvh;max-height:100dvh;padding:24px;color:var(--admin-ink)}
 .caseDrawer::backdrop{background:#11213d50}
 .caseDrawer .caseTools{border:0;padding:0}
-.caseDrawer #papers>div,.caseDrawer .memberPreview{display:none}
+
 @media(min-width:761px){.officeFrame .casePage :is(.clientRow,.clientTableHead){display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;align-items:center;padding-inline:24px;gap:12px}}
 @media(max-width:760px){.casePage .clientTableHead{display:none}.officeFrame .casePage .clientRow{display:grid;grid-template-columns:1fr auto;gap:10px;padding:16px}.caseSheet{padding:16px}.caseActions{gap:5px}.casePage .caseActions>*{padding:9px;font-size:13px}.casePage>nav{gap:18px}.casePage .caseTools{padding:16px}}
-.caseDrawer #papers>details>summary{display:none}
+
 .caseDrawer #papers{padding:0}
 .caseDrawer .caseTools{margin-bottom:18px}
 .casePage .caseSheet .sourceReason{margin-top:20px;background:#f6f8fc;color:#45546b;border-radius:12px;padding:16px}
@@ -106,3 +106,12 @@ body:has(.caseDrawer[open]){overflow:hidden}
 @media(max-width:530px){.caseLaunch span svg{display:none}.drawerTools button:first-child{display:none}}
 
 .caseServiceTags{display:flex;gap:4px;flex-wrap:wrap}.caseServiceTags span{font-size:11px;padding:3px 7px;border-radius:6px;background:#e8f0fc;color:#315d9b}.caseServiceTags span[data-service="심리검사"]{background:#e5f4eb;color:#29694c}
+.casePage .caseSheet .caseSignature{display:flex;align-items:center;gap:12px;border:0;background:#f1f6fc;color:#334e70;padding:14px 18px;border-radius:12px;margin:0 0 20px;width:100%;cursor:pointer;font-size:14px}
+.caseSignature strong{margin-left:auto;color:#245993}
+.casePage .casePapers #papers{display:grid;gap:16px;padding:0 0 20px}
+.casePapers #papers>details>summary{color:var(--admin-brand);padding:14px 18px;background:#edf4ff;border-radius:12px}
+.casePapers .casePacket{display:grid;gap:10px;padding:18px;border:1px solid var(--admin-line);border-radius:14px;overflow-wrap:anywhere}
+.casePapers .casePacket strong,.casePapers .casePacket small a{color:var(--admin-brand)}
+.casePage .casePapers .dispatch{display:grid;gap:14px;min-width:0}
+.casePage .casePapers .dispatch textarea{width:100%;box-sizing:border-box}
+.officeFrame .caseDetail .caseSegments{max-width:100%;overflow-x:auto}

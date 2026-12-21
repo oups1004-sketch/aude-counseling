@@ -162,7 +162,7 @@ export async function submitAccount(form: FormData) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
         name, phone, region:regionValue(form), email:column==="email"?contact:null,delivery_email:email,
         phone_verified_at:!preview && column==="phone"?new Date().toISOString():null,
-        preview, gender, privacy_version:"aude-contact-v3", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
+        preview, gender, privacy_version:"aude-contact-v4", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
     } else {

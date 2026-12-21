@@ -14,5 +14,5 @@ export const areas:Record<string,string>={
 }
 export function regionValue(data:FormData){
  const p=String(data.get('province')||''),city=String(data.get('city')||'')
- return data.has('regionConsent')&&Object.hasOwn(areas,p)&&(!city||areas[p].split(' ').includes(city))?[p,city].filter(Boolean).join(' '):null
+ return Object.hasOwn(areas,p)&&(!city||areas[p].split(' ').includes(city))?[p,city].filter(Boolean).join(' '):null
 }

@@ -9,7 +9,7 @@ type Row={joined?:string;gender?:string;age:string;region?:string;birth?:string;
 type Detail={state:string;body:ReactNode}
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
 const day=(s?:string)=>s?fmt.format(new Date(s)).replaceAll('-','.'):'—'
-const headings=['이름','성별','나이','주소','신청 항목','가입일자','신청일자']
+const headings=['이름','성별','나이','거주지역','신청 항목','가입일자','신청일자']
 const when=(s:string)=>new Date(s).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
 function Decision({value,label,busy}:{value:string;label:string;busy:boolean}){
  const {pending}=useFormStatus()
@@ -62,7 +62,7 @@ export default function Inbox({rows,initial,mode,back,detailAction,reviewAction,
  {!list.length&&<p>표시할 신청이 없어요.</p>}</div></ScrollList>
  <dialog ref={dialog} className="requestSheet" aria-label="신청 상세" onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(!busy&&e.clientX<e.currentTarget.getBoundingClientRect().left)close()}}>
  <header><strong>{current?.name}　{current?.case_no}</strong><button disabled={busy} aria-label="닫기" onClick={close}>×</button></header>
- {current&&<><div className="queueBody" key={current.id}><dl className="qProfile">{[['성별',current.gender],['나이',current.age],['생년월일',current.birth],['주소',current.region],['휴대전화',current.phone?.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3')],['이메일',current.email],['가입일자',day(current.joined)],['신청일시',when(current.sent_at)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
+ {current&&<><div className="queueBody" key={current.id}><dl className="qProfile">{[['성별',current.gender],['나이',current.age],['생년월일',current.birth],['거주지역',current.region],['휴대전화',current.phone?.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3')],['이메일',current.email],['가입일자',day(current.joined)],['신청일시',when(current.sent_at)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
  {body||<p role="status">신청서 불러오는 중…</p>}</div>
  <form action={reviewAction.bind(null,current.id,current.client_id)} onSubmit={e=>{if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='거절'&&!confirm('거절로 이동할까요?'))e.preventDefault()}}>
  <Link className="qChat" prefetch={false} href={'/admin/messages?member='+current.client_id}><MessagesSquare size={18} aria-hidden="true"/>대화</Link>

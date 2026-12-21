@@ -41,7 +41,7 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
       const answers=readAnswers(docs,data)
       docs[0]={...docs[0],fields:[{id:'selection',type:'안내문',label},...docs[0].fields]}
       const record=receipt(docs,answers,member.name,id,key)
-      payload={body:label,details:{selected,docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),reason:answers[type+":reason"]?.[0]||""}}
+      payload={body:label,details:{region:answers[type+":region"]?.[0],selected,docs,receipt:record,privacyVersion:"forms-"+docs[1].rev,sensitiveConsent:answers["privacy:sensitiveConsent"][0]==="동의",time:[answers[type+":days"].join("·"),answers[type+":time"].join("·"),answers[type+":specific"]?.[0]].filter(Boolean).join(" / "),age:get("age"),reason:answers[type+":reason"]?.[0]||""}}
     }catch{redirect(back+"&error=input")}
   } else if (kind==="file") {
     const file = data.get("file");

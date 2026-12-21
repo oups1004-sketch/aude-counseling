@@ -27,7 +27,7 @@ type Member={id:string;name:string;phone:string;email?:string;delivery_email?:st
 type Entry={id:string;kind:string;sent_at:string;body:string;details?:{start?:string;link?:string;category?:string}}
 type EventRow={sessionNo?:number;id:string;kind:string;start:string;duration:number;link?:string;status:string}
 const tabs=[['home','홈',House],['schedule','내 일정',CalendarDays],['chat','1:1 대화',MessagesSquare],['profile','마이페이지',UserRound]] as const
-const profile=[['profile','마이페이지'],['requests','신청 및 상담 내역'],['papers','동의서·전자서명'],['payments','결제 내역']] as const
+const profile=[['profile','마이페이지'],['requests','신청 및 상담 내역'],['papers','서류함'],['payments','결제 내역']] as const
 const href=(v:string)=>v==='home'?'/account':'/account?view='+v
 const date=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short',year:'numeric'})
 const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
@@ -56,7 +56,7 @@ export default function MemberRoom(props:RoomProps){
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
  return <RoomTabs memberId={m.id} key={m.id} screen={screen}>
  <Panel view={screen}>
- {error&&<p role="alert">{error==='cancel'?'상태가 변경됐거나 취소를 처리하지 못했어요. 내역을 확인하고 다시 시도해 주세요.':error==='capacity'?'접수가 마감되어 신청서가 제출되지 않았어요.':error==='status'?'접수 상태를 확인하지 못해 제출되지 않았어요. 잠시 후 다시 시도해 주세요.':error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
+ {error&&<p role="alert">{error==='cancel'?'상태가 변경됐거나 취소를 처리하지 못했어요. 내역을 확인하고 다시 시도해 주세요.':error==='capacity'?'접수가 마감되어 신청서가 제출되지 않았어요.':error==='status'?'접수 상태를 확인하지 못해 제출되지 않았어요. 잠시 후 다시 시도해 주세요.':error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'거주지역을 확인해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
  {saved&&<p role="status">{saved==='cancelled'?'신청을 취소했어요.':saved==='asked'?'1:1 대화로 취소를 요청했어요. 아직 취소가 확정되지 않았어요.':saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
  </Panel>
  {shared&&<>
@@ -124,7 +124,7 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {apply&&<div className="application arBlock">
  <form key={intent} action={save.bind(null,id,false,randomUUID())}><input type="hidden" name="kind" value="request"/>
  {birth?<input type="hidden" name="age" value={age>=50?'50대 이상':Math.floor(age/10)+'0대'}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{['10대','20대','30대','40대','50대 이상'].map(a=><option key={a}>{a}</option>)}</select></label>}
- <ServicePicker key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
+ <ServicePicker region={m.region} key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
  {title&&<div className="arBlock arMemberPage">
  <div className="roomHeading">{screen!=='profile'&&<Link href={href('profile')} aria-label="마이페이지로 돌아가기"><ChevronLeft size={21}/></Link>}<h1>{title}</h1></div>
  {screen==='profile'&&<><Profile key={saved||error||id} m={{name:m.name,gender:m.gender,birth_date:birth,region:m.region,phone:m.phone,email:m.email,delivery_email:m.delivery_email}} channel={channels.sms?'sms':channels.kakao?'kakao':null}/>
@@ -162,7 +162,7 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  </section>})}
  <Link className="roomMore" href={href('payments')}>전체 결제 내역 보기<ChevronRight size={17}/></Link>
  </>}/>}
- {screen==='papers'&&<>{!packets.length&&<div className="roomEmpty"><FileSignature aria-hidden="true" size={34} strokeWidth={1.4}/><p>작성할 서류가 없어요.</p></div>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?'작성 완료':'작성 대기'}</small><ChevronRight size={17}/></a>)}
+ {screen==='papers'&&<>{!packets.length&&<div className="roomEmpty"><FileSignature aria-hidden="true" size={34} strokeWidth={1.4}/><p>아직 받은 서류가 없어요.</p></div>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?(p.titles.includes('개인심리상담')?'서명 완료':'작성 완료'):'작성 대기'}</small><ChevronRight size={17}/></a>)}
  <Link className="roomMore" href={href('requests')}>신청서와 동의 내역 보기<ChevronRight size={17}/></Link>
  {rows.filter(r=>r.kind==='file'&&!['학생 인증 완료','재학증명서'].includes(r.details?.category||'')).map(r=><a className="arLine" key={r.id} href={'/account/file?member='+id+'&file='+r.id}>{r.body}<ChevronRight size={17}/></a>)}</>}
  {screen==='payments'&&<>{!charges.length&&<div className="roomEmpty"><WalletCards aria-hidden="true" size={34} strokeWidth={1.4}/><p>결제 내역이 없어요.</p></div>}{charges.map(({id,data:d})=><div className="arLine" key={id}><span>{d.title}<br/><small>{d.date} · {chargeStatus(d)}</small></span><strong>{won(d.amount||0)}</strong></div>)}{due>0&&<Link href={href('chat')}>결제 방법 문의하기 →</Link>}</>}

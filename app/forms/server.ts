@@ -20,7 +20,7 @@ export async function send(id:string,data:FormData){
  const back='/admin/clients?client='+linkedMember.linked_case+'&tab=papers'
  const mode=String(data.get('mode')),message=String(data.get('message')||'').trim()
  const m=await recipient(id)
- if(!['email','kakao','sms'].includes(mode)||mode==='sms'&&!m.ready.sms||mode==='email'&&(!m.ready.email||!message||message.length>900)||mode==='kakao'&&!m.ready.kakao)redirect(back+'&error=input')
+ if(!['room','email','kakao','sms'].includes(mode)||mode==='sms'&&!m.ready.sms||mode==='email'&&(!m.ready.email||!message||message.length>900)||mode==='kakao'&&!m.ready.kakao)redirect(back+'&error=input')
  const retry=String(data.get('retry')||'')
  let ref=retry
  if(retry){
@@ -31,7 +31,10 @@ export async function send(id:string,data:FormData){
  const docs=(await catalog()).filter(d=>!linked.includes(d.key)&&chosen.includes(d.key)).map(d=>({...d,fields:d.fields.filter(f=>!f.video||data.has('video'))}))
  if(!docs.length||docs.some(d=>!d.fields.length))redirect(back+'&error=input')
  ref=crypto.randomUUID()
- await db(packets,{method:'POST',body:JSON.stringify({id:ref,client_id:id,docs,titles:docs.map(d=>d.title).join(' · ')})})
+ if(docs.length===1&&docs[0].key==='session'){
+ const issued=await (await db('/rest/v1/rpc/aude_issue_session',{method:'POST',body:JSON.stringify({member_key:id,packet_key:ref,template:docs[0]})})).json()
+ if(!issued)redirect(back+'&error=duplicate')
+ }else await db(packets,{method:'POST',body:JSON.stringify({id:ref,client_id:id,docs,titles:docs.map(d=>d.title).join(' · ')})})
  }
  if(mode!=='room'){
  const ok=await deliver(m,mode,message,retry?crypto.randomUUID():ref).catch(()=>false)
@@ -44,7 +47,8 @@ export async function cancel(id:string,ref:string){
  'use server'
  if(!validId(ref)||!await access(id,true))throw Error()
  await db(packets+'?client_id=eq.'+id+'&id=eq.'+ref+'&signed_at=is.null&cancelled_at=is.null',{method:'PATCH',body:JSON.stringify({cancelled_at:new Date().toISOString()})})
- redirect('/admin/members?member='+id+'&tab=papers')
+ const [m]=await (await db('/rest/v1/aude_members?select=linked_case&id=eq.'+id)).json()
+ redirect(m?.linked_case?'/admin/clients?client='+m.linked_case+'&tab=papers':'/admin/forms')
 }
 export async function packet(id:string,client:string,office:boolean){
  if(!id||!client||!validId(id)||!await access(client,office))return null

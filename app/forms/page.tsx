@@ -10,7 +10,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{id:stri
  const p=await (app?application:packet)(id,member,office==='1')
  if(!p)notFound()
  const r=p.receipt
- const back=office==='1'?'/admin/members?member='+member+'&tab=papers':app?'/account?view=requests':'/account?view=papers'
+ const back=office==='1'?'/admin/forms':app?'/account?view=requests':'/account?view=papers'
  const signed=!!r?.ink
  return <main className="auForms auPage auDocument">
  <div className="auDocTitle"><a className="auNoPrint" href={back} aria-label="목록으로 돌아가기"><ChevronLeft size={21}/></a>
