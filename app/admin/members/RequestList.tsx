@@ -5,8 +5,22 @@ import Link from 'next/link'
 import {useFormStatus} from 'react-dom'
 import {MessagesSquare} from 'lucide-react'
 import ScrollList from '../ScrollList'
-type Row={joined?:string;gender?:string;age:string;region?:string;birth?:string;id:string;client_id:string;linked_case:string|null;name:string;case_no:string;state:string;body:string;sent_at:string;info:string;phone?:string;email?:string}
-type Detail={state:string;body:ReactNode}
+type Row={counseling?:boolean;existing?:string;joined?:string;gender?:string;age:string;region?:string;birth?:string;id:string;client_id:string;linked_case:string|null;name:string;case_no:string;state:string;body:string;sent_at:string;info:string;phone?:string;email?:string}
+type Detail={state:string;body:ReactNode;counseling:boolean;existing:string}
+function Registration({row,busy}:{row:Row;busy:boolean}){
+ const ref=useRef<HTMLDialogElement>(null)
+ const {pending}=useFormStatus()
+ const action=row.linked_case?'추가 접수':'내담자 등록'
+ return <>
+ <button type="button" className="admissionStart" disabled={busy||pending} onClick={()=>ref.current?.showModal()}>{action}</button>
+ <dialog className="admissionConfirm" ref={ref} aria-label={action} onClick={e=>e.stopPropagation()} onCancel={e=>{e.stopPropagation();if(pending)e.preventDefault()}}>
+ <h3>{action}</h3>
+ <p><strong>{row.name}</strong> 님{row.linked_case?'의 신청을 추가로 접수할까요?':'을 내담자로 등록할까요?'}</p>
+ {row.counseling&&(row.existing?<div>개인심리상담 동의서 · {row.existing}</div>:<label><input type="checkbox" defaultChecked name="issueSession" value="yes"/>개인심리상담 동의서 보내기</label>)}
+ <div className="admissionButtons"><button type="button" disabled={pending} onClick={()=>ref.current?.close()}>취소</button>
+ <button name="decision" value="등록" disabled={busy||pending}>{pending?'처리 중…':row.linked_case?'접수하기':'등록하기'}</button></div>
+ </dialog></>
+}
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
 const day=(s?:string)=>s?fmt.format(new Date(s)).replaceAll('-','.'):'—'
 const headings=['이름','성별','나이','거주지역','신청 항목','가입일자','신청일자']
@@ -31,7 +45,7 @@ export default function Inbox({rows,initial,mode,back,detailAction,reviewAction,
    if(token!==seq.current)return
    if(!d)throw Error()
    cache.current={id:r.id,at:Date.now(),d}
-   select({...r,state:d.state});show(d.body);setReady(true)
+   select({...r,state:d.state,counseling:d.counseling,existing:d.existing});show(d.body);setReady(true)
    if(d.state==='신규'&&!seen.includes(r.id)){
     const res=await fetch('/api/admin/member-applications',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id}),keepalive:true})
     if(res.ok){mark(ids=>ids.concat(r.id));window.dispatchEvent(new Event('aude:review'))}
@@ -68,7 +82,7 @@ export default function Inbox({rows,initial,mode,back,detailAction,reviewAction,
  <Link className="qChat" prefetch={false} href={'/admin/messages?member='+current.client_id}><MessagesSquare size={18} aria-hidden="true"/>대화</Link>
  {ready&&current.state!=='취소'&&(['등록','접수','확정'].includes(current.state)?<Link href={'/admin/clients?client='+current.linked_case}>기록 보기</Link>:<>
  {['거절','보류'].includes(current.state)&&<><button type="button" disabled={busy} onClick={()=>erase([current.id],current.state)}>삭제</button><Decision value="복귀" label="복귀" busy={busy}/></>}
- {['거절','보류','등록'].filter(v=>v!==current.state).map(v=><Decision busy={busy} key={v} value={v} label={v==='등록'?current.linked_case?'추가 접수':'내담자 등록':v}/>)}</>)}
+ {['거절','보류'].filter(v=>v!==current.state).map(v=><Decision busy={busy} key={v} value={v} label={v}/>)}<Registration key={current.id} row={current} busy={busy}/></>)}
  </form></>}
  </dialog></>
 }

@@ -118,3 +118,13 @@ body:has(.requestSheet[open]){overflow:hidden}
 .officeFrame dialog.requestSheet>form{padding:12px;gap:6px}
 .officeFrame dialog.requestSheet>form :is(button,a.qChat){padding:8px 10px}
 }
+.officeFrame.adminDesign .requestSheet>form button.admissionStart{background:#2465df;color:white}
+.officeFrame .requestSheet dialog.admissionConfirm{position:fixed;inset:0;margin:auto;width:min(396px,calc(100vw - 32px));height:fit-content;max-height:90dvh;overflow:auto;box-sizing:border-box;border:0;border-radius:22px;background:white;padding:26px;color:#202f43;box-shadow:0 18px 64px #10254325;text-align:left;white-space:normal;word-break:keep-all}
+.admissionConfirm::backdrop{background:#16243852}
+.officeFrame .admissionConfirm h3{font-size:20px;margin:0 0 12px}
+.officeFrame .admissionConfirm p{font-size:16px;line-height:1.6;margin:0;overflow-wrap:anywhere}
+.officeFrame .admissionConfirm :is(label,div:not(.admissionButtons)){display:flex;align-items:center;gap:10px;margin-top:18px;padding:15px 12px;border-radius:13px;background:#f2f6fd;font-size:15px;color:#334e71}
+.officeFrame .admissionConfirm label{cursor:pointer}
+.officeFrame .admissionConfirm label input[type=checkbox]{appearance:auto;width:18px;height:18px;margin:0;accent-color:#2465df;flex:none}
+.officeFrame .admissionConfirm .admissionButtons{display:flex;gap:10px;margin-top:24px}
+.officeFrame .admissionConfirm .admissionButtons button{flex:1;min-height:46px}

@@ -26,7 +26,9 @@ async function review(id:string,member:string,form:FormData){
  let key
  try{
  if(decision==='등록'){const [m]=await (await db('/rest/v1/aude_members?select=withdrawn_at&id=eq.'+member)).json();if(!m||m.withdrawn_at)throw Error('탈퇴 회원');}
- const response=await db('/rest/v1/rpc/aude_review_with_session',{method:'POST',body:JSON.stringify({template:defaults.find(d=>d.key==='session'),member_key:member,request_key:id,decision})})
+ const issue=decision==='등록'&&form.get('issueSession')==='yes'
+ const args={member_key:member,request_key:id,decision}
+ const response=await db('/rest/v1/rpc/'+(issue?'aude_review_with_session':'aude_review_request'),{method:'POST',body:JSON.stringify(issue?{...args,template:defaults.find(d=>d.key==='session')}:args)})
  key=await response.json()
  }catch{redirect('/admin/applications?request='+id+'&error=decision')}
  if(decision==='등록'&&key&&validId(key))redirect('/admin/clients?client='+key)
@@ -46,7 +48,9 @@ async function detail(id:string){
  if(!r||!item)return null
  const d=item.details||{}
  const answers:Answers=d.receipt?.answers||{},docs:Doc[]=Array.isArray(d.docs)?d.docs:[]
- return {body:<>{item.cancelled_at&&<p role="status" style={{overflowWrap:'anywhere'}}>신청 취소 · {new Date(item.cancelled_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}<br/>{item.cancel_reason||'사유 미입력'}</p>}{docs.some(doc=>['assessment','counseling'].includes(doc.key))&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="auIntake"><IntakeSummary docs={[]} answers={{}} label={r.body}/><div className="aiSection"><h4>이전 신청서</h4><dl>{[['신청 사유',d.reason],['희망 일정',d.time],['연령대',d.age]].map(([k,v])=>v&&<div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl></div></div>}</>,state:r.state}
+ const counseling=(docs[0]?.key??(r.body.startsWith('개인상담')?'counseling':''))==='counseling'
+ const [existing]=counseling&&r.linked_case?await (await db('/rest/v1/aude_form_packets?select=signed_at&client_id=eq.'+r.client_id+'&cancelled_at=is.null&docs=cs.'+encodeURIComponent('[{"key":"session"}]')+'&limit=1')).json():[]
+ return {counseling,existing:existing?(existing.signed_at?'서명 완료':'서명 대기'):'',body:<>{item.cancelled_at&&<p role="status" style={{overflowWrap:'anywhere'}}>신청 취소 · {new Date(item.cancelled_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}<br/>{item.cancel_reason||'사유 미입력'}</p>}{docs.some(doc=>['assessment','counseling'].includes(doc.key))&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="auIntake"><IntakeSummary docs={[]} answers={{}} label={r.body}/><div className="aiSection"><h4>이전 신청서</h4><dl>{[['신청 사유',d.reason],['희망 일정',d.time],['연령대',d.age]].map(([k,v])=>v&&<div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl></div></div>}</>,state:r.state}
 }
 export default async function Queue({tab,request,error,page,q}:{tab?:string;request?:string;error?:string;page:number;q?:string}){
  const modes=[['all','현재 신청'],['new','신규'],['hold','보류'],['rejected','거절'],['cancelled','취소']]
