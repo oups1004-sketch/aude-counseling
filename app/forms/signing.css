@@ -1,0 +1,33 @@
+.auForms.auDocument{max-width:800px;color:#38352d;box-sizing:border-box;padding-top:clamp(32px,6vw,68px)}
+.auDocument .auDocTitle,.auDocument .auSignTop,.auDocument .auSignTop button,.auDocument .auSuccess>div{display:flex;align-items:center;gap:12px}
+.auDocument .auDocTitle{margin-bottom:30px}
+.auDocument .auDocTitle h1{margin:0;font-size:clamp(22px,4vw,27px)}
+.auDocument .auDocTitle a,.auDocument .auSuccess>svg{display:grid;place-items:center;background:#ebece3;border-radius:50%;color:#46553e;width:44px;height:44px;flex:none}
+.auDocument article{background:white;border-color:#e7e2da;padding:clamp(18px,4vw,34px)}
+.auDocument article h3{border-bottom:1px solid #eeeae3;padding-bottom:10px;margin:28px 0 12px}
+.auDocument article p{line-height:1.85}
+.auDocument .auRow:has(input[type=radio]){margin-top:12px}
+.auDocument .auRow label:has(input[type=radio]){margin:0;min-height:46px;justify-content:center;border:1px solid #dedfd6;border-radius:12px;flex:1 0 112px;cursor:pointer}
+.auDocument .auRow label:has(input[type=radio]:checked){background:#eef1e8;border-color:#7e8c70;color:#394a31;font-weight:600}
+.auDocument .auSignTop{justify-content:space-between;margin:28px 0 10px}
+.auDocument .auSignTop h3{margin:0}
+.auDocument .auSignTop button{gap:6px;padding:8px;background:transparent;border:none;color:#655e52;flex:none}
+.auDocument .auInk{position:relative}
+.auDocument .auInk span{position:absolute;inset:0;pointer-events:none;display:grid;justify-items:center;align-content:center;gap:8px;color:#80796d}
+.auDocument .auInk canvas{width:100%;height:auto;box-sizing:border-box;margin:0;border:1px solid #cbc9bf;border-radius:16px;cursor:crosshair}
+.auDocument .auSigning label{flex-wrap:nowrap;align-items:flex-start;gap:10px;margin:20px 0 24px;cursor:pointer}
+.auDocument .auSigning input[type=checkbox]{flex:none;margin:3px 0 0}
+.auDocument button.auSend{width:100%;min-height:54px;font-size:16px;font-weight:600;background:#46553e}
+.auDocument .auSuccess{text-align:center;padding:28px 0 38px}
+.auDocument .auSuccess>svg{box-sizing:content-box;margin:0 auto 16px;padding:12px;width:26px;height:26px}
+.auDocument .auSuccess h2{margin-bottom:14px}
+.auDocument .auSuccess p{margin:0}
+.auDocument .auSuccess time{color:#69655d;font-size:14px}
+.auDocument .auSuccess>div{justify-content:center;flex-wrap:wrap;margin-top:24px}
+.auDocument .auSuccess a,.auDocument .auSuccess button{font-size:14px;padding:12px 16px;border-radius:12px;text-decoration:none}
+.auDocument .auSuccess a{background:#46553e;color:white}
+.auDocument #submitted{scroll-margin-top:90px}
+.auDocument .auReceipt{break-inside:avoid}
+.auDocument .auReceipt img{display:block}
+@media(max-width:480px){.auDocument .auSuccess>div{display:grid}.auDocument .auSigning label{font-size:14px}}
+@media print{.auForms.auDocument{padding:0}.auDocument .auNoPrint{display:none!important}.auDocument article{padding:0}}

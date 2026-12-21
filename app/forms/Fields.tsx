@@ -1,4 +1,5 @@
 'use client'
+import {RotateCcw,PenLine} from 'lucide-react'
 import {contactValue} from '../account/contact'
 import {useFormStatus} from 'react-dom'
 import Family,{ScoreScale} from './Family'
@@ -126,14 +127,24 @@ export function Fields({docs,record,preview=false,flow=false,email,summary,onBac
 export function Signature({name}:{name:string}){
  const ref=useRef<HTMLCanvasElement>(null),count=useRef(0)
  const [ink,set]=useState('')
- return <div className="auForms"><h3>{name} 님의 전자서명</h3><label><input type="checkbox" required name="confirm"/>위 각 서류의 선택과 답변을 확인하고 한 번의 전자서명으로 제출합니다.</label>
- <canvas aria-label="손가락 또는 마우스로 서명" width={720} height={230} ref={ref} onPointerDown={e=>{
+ const {pending}=useFormStatus()
+ const [marked,mark]=useState(false)
+ const [height,resize]=useState(230)
+ useEffect(()=>{if(ref.current&&!count.current)resize(Math.min(400,Math.max(230,Math.round(720*164/(ref.current.clientWidth||720)))))},[])
+ return <section className="auSigning">
+ <div className="auSignTop"><h3>{name} 님의 전자서명</h3>
+ <button type="button" disabled={pending} onClick={()=>{ref.current!.getContext('2d')!.clearRect(0,0,720,height);count.current=0;set('');mark(false)}}><RotateCcw size={15}/>다시 쓰기</button></div>
+ <div className="auInk">{!marked&&<span aria-hidden="true"><PenLine size={23}/>이곳에 서명해 주세요.</span>}
+ <canvas aria-label="손가락 또는 마우스로 서명" width={720} height={height} ref={ref} onPointerDown={e=>{
  const c=e.currentTarget,b=c.getBoundingClientRect(),ctx=c.getContext('2d')!
- c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo((e.clientX-b.left)*720/b.width,(e.clientY-b.top)*230/b.height)
+ c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo((e.clientX-b.left)*720/b.width,(e.clientY-b.top)*height/b.height)
  }} onPointerMove={e=>{const c=e.currentTarget;if(!c.hasPointerCapture(e.pointerId))return
- const b=c.getBoundingClientRect(),ctx=c.getContext('2d')!;ctx.lineWidth=4;ctx.lineCap='round';ctx.lineTo((e.clientX-b.left)*720/b.width,(e.clientY-b.top)*230/b.height);ctx.stroke();count.current++
- }} onLostPointerCapture={e=>{if(count.current>3)set(e.currentTarget.toDataURL())}}/>
- <input type="hidden" name="ink" value={ink}/><button type="button" onClick={()=>{ref.current!.getContext('2d')!.clearRect(0,0,720,230);count.current=0;set('')}}>다시 쓰기</button>
- <button disabled={!ink}>서명하고 제출</button></div>
+ if(!count.current)mark(true)
+ const b=c.getBoundingClientRect(),ctx=c.getContext('2d')!;ctx.lineWidth=4;ctx.lineCap='round';ctx.lineTo((e.clientX-b.left)*720/b.width,(e.clientY-b.top)*height/b.height);ctx.stroke();count.current++
+ }} onLostPointerCapture={e=>{if(count.current>3)set(e.currentTarget.toDataURL());else if(count.current){e.currentTarget.getContext("2d")!.clearRect(0,0,720,height);count.current=0;mark(false)}}}/>
+ </div>
+ <input type="hidden" name="ink" value={ink}/>
+ <label><input type="checkbox" required name="confirm"/>위 각 서류의 선택과 답변을 확인하고 한 번의 전자서명으로 제출합니다.</label>
+ <button className="auSend" type="submit" disabled={!ink||pending}>{pending?'제출 중…':'서명하고 제출하기'}</button></section>
 }
 export function Print(){return <button className="auNoPrint" onClick={()=>window.print()}>인쇄 · PDF로 저장</button>}
