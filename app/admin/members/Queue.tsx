@@ -41,14 +41,14 @@ async function remove(ids:string[],state:string){
 async function detail(id:string){
  'use server'
  if(!await admin()||!validId(id))throw Error()
- const [[r],[item]]=await Promise.all([db(endpoint+'&id=eq.'+id).then(r=>r.json()),db('/rest/v1/member_preview_items?kind=eq.request&select=details&id=eq.'+id).then(r=>r.json())])
+ const [[r],[item]]=await Promise.all([db(endpoint+'&id=eq.'+id).then(r=>r.json()),db('/rest/v1/member_preview_items?kind=eq.request&select=details,cancelled_at,cancel_reason&id=eq.'+id).then(r=>r.json())])
  if(!r||!item)return null
  const d=item.details||{}
  const answers:Answers=d.receipt?.answers||{},docs:Doc[]=Array.isArray(d.docs)?d.docs:[]
- return {body:docs.some(doc=>['assessment','counseling'].includes(doc.key))&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="auIntake"><IntakeSummary docs={[]} answers={{}} label={r.body}/><div className="aiSection"><h4>이전 신청서</h4><dl>{[['신청 사유',d.reason],['희망 일정',d.time],['연령대',d.age]].map(([k,v])=>v&&<div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl></div></div>,state:r.state}
+ return {body:<>{item.cancelled_at&&<p role="status" style={{overflowWrap:'anywhere'}}>신청 취소 · {new Date(item.cancelled_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}<br/>{item.cancel_reason||'사유 미입력'}</p>}{docs.some(doc=>['assessment','counseling'].includes(doc.key))&&d.receipt?<IntakeSummary docs={docs} answers={answers} label={d.selected?.label||r.body}/>:<div className="auIntake"><IntakeSummary docs={[]} answers={{}} label={r.body}/><div className="aiSection"><h4>이전 신청서</h4><dl>{[['신청 사유',d.reason],['희망 일정',d.time],['연령대',d.age]].map(([k,v])=>v&&<div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl></div></div>}</>,state:r.state}
 }
 export default async function Queue({tab,request,error,page,q}:{tab?:string;request?:string;error?:string;page:number;q?:string}){
- const modes=[['all','현재 신청'],['new','신규'],['hold','보류'],['rejected','거절']]
+ const modes=[['all','현재 신청'],['new','신규'],['hold','보류'],['rejected','거절'],['cancelled','취소']]
  const mode=modes.find(t=>t[0]===tab)||modes[0]
  const term=(q||'').replace(/[^가-힣ㄱ-ㅎa-zA-Z0-9 -]/g,'').trim().slice(0,50)
  const url='/admin/applications?tab='+mode[0]+(term?'&q='+encodeURIComponent(term):'')

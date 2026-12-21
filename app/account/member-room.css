@@ -298,3 +298,16 @@ dialog.arUnlock [role=alert]{color:#a13e35}
  .arDesk .arTop nav a .arUnread{right:auto;left:calc(50% + 6px);top:0}
  .arDesk .arNotify{padding:13px 11px;font-size:13px;gap:6px}
 }
+.arDesk .roomHistory{margin-top:22px;overflow-wrap:anywhere}
+.arDesk .roomHistory nav{display:flex;gap:4px;background:#f1efe9;border-radius:14px;padding:4px;margin-bottom:20px}
+.arDesk .roomHistory button{font:inherit;cursor:pointer;min-height:44px;flex:1;border:0;border-radius:11px;background:transparent;color:#635d53}
+.arDesk .roomHistory button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #312d2412;color:#28251f;font-weight:650}
+.arDesk .roomHistory section{display:grid;gap:8px;padding:20px 0;border-bottom:1px solid var(--edge);margin-bottom:8px}
+.arDesk .roomHistory section .arLine{padding:0}
+.arDesk .roomHistory small{font-size:14px;color:#69645d;line-height:1.6}
+.arDesk .roomHistory b,.arDesk .roomHistory section>a:not(.arLine){font-size:14px;color:#386053;font-weight:600}
+.arDesk .roomHistory summary{font-size:14px;cursor:pointer;color:#884c3b;padding:10px 0}
+.arDesk .roomHistory form{display:grid;gap:12px;padding:16px;background:#f8f6f2;border-radius:14px}
+.arDesk .roomHistory :is(select,textarea){box-sizing:border-box;width:100%;margin-top:6px;padding:10px;font-size:16px;border:1px solid var(--edge);border-radius:10px;background:white;color:#332e27}
+.arDesk .roomHistory form button{background:#794737;color:white}
+.arDesk .auRow label:has(input:disabled){opacity:.65;cursor:default}

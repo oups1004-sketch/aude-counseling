@@ -1,3 +1,5 @@
+import History,{Cancel} from './History'
+import {sessions,payment,stamp} from './session-history'
 import {getApplicationStatus} from '../lib/counseling-status'
 import {notice,unavailable} from '../intake'
 const intakeForRequest=cache(()=>getApplicationStatus().catch(()=>unavailable))
@@ -54,8 +56,8 @@ export default function MemberRoom(props:RoomProps){
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
  return <RoomTabs memberId={m.id} key={m.id} screen={screen}>
  <Panel view={screen}>
- {error&&<p role="alert">{error==='capacity'?'접수가 마감되어 신청서가 제출되지 않았어요.':error==='status'?'접수 상태를 확인하지 못해 제출되지 않았어요. 잠시 후 다시 시도해 주세요.':error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
- {saved&&<p role="status">{saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
+ {error&&<p role="alert">{error==='cancel'?'상태가 변경됐거나 취소를 처리하지 못했어요. 내역을 확인하고 다시 시도해 주세요.':error==='capacity'?'접수가 마감되어 신청서가 제출되지 않았어요.':error==='status'?'접수 상태를 확인하지 못해 제출되지 않았어요. 잠시 후 다시 시도해 주세요.':error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'지역을 변경하려면 수집에 동의해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
+ {saved&&<p role="status">{saved==='cancelled'?'신청을 취소했어요.':saved==='asked'?'1:1 대화로 취소를 요청했어요. 아직 취소가 확정되지 않았어요.':saved==='request'?'신청서를 접수했어요. 1:1 대화에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
  </Panel>
  {shared&&<>
  <Panel view="home"><RoomWelcome name={m.name} today={today}/></Panel>
@@ -72,18 +74,24 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const id=m.id,caseId=m.linked_case
  const home=screen==='home',apply=screen==='apply'
  const needBookings=home
- const needOps=needBookings||screen==='payments'
+ const history=screen==='requests'
+ const needOps=needBookings||screen==='payments'||history
  const kinds=screen==='papers'?'file':'request'
 
  const [rows,ops,packets]:[Entry[],OperationRow[],Awaited<ReturnType<typeof listPackets>>]=await Promise.all([
-   home?previewEntries(id):['papers','requests'].includes(screen)?read('member_preview_items?select=id,kind,sent_at,body'+(screen==='papers'?',start:details->>start,link:details->>link,category:details->>category':'')+'&kind=in.('+kinds+')&order=sent_at.desc&client_id=eq.'+id).then(list=>list.map((r:Entry&{start?:string;link?:string;category?:string})=>({...r,details:{start:r.start,link:r.link,category:r.category}}))):[],
-   needOps&&caseId?read('counseling_requests?select=id,data,created_at&data->>type='+(home?'in.(aude-appointment,aude-charge)':'eq.aude-charge')+'&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
+   home?previewEntries(id):screen==='papers'?read('member_preview_items?select=id,kind,sent_at,body'+(screen==='papers'?',start:details->>start,link:details->>link,category:details->>category':'')+'&kind=in.('+kinds+')&order=sent_at.desc&client_id=eq.'+id).then(list=>list.map((r:Entry&{start?:string;link?:string;category?:string})=>({...r,details:{start:r.start,link:r.link,category:r.category}}))):[],
+   needOps&&caseId?read('counseling_requests?select=id,data,created_at&data->>type='+(home||history?'in.(aude-appointment,aude-charge)':'eq.aude-charge')+'&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
    home?read('aude_form_packets?select=id&cancelled_at=is.null&signed_at=is.null&client_id=eq.'+id):screen==='papers'?listPackets(id):[]
  ])
  const requests=rows.filter(r=>r.kind==='request')
  const appointments=ops.filter(r=>r.data.type==='aude-appointment')
  const now=Date.now()
- const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:d.kind||'상담',start:d.startAt!,duration:d.duration||60,sessionNo:d.sessionNo,link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
+ const timeline=sessions(ops,now)
+ const [applications,messages]:[{id:string;body:string;state:string;sent_at:string}[],{token:string}[]]=history?await Promise.all([
+ read('aude_request_queue?select=id,body,state,sent_at&client_id=eq.'+id+'&order=sent_at.desc'),
+ read('member_preview_items?select=token:details->>cancelBooking&kind=eq.chat&sender=eq.client&details->>cancelBooking=not.is.null&client_id=eq.'+id)
+ ]):[[],[]]
+ const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:d.kind||'상담',start:d.startAt!,duration:d.duration||60,sessionNo:timeline.numbers.get(id),link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
  const upcoming=events.filter(e=>e.status==='예약'&&Date.parse(e.start)+e.duration*60000>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const booked=new Set(upcoming)
  const past=events.filter(e=>!booked.has(e)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))
@@ -121,7 +129,35 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {screen==='profile'&&<><Profile key={saved||error||id} m={{name:m.name,gender:m.gender,birth_date:birth,region:m.region,phone:m.phone,email:m.email,delivery_email:m.delivery_email}} channel={channels.sms?'sms':channels.kakao?'kakao':null}/>
  {profile.slice(1).map(([v,label])=><Link key={v} className="arLine" href={href(v)}>{label}<ChevronRight size={17}/></Link>)}<Exit withdraw/></>}
  {screen!=='profile'&&<Link href={href('profile')}>← 마이페이지</Link>}
- {screen==='requests'&&(requests.length?requests.map(r=><a className="arLine" key={r.id} href={'/forms?app=1&id='+r.id+'&member='+id}>{r.body}<small>{date(r.sent_at)}</small><ChevronRight size={17}/></a>):<p>아직 신청 내역이 없어요.</p>)}
+ {history&&<History key={saved||'history'} initial={saved==='asked'||error==='cancel'} applications={<>
+ {!applications.length&&<p>아직 신청 내역이 없어요.</p>}
+ {applications.map(r=>{
+ const accepted=['등록','접수'].includes(r.state)
+ const pending=['신규','확인','보류'].includes(r.state)
+ return <section key={r.id}>
+ <a className="arLine" href={'/forms?app=1&id='+r.id+'&member='+id}><strong>{r.body}</strong><ChevronRight size={17}/></a>
+ <small>{date(r.sent_at)} · {accepted?'접수 완료':r.state==='취소'?'신청 취소':r.state==='거절'?'접수 종료':'검토 중'}</small>
+ {pending&&<Cancel id={r.id}/>}
+ {accepted&&<a href={href('chat')}>일정 조율 및 접수 취소 문의 →</a>}
+ </section>})}</>} visits={<>
+ <p>개인상담 완료 {timeline.count}회 · 예약 {timeline.planned}회</p>
+ {timeline.next&&<p>다음 상담 · {timeline.count+1}회기 · {stamp(timeline.next)}</p>}
+ {!timeline.rows.length&&<p>등록된 일정이 없어요.</p>}
+ {[...timeline.rows].reverse().map(({id,data:d})=>{
+ const charge=ops.find(r=>r.id===d.chargeId&&r.data.type==='aude-charge')?.data
+ const number=timeline.numbers.get(id)
+ const upcoming=d.status==='예약'&&Date.parse(d.startAt!)>now
+ const asked=messages.some(m=>m.token===id+'/'+d.startAt)
+ const label=/검사|해석/.test(d.kind||'')?'검사':'상담'
+ const status=d.status==='예약'?upcoming?label+' 대기':'진행 확인 중':d.status==='완료'?label+' 완료':d.status
+ return <section key={id}>
+ <div className="arLine"><strong>{d.kind||'상담'}{number?' · '+number+'회기':''}</strong>{!!charge?.amount&&<span>{won(charge.amount)}</span>}</div>
+ <small>{stamp(d.startAt!)}</small>
+ <b>{payment(charge)} · {status}</b>
+ {upcoming&&(asked?<a href={href('chat')}>취소 요청 보냄 · 1:1 대화 보기 →</a>:<Cancel id={id} start={d.startAt} paid={!!charge&&chargeTotals(charge).net>0}/>)}
+ </section>})}
+ <Link href={href('payments')}>전체 결제 내역 보기 →</Link>
+ </>}/>}
  {screen==='papers'&&<>{!packets.length&&<p>작성할 서류가 없어요.</p>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?'작성 완료':'작성 대기'}</small><ChevronRight size={17}/></a>)}
  <Link className="arLine" href={href('requests')}>신청서와 동의 내역 보기<ChevronRight size={17}/></Link>
  {rows.filter(r=>r.kind==='file'&&!['학생 인증 완료','재학증명서'].includes(r.details?.category||'')).map(r=><a className="arLine" key={r.id} href={'/account/file?member='+id+'&file='+r.id}>{r.body}<ChevronRight size={17}/></a>)}</>}

@@ -7,7 +7,7 @@ export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026121805:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026122101:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
  note('schedule','04  희망 일정','제목'),
@@ -21,7 +21,7 @@ const deliveryEmail:Field={...note('deliveryEmail','결과지 수신 이메일',
 export const closeness=['매우 멂','다소 멂','보통','가까움','매우 가까움']
 const basic=[
  note('about','03  나와 가족','제목'),
- note('job','직업 또는 현재 하는 일 (답변 유보 가능)','단답형',true),
+ note('job','직업 또는 현재 하는 일','단답형',true),
  choose('marriage','현재 결혼 상태는 어떻게 되세요?','미혼|기혼|사실혼|별거|이혼|사별|기타|답변하지 않을래요',false,true),
  note('familyMembers','가족 구성원과 친밀도','장문형',true)
 ]
@@ -58,7 +58,7 @@ export const defaults:Doc[]=[
  note('healthInfo','상담·심리검사 신청 사유와 현재 심리 상태에 포함된 건강정보를 신청 검토 및 적합한 상담·검사 준비에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으며, 거부 시 이 온라인 신청서를 제출할 수 없습니다. 일반 문의는 '+contactEmail+'으로 가능합니다.'),
  note('sensitiveConsent','상담·검사에 필요한 민감정보 수집·이용에 동의합니다.','동의',true),
  note('historyInfo','상담·검사·진료 경험과 복약 정보를 상담·검사 준비에 사용합니다. 미확정 시 접수일부터 최대 3개월 이내 목적 달성 시 파기하며 확정 후에는 별도 안내에 따라 관리합니다. 동의하지 않아도 신청할 수 있습니다.'),
- choose('historyConsent','상담·검사·진료 이력 수집에 동의하고 작성하기','동의|미동의')]),
+ choose('historyConsent','상담·검사·진료 이력 수집에 동의합니다.','동의|미동의')]),
  doc('session','개인심리상담 동의서',[
  note('a','상담 진행과 선택의 권리','제목'),note('b','상담은 서로 합의한 목표와 일정에 따라 회기당 60분 진행합니다. 질문에 답하지 않거나 상담을 중단할 수 있습니다. 심리검사는 필요성과 비용을 먼저 안내하고 동의를 받아 진행합니다. 예약 변경과 취소·환불은 결제 전 안내한 기준에 따릅니다.'),
  note('c','비밀보장과 기록','제목'),note('d','상담자는 상담 사실과 내용을 보호하며 녹음·녹화하지 않습니다. 상담 진행을 위해 필요한 내용을 기록합니다. 생명이나 신체에 중대한 위험이 있거나 법령상 공개 의무가 있는 경우 필요한 범위에서만 정보를 제공할 수 있습니다.'),

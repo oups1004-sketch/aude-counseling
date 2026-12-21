@@ -66,7 +66,7 @@ export default function Inbox({rows,initial,mode,back,detailAction,reviewAction,
  {body||<p role="status">신청서 불러오는 중…</p>}</div>
  <form action={reviewAction.bind(null,current.id,current.client_id)} onSubmit={e=>{if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='거절'&&!confirm('거절로 이동할까요?'))e.preventDefault()}}>
  <Link className="qChat" prefetch={false} href={'/admin/messages?member='+current.client_id}><MessagesSquare size={18} aria-hidden="true"/>대화</Link>
- {ready&&(['등록','접수','확정'].includes(current.state)?<Link href={'/admin/clients?client='+current.linked_case}>기록 보기</Link>:<>
+ {ready&&current.state!=='취소'&&(['등록','접수','확정'].includes(current.state)?<Link href={'/admin/clients?client='+current.linked_case}>기록 보기</Link>:<>
  {['거절','보류'].includes(current.state)&&<><button type="button" disabled={busy} onClick={()=>erase([current.id],current.state)}>삭제</button><Decision value="복귀" label="복귀" busy={busy}/></>}
  {['거절','보류','등록'].filter(v=>v!==current.state).map(v=><Decision busy={busy} key={v} value={v} label={v==='등록'?current.linked_case?'추가 접수':'내담자 등록':v}/>)}</>)}
  </form></>}

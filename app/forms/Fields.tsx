@@ -13,6 +13,13 @@ export function upload(file:File|undefined,cb:(s:string)=>void,img=false){
  if(file.size>(img?180000:500000)||!(img?['image/png','image/jpeg']:['image/png','image/jpeg','application/pdf']).includes(file.type))return alert('파일 형식과 용량을 확인해 주세요.')
  const reader=new FileReader();reader.onload=()=>cb(String(reader.result));reader.readAsDataURL(file)
 }
+function DeferredAnswer({field,option,long}:{field:{name:string;required?:boolean;maxLength:number;'aria-label':string};option:string;long:boolean}){
+ const [later,choose]=useState(false)
+ return <>
+ {long?<textarea {...field} disabled={later} rows={3}/>:<input {...field} disabled={later} type="text"/>}
+ <div className="auRow"><label><input type="checkbox" name={field.name} value={option} checked={later} onChange={e=>choose(e.target.checked)}/>{option}</label></div>
+ </>
+}
 function Attach({name,required}:{name:string,required?:boolean}){
  const [src,set]=useState('')
  const field=useRef<HTMLInputElement>(null)
@@ -68,7 +75,7 @@ export function Fields({docs,record,preview=false,flow=false,email,summary,onBac
  const gated=!record&&!preview&&docs[0].key==='privacy'&&d.key!=='privacy'&&(a['privacy:consent']?.[0]!=='동의'||a['privacy:sensitiveConsent']?.[0]!=='동의')
  if(gated&&!wizard)return null
  const sets=[{index:0,fields:[] as Doc['fields']}]
- for(const f of visible(d,a)){
+ for(const f of visible(d,wizard?{...a,'privacy:historyConsent':['동의']}:a)){
   if(wizard&&d.key!=='privacy'&&f.type==='제목')sets.push({index:sets.length,fields:[]})
   if(wizard&&d.key==='privacy'&&['historyInfo','historyConsent'].includes(f.id))continue
   sets[sets.length-1].fields.push(f)
@@ -85,11 +92,12 @@ export function Fields({docs,record,preview=false,flow=false,email,summary,onBac
   const field='privacy:historyConsent'
   const on=a[field]?.[0]==='동의'
   return <div key={k} className="auField arHistory">
+   <strong>상담·검사·진료 이력</strong> <small>선택</small>
    <div className="auRow"><label><input type="checkbox" name={field} value="동의" checked={on} onChange={e=>{
     const next:Answers={...a,[field]:e.target.checked?['동의']:[]}
     if(!e.target.checked)for(const item of d.fields)if(item.optionalHistory)delete next[fieldKey(d,item)]
     set(next)
-   }}/>{docs[0].fields.find(x=>x.id==='historyConsent')?.label} (선택)</label></div>
+   }}/>{docs[0].fields.find(x=>x.id==='historyConsent')?.label}</label></div>
    <details><summary>수집 항목·이용 목적·보관 기간 보기</summary><p>{docs[0].fields.find(x=>x.id==='historyInfo')?.label}</p></details>
   </div>
  }
@@ -100,7 +108,7 @@ export function Fields({docs,record,preview=false,flow=false,email,summary,onBac
  if(f.type==='이미지')return <img key={k} src={f.image} alt={f.label}/>
  const props={name:k,required:f.required,maxLength:f.max||2000,'aria-label':f.label}
  return <div key={k} className="auField">{title} {!f.required&&<small>{f.type==='동의'?'선택 동의':'선택'}</small>}
- {f.id==='familyMembers'?(record?<div>{values.length?values.map((line,i)=><p key={i}>{line}</p>):'—'}</div>:<Family name={k} required={f.required}/>):record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:f.id==='deliveryEmail'?<><input {...props} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} defaultValue={email||''} placeholder="name@example.com" onChange={e=>e.currentTarget.setCustomValidity(contactValue('email',e.target.value)?'':'이메일 주소를 정확히 입력해 주세요.')}/><small>심리검사 결과지와 상담 자료가 발송될 수 있어요. 본인만 사용하는 이메일 주소가 맞는지 확인해 주세요.</small></>:f.id==='level'&&f.sensitive?<ScoreScale name={k} label={f.label} required={f.required}/>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
+ {f.id==='familyMembers'?(record?<div>{values.length?values.map((line,i)=><p key={i}>{line}</p>):'—'}</div>:<Family name={k} required={f.required}/>):record?<p>{f.type==='파일'&&values[0]?<a download={'첨부.'+(values[0].includes('pdf')?'pdf':values[0].includes('png')?'png':'jpg')} href={values[0]}>첨부파일 저장</a>:values.join(', ')||'—'}</p>:wizard&&(f.id==='job'||(d.key==='counseling'&&f.id==='goal'))?<DeferredAnswer field={props} long={f.id==='goal'} option={f.id==='job'?'상담 때 이야기하고 싶어요.':'아직 잘 모르겠어요.'}/>:f.id==='deliveryEmail'?<><input {...props} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} defaultValue={email||''} placeholder="name@example.com" onChange={e=>e.currentTarget.setCustomValidity(contactValue('email',e.target.value)?'':'이메일 주소를 정확히 입력해 주세요.')}/><small>심리검사 결과지와 상담 자료가 발송될 수 있어요. 본인만 사용하는 이메일 주소가 맞는지 확인해 주세요.</small></>:f.id==='level'&&f.sensitive?<ScoreScale name={k} label={f.label} required={f.required}/>:choice?<div className="auRow">{options(f).map((o,i)=><label key={i}><input disabled={wizard&&f.optionalHistory&&a["privacy:historyConsent"]?.[0]!=="동의"} name={k} type={f.type==='복수 선택'?'checkbox':'radio'} value={o} required={f.type==='복수 선택'?!!f.required&&!values.length:f.type==='동의'||f.required} checked={values.includes(o)} onChange={e=>{
  const next={...a,[k]:f.type==='복수 선택'?e.target.checked?[...values,o]:values.filter(v=>v!==o):[o]}
  const keep=docs.flatMap(doc=>visible(doc,next).map(t=>fieldKey(doc,t)))
  for(const name of Object.keys(next))if(!keep.includes(name)) delete next[name]
