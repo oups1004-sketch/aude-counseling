@@ -163,3 +163,6 @@ main.memberPreview.authCard{
 .hasDesk .application form:not(:has(.auForms article:nth-child(2)))>button:last-child{display:none}
 
 .memberPreview .accountEnd{display:grid;gap:16px;margin-top:30px;padding-top:18px;border-top:1px solid #e5e8ee}.memberPreview .accountEnd details>summary{font-size:13px;color:#6d7582;cursor:pointer}.memberPreview .accountEnd details form{margin-top:12px}.memberPreview .accountEnd details button{background:#fff;border:1px solid #e1c9c9;color:#a33}
+
+.authCard #deliveryHint{display:block;color:#706b65;font-size:12px;font-weight:400;line-height:1.6;word-break:keep-all;text-wrap:pretty}
+.authCard .authLinks{flex-wrap:wrap;row-gap:10px}

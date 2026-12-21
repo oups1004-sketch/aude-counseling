@@ -31,11 +31,17 @@ function load(env, fail=false){
     assert.ok(a);
     assert.equal(a[3],crypto.createHmac("sha256","new-secret").update(a[1]+a[2]).digest("hex"));
   }
+  const ata=JSON.parse(d.calls[1].opts.body).messages[0];
+  assert.equal(ata.kakaoOptions.disableSms,false);
+  assert.equal(ata.from,base.SOLAPI_SENDER);
+  assert.ok(ata.text.includes(ata.kakaoOptions.variables["#{인증번호}"]));
+  d=load({...base,...ready,AUDE_KAKAO_ENABLED:"false"});
+  assert.deepEqual(d.out.channels,{sms:true,kakao:false,email:false});
   d=load({...base,...ready,AUDE_RELAY_TOKEN:""});
   assert.equal(d.out.channels.sms,false);assert.equal(d.out.channels.kakao,false);
   assert.equal(await d.out.sendCode("sms","01012345678"),"");
-  assert.ok(await d.out.sendCode("email","x@example.com"));
-  assert.equal(d.calls.length,1);assert.match(d.calls[0].url,/resend/);
+  assert.equal(await d.out.sendCode("email","x@example.com"),"");
+  assert.equal(d.calls.length,0);
   d=load({...base,...ready},true);
   assert.equal(await d.out.sendCode("sms","01012345678"),"");
   assert.equal(d.calls.length,1);assert.match(d.calls[0].url,/relay/);

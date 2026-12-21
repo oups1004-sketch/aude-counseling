@@ -29,7 +29,8 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   const intent=apply==="assessment"||apply==="counseling"?apply:"";
   const signup = mode === "signup";
   const reset = mode === "reset";
-  const needsCode=!smsReady&&(reset||(signup&&!preview))
+  const legacy=!signup&&!reset&&via==="email"&&!preview;
+  const needsCode=!smsReady&&(legacy||reset||(signup&&!preview))
   const suffix=intent?"&apply="+intent:"";
   const member = await currentMember();
   const jar=await cookies()
@@ -45,7 +46,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
     </> : <>
       {withdrawn==="1"&&<p role="status">회원 탈퇴가 접수되어 계정 이용이 종료되었습니다.</p>}
       {changed==="1" && !signup && !reset && <p role="status">비밀번호가 변경됐습니다. 새 비밀번호로 로그인해 주세요.</p>}
-      {reset && <p>가입할 때 인증한 연락처로 인증한 뒤 새 비밀번호를 입력해 주세요.</p>}
+      {reset && <p>가입한 휴대전화 번호를 인증한 뒤 새 비밀번호를 입력해 주세요.</p>}
 
       {preview&&!signup&&!reset&&<p role="status">테스트 회원으로 로그인합니다.</p>}
       <form action={submitAccount}>
@@ -62,7 +63,9 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
           </div></fieldset>
         </>}
         {signup&&<Region/>}
-        {!signup&&!reset?<label>휴대전화 번호 또는 이메일<input key={retry} name="identifier" type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} defaultValue={retry} placeholder="가입할 때 인증한 번호 또는 이메일"/></label>:<PhoneField login={false} reset={reset} key={String(mode)+String(via)} channels={channels} emailFirst={via==="email"} initialValue={retry} preview={preview}/>}
+        {!signup&&!reset&&<label>{legacy?"기존 로그인 이메일":"휴대전화 번호"}<input key={retry} name="identifier" type={legacy?"email":"tel"} required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={legacy?254:13} defaultValue={retry.includes("@")===legacy?retry:""} placeholder={legacy?"name@example.com":"010-1234-5678"}/></label>}
+        {legacy&&<p>처음 한 번만 휴대전화를 인증해 주세요. 다음부터는 휴대전화 번호로 로그인해요.</p>}
+        {(signup||reset||legacy)&&<PhoneField reset={reset} legacy={legacy} channels={channels} initialValue={signup?"":retry} preview={preview}/>}
         <label>{reset?"새 비밀번호":"비밀번호"}<Password fresh={signup||reset}/></label>
         {(signup||reset) && <>
           <label>비밀번호 확인<Password fresh confirm/></label>
@@ -77,11 +80,9 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
         <AuthButton disabled={needsCode} action={signup?"signup":reset?"reset":"login"}/>
       </form>
       <nav className="authLinks">
-        {(!signup && !reset)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a></>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
+        {(!signup && !reset && !legacy)?<><a href={"/account?mode=signup"+suffix}>회원가입</a><a href={"/account?mode=reset"+suffix}>비밀번호 찾기</a>{!preview&&<a href={"/account?mode=login&via=email"+suffix}>기존 이메일 회원</a>}</>:<a href={"/account?mode=login"+suffix}>로그인으로 돌아가기</a>}
       </nav>
-      {needsCode&&<section className="signupNotice"><p>연락처 인증 준비 중으로 {reset?"비밀번호 변경":"신규 가입"}은 잠시 이용할 수 없어요.</p></section>}
+      {needsCode&&<section className="signupNotice"><p>연락처 인증 준비 중으로 {legacy?"계정 전환":reset?"비밀번호 변경":"신규 가입"} 기능은 잠시 이용할 수 없어요.</p></section>}
     </>}
   </main>;
 }
-
-

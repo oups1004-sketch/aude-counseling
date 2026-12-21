@@ -10,7 +10,7 @@ const notices={
  account:[
   ["수집 항목","이름, 생년월일, 성별, 휴대전화 번호, 이메일(필수), 거주지역(선택 · 시·도 및 시·군·구), 비밀번호 해시, 인증·동의·로그인 기록"],
   ["이용 목적","지역별 상담 안내, 회원 관리와 로그인, 상담 관련 연락, 연락처 인증, 비밀번호 재설정, 내 상담실 이용, 심리검사 결과지 및 상담 자료 발송"],
-  ["인증 발송","선택한 방식에 따라 카카오 알림톡·문자(솔라피) 또는 이메일(Resend)로 인증번호를 보냅니다."],
+  ["인증 발송","솔라피를 통해 문자 또는 카카오 알림톡으로 인증번호를 보냅니다. 알림톡 발송에 실패하면 문자로 발송될 수 있습니다."],
   ["보유 기간","계정 정보는 회원 탈퇴 시까지 보관합니다. 탈퇴 요청은 아래 이메일로 보내 주세요."],
   ["동의 거부","동의하지 않으면 회원가입이 어렵습니다."]
  ],
@@ -31,5 +31,3 @@ export function Privacy({scope}:{scope:Scope}){
 export function Sensitive({story=false}:{story?:boolean}){
  return <label className="sensitiveChoice"><input type="checkbox" required name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (필수)<small>{story?"사연 검토·각색을 위해 최대 1년":"신청 검토를 위해 미확정 시 최대 3개월"} · 동의하지 않으면 제출할 수 없습니다.</small></span></label>
 }
-
-

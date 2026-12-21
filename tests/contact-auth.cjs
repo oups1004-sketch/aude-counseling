@@ -20,6 +20,8 @@ const mock={
       if(ok)entries.delete(body.ticket);
       return Response.json(ok);
     }
+    if(path.endsWith("aude_signin_attempt"))return Response.json(true);
+    if(body.phone_verified_at && opts.method==="PATCH"){assert.equal(body.email,null);assert.equal(body.phone,"01000000000");}
     if(opts.method==="POST")created.push(body);
     if(opts.method==="PATCH")patches.push(path);
     return Response.json([{id:1}]);
@@ -55,22 +57,28 @@ async function form(channel,action){
   assert.equal(await requestCode("sms",phone),"");
   assert.equal(await requestCode("email","a@b.com\nCc:bad"),"");
   reject=true; assert.equal(await requestCode("kakao",phone),"");reject=false;
-  const f=await form("email","signup");
+  assert.equal(await requestCode("email",email),"");
+  const f=await form("kakao","signup");
   f.set("password","1234567");f.set("confirm","1234567");await assert.rejects(submitAccount(f),/error=input/);
   f.set("password","12345678");f.set("confirm","12345678");
   f.set("province","충북");f.set("city","청주시");f.set("regionConsent","on");
   f.delete("phone");await assert.rejects(submitAccount(f),/error=input/);
   f.set("phone",phone);f.set("action","reset");await assert.rejects(submitAccount(f),/error=code/);
-  f.set("action","signup");f.set("email","other@example.com");await assert.rejects(submitAccount(f),/error=code/);
-  f.set("email",email);await assert.rejects(submitAccount(f),/^Error: \/account$/);
+  f.set("action","signup");f.set("phone","01011112222");await assert.rejects(submitAccount(f),/error=code/);
+  f.set("phone",phone);await assert.rejects(submitAccount(f),/^Error: \/account$/);
   assert.equal(created[0].region,"충북 청주시");
-  assert.equal(created[0].email,email.toLowerCase());assert.equal(created[0].phone,phone);assert.equal(created[0].phone_verified_at,null);
+  assert.equal(created[0].delivery_email,email.toLowerCase());assert.equal(created[0].phone,phone);assert.ok(created[0].phone_verified_at);
   await assert.rejects(submitAccount(f),/error=code/);
   await assert.rejects(submitAccount(await form("kakao","signup")),/^Error: \/account$/);
   assert.ok(created[1].phone_verified_at);assert.equal(created[1].email,null);
-  for(const channel of ["email","kakao"])await assert.rejects(submitAccount(await form(channel,"reset")),/changed=1/);
-  assert.match(patches[0],/email=eq.example%2Btest%40example.com/);assert.doesNotMatch(patches[0],/phone=/);
-  assert.match(patches[1],/phone=eq.01000000000&email=is.null&phone_verified_at=not.is.null/);
+  await assert.rejects(submitAccount(await form("kakao","reset")),/changed=1/);
+  assert.match(patches[0],/phone=eq.01000000000&email=is.null&phone_verified_at=not.is.null/);
+  const old=await form("kakao","signup");
+  old.set("action","login");old.set("identifier",email);
+  await assert.rejects(submitAccount(old),/error=code/);
+  old.set("ticket",await requestCode("kakao",phone,false,true));old.set("code",last);
+  await assert.rejects(submitAccount(old),/^Error: \/account$/);
+  assert.match(patches[1],/email=eq.example%2Btest%40example.com/);
   const db=new PGlite();
   await db.exec("create table aude_members(phone text not null,preview boolean not null,verified_at timestamptz,unique(preview,phone));insert into aude_members values('01000000000',false,now());");
   await db.exec(fs.readFileSync("supabase/migrations/20261215130000_member_contact.sql","utf8"));
