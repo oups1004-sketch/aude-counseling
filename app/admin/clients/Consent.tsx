@@ -1,0 +1,30 @@
+import {listPackets,send,cancel,packet} from '../../forms/server'
+import Dispatch from '../../forms/Dispatch'
+import {recipient} from '../../forms/delivery'
+
+export async function sessionPacket(id:string){
+ return (await listPackets(id)).filter(p=>p.titles.includes('개인심리상담')).sort((a,b)=>Number(!!b.signed_at)-Number(!!a.signed_at))[0]
+}
+const date=(value:string)=>new Date(value).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})
+export default async function Consent({id,error}:{id:string;error?:string}){
+ const p=await sessionPacket(id)
+ const receipt=p?.signed_at?(await packet(p.id,id,true))?.receipt:null
+ const url=p?'/forms?office=1&id='+p.id+'&member='+id:''
+ const m=p&&!p.signed_at?await recipient(id).catch(()=>null):null
+ return <div className="auOffice consentBody">
+ {error&&<p role="alert">{error==='duplicate'?'이미 요청한 동의서가 있습니다.':'요청을 처리하지 못했습니다.'}</p>}
+ {!p?<form action={send.bind(null,id)}>
+ <input type="hidden" name="forms" value="session"/><input type="hidden" name="mode" value="room"/>
+ <label><input type="checkbox" name="video" defaultChecked/> 화상상담 안내 포함</label>
+ <button className="consentPrimary">동의서 요청하기</button>
+ </form>:<>
+ <dl><dt>요청일</dt><dd>{date(p.created_at)}</dd>
+ {p.signed_at?<><dt>서명일</dt><dd>{new Date(p.signed_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</dd><dt>서명자</dt><dd>{receipt?.name||'—'}</dd></>:<><dt>상태</dt><dd>서명 대기</dd></>}</dl>
+ {p.signed_at?<div className="consentLinks"><a target="_blank" rel="noopener" href={url}>동의서 열람</a><a target="_blank" rel="noopener" className="consentPrimary" href={url+'&print=1'}>PDF 저장</a></div>:<>
+ {p.delivery&&<small>{p.delivery}</small>}
+ <div className="consentPending">{m&&<Dispatch preferred={m.mode} name={m.name} docs={[]} ready={m.ready} action={send.bind(null,id)} retry={p.id}/>}
+ <details><summary aria-label="요청 관리">···</summary><form action={cancel.bind(null,id,p.id)}><button type="submit">동의서 요청 취소 확정</button></form></details></div>
+ </>}
+ </>}
+ </div>
+}

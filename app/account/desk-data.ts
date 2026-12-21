@@ -22,7 +22,7 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
   if (!await access(id,office) || !validId(key)) redirect("/account");
   const linked=office?(await (await supabaseAdminRequest('/rest/v1/aude_members?select=linked_case&id=eq.'+id)).json())[0]?.linked_case:null
   if(office&&!linked)redirect('/admin/members?member='+id)
-  const back = office ? "/admin/clients?client="+linked+"&tab=papers" : "/account?desk=1";
+  const back = office ? "/admin/clients?client="+linked+"&tab=files" : "/account?desk=1";
   const get = (field:string) => String(data.get(field)??"").trim().slice(0,500);
   const kind = get("kind");
   const entry = {client_id:id, id:key, kind, sender:office?"office":"client"};

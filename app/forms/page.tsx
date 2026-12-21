@@ -5,8 +5,8 @@ import {Fields,Signature,Print} from './Fields'
 import {ChevronLeft,Check} from 'lucide-react'
 import './forms.css'
 import './signing.css'
-export default async function Page({searchParams}:{searchParams:Promise<{id:string,member:string,office?:string,app?:string}>}){
- const {id,member,office,app}=await searchParams
+export default async function Page({searchParams}:{searchParams:Promise<{id:string,member:string,office?:string,app?:string,print?:string}>}){
+ const {id,member,office,app,print}=await searchParams
  const p=await (app?application:packet)(id,member,office==='1')
  if(!p)notFound()
  const r=p.receipt
@@ -18,9 +18,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{id:stri
  {r?<>{signed&&<div className="auSuccess auNoPrint">
  <Check size={26}/><h2>전자서명이 완료되었습니다.</h2><p>{p.titles}</p>
  <time dateTime={r.at}>{new Date(r.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} KST</time>
- <div><a href="#submitted">서류 확인하기</a><Print/></div></div>}
+ <div><a href="#submitted">서류 확인하기</a><Print auto={office==="1"&&signed&&print==="1"}/></div></div>}
  <div id="submitted"><Fields docs={p.docs} record={r}/><article className="auReceipt"><strong>{r.name} 님 · {signed?'전자서명 완료':'제출 완료'}</strong>
  <p>{new Date(r.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} KST</p>
- {r.ink&&<img width="300" alt="전자서명" src={r.ink}/>}{office==='1'&&<small>SHA-256 · {r.hash}</small>}</article></div>{!signed&&<Print/>}</>:office==='1'?<><p>작성 대기 · 요청한 양식 미리보기</p><fieldset disabled><Fields docs={p.docs}/></fieldset></>:<form action={complete.bind(null,id)}>
+ {r.ink&&<img width="300" alt="전자서명" src={r.ink}/>}{office==='1'&&<small>SHA-256 · {r.hash}</small>}</article></div>{!signed&&<Print auto={office==="1"&&signed&&print==="1"}/>}</>:office==='1'?<><p>작성 대기 · 요청한 양식 미리보기</p><fieldset disabled><Fields docs={p.docs}/></fieldset></>:<form action={complete.bind(null,id)}>
  <Fields docs={p.docs}/>{p.docs.some(d=>d.sign)?<Signature name={(await currentMember()).name}/>:<button className="auSend" type="submit">제출하기</button>}</form>}</main>
 }

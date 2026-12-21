@@ -149,4 +149,11 @@ export function Signature({name}:{name:string}){
  <label><input type="checkbox" required name="confirm"/>위 각 서류의 선택과 답변을 확인하고 한 번의 전자서명으로 제출합니다.</label>
  <button className="auSend" type="submit" disabled={!ink||pending}>{pending?'제출 중…':'서명하고 제출하기'}</button></section>
 }
-export function Print(){return <button className="auNoPrint" onClick={()=>window.print()}>인쇄 · PDF로 저장</button>}
+export function Print({auto=false}:{auto?:boolean}={}){
+ useEffect(()=>{
+  if(!auto)return
+  let active=true
+  Promise.all(Array.from(document.images).map(image=>image.decode().catch(()=>{}))).then(()=>{if(active)window.print()})
+  return ()=>{active=false}
+ },[auto])
+ return <button className="auNoPrint" onClick={()=>window.print()}>인쇄 · PDF로 저장</button>}

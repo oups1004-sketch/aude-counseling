@@ -8,5 +8,5 @@ export default function CasePapers({active,loadAction}:{active:boolean;loadActio
   started.current=true
   loadAction().then(set).catch(()=>{started.current=false;error(true)})
  },[active,loadAction,failed])
- return failed?<button onClick={()=>error(false)}>신청서 다시 불러오기</button>:body||<p>신청서 불러오는 중…</p>
+ return failed?<button onClick={()=>error(false)}>다시 불러오기</button>:body||<p>불러오는 중…</p>
 }

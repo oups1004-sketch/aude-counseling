@@ -106,12 +106,28 @@ body:has(.caseDrawer[open]){overflow:hidden}
 @media(max-width:530px){.caseLaunch span svg{display:none}.drawerTools button:first-child{display:none}}
 
 .caseServiceTags{display:flex;gap:4px;flex-wrap:wrap}.caseServiceTags span{font-size:11px;padding:3px 7px;border-radius:6px;background:#e8f0fc;color:#315d9b}.caseServiceTags span[data-service="심리검사"]{background:#e5f4eb;color:#29694c}
-.casePage .caseSheet .caseSignature{display:flex;align-items:center;gap:12px;border:0;background:#f1f6fc;color:#334e70;padding:14px 18px;border-radius:12px;margin:0 0 20px;width:100%;cursor:pointer;font-size:14px}
-.caseSignature strong{margin-left:auto;color:#245993}
-.casePage .casePapers #papers{display:grid;gap:16px;padding:0 0 20px}
-.casePapers #papers>details>summary{color:var(--admin-brand);padding:14px 18px;background:#edf4ff;border-radius:12px}
-.casePapers .casePacket{display:grid;gap:10px;padding:18px;border:1px solid var(--admin-line);border-radius:14px;overflow-wrap:anywhere}
-.casePapers .casePacket strong,.casePapers .casePacket small a{color:var(--admin-brand)}
-.casePage .casePapers .dispatch{display:grid;gap:14px;min-width:0}
-.casePage .casePapers .dispatch textarea{width:100%;box-sizing:border-box}
 .officeFrame .caseDetail .caseSegments{max-width:100%;overflow-x:auto}
+.officeFrame .caseDetail>header h1{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.officeFrame .caseDetail button.consentChip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px;border:0;border-radius:20px;background:#eaeef4;color:#526179;cursor:pointer;font:600 13px/1.45 system-ui;letter-spacing:-.02em}
+.officeFrame .caseDetail button.consentChip[data-state="서명 완료"]{color:#21664d;background:#def4eb}
+.officeFrame .caseDetail button.consentChip[data-state="서명 대기"]{color:#885410;background:#fff0d7}
+.caseDetail .consentChip span{font-size:18px;line-height:1}
+.officeFrame .caseDetail dialog.consentDialog{position:fixed;inset:0;margin:auto;width:min(430px,calc(100vw - 32px));height:fit-content;max-height:85dvh;overflow:auto;box-sizing:border-box;padding:24px;border:0;border-radius:22px;background:white;color:#233248;box-shadow:0 16px 70px #0e244636}
+.consentDialog::backdrop{background:#17284155}
+.consentTitle,.consentLinks,.consentPending{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.consentTitle{font-size:19px;letter-spacing:-.03em}
+.officeFrame .consentTitle button{display:grid;place-items:center;border:0;border-radius:50%;background:#f1f4f9;width:36px;height:36px;color:#415373;cursor:pointer}
+.officeFrame .consentDialog .consentBody{padding:20px 0 0;width:100%;font-size:15px}
+.consentDialog .consentBody dl{display:grid;grid-template-columns:70px 1fr;gap:14px;padding:20px 0;border-block:1px solid #e5ebf2;margin:0 0 20px}
+.consentBody dl dd{text-align:right;margin:0;overflow-wrap:anywhere}
+.consentBody .consentLinks a,.consentBody button.consentPrimary{flex:1;text-align:center;padding:13px 8px;border-radius:12px;background:#edf3fc;color:#28548a;font-weight:600}
+.consentBody .consentLinks a.consentPrimary,.consentBody button.consentPrimary{background:#2465df;color:white;border:0;cursor:pointer}
+.consentBody form{display:grid;gap:15px}
+.consentBody .consentPending{align-items:start;flex-wrap:wrap}
+.consentPending summary{list-style:none;color:#315996}
+.consentPending details[open]{width:100%}
+.consentPending .dispatch textarea{width:100%;box-sizing:border-box}
+.caseShared{margin-top:24px;border-top:1px solid var(--admin-line)}
+.caseShared>summary{cursor:pointer;font-weight:600;padding:18px 0 0;color:#465e7b}
+.caseShared #documents>h2{display:none}
+@media(max-width:520px){.officeFrame .caseDetail button.consentChip{min-height:38px}.officeFrame .caseDetail dialog.consentDialog{padding:18px}}

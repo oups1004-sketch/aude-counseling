@@ -5,7 +5,7 @@ import ScrollList from '../ScrollList'
 import {createContext,useContext,useRef} from 'react'
 import {UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare,Maximize2,Minimize2,X} from 'lucide-react'
 const labels=['기본정보','신청서','상담기록','심리검사','수납 내역','1:1 대화']
-const detailTabs=[...labels.slice(0,2),'서류',...labels.slice(2)]
+const detailTabs=labels
 const icons=[UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare]
 import './case-actions.css'
 import CasePapers from './CasePapers'
@@ -48,7 +48,7 @@ type Client = {
 
 const statuses = ["진행", "휴식", "종결"];
 
-type Context={signature?:string;documentsAction?:()=>Promise<React.ReactNode>;papersAction?:()=>Promise<React.ReactNode>;openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
+type Context={filesAction?:()=>Promise<React.ReactNode>;signature?:string;documentsAction?:()=>Promise<React.ReactNode>;papersAction?:()=>Promise<React.ReactNode>;openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
 export default function Directory(ctx:Context) {
   const [unread, setUnread] = useState<string[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -177,7 +177,12 @@ export default function Directory(ctx:Context) {
 }
 function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessmentsChange }: { ctx:Context; client: Client; busy: boolean; setBusy: (v: boolean) => void; onClose: () => void; onSaved: () => void; onAssessmentsChange:(records:AssessmentRecord[])=>void }) {
   const inDrawer=useContext(Drawer)
-  const [tab,show]=useState(ctx.initialTab==="papers"?"서류":ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":detailTabs.find(t=>t===ctx.initialTab)||"기본정보")
+  const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":detailTabs.find(t=>t===ctx.initialTab)||"기본정보")
+  const consent=useRef<HTMLDialogElement>(null)
+  const [opened,toggle]=useState(false)
+  const [files,setFiles]=useState(ctx.initialTab==='files')
+  function showConsent(){toggle(true);consent.current?.showModal()}
+  useEffect(()=>{if(ctx.initialTab==='papers')showConsent()},[ctx.initialTab])
   const [goal,setGoal]=useState(client.goal||"")
   const [visited,visit]=useState(tab==="1:1 대화")
   const [sessionDirty,mark]=useState(false)
@@ -223,15 +228,21 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
 
   return <main className="casePage caseDetail" data-office-dirty={dirty} data-office-busy={busy}>
     {!inDrawer&&<button className="return" onClick={close}>‹ 내담자 목록</button>}
-    <header><div><h1>{client.name} <em>{client.status==="진행"?"상담 중":client.status}</em></h1></div></header>
+    <header><div><h1>{client.name} <em>{client.status==="진행"?"상담 중":client.status}</em>
+    {ctx.signature&&<button type="button" className="consentChip" data-state={ctx.signature} aria-haspopup="dialog" onClick={showConsent}>상담 동의 {ctx.signature==='서명 완료'?'완료':ctx.signature==='서명 대기'?'대기':'미요청'} <span aria-hidden="true">›</span></button>}</h1></div></header>
+    {ctx.documentsAction&&<dialog className="consentDialog" aria-label="개인심리상담 동의서" ref={consent} onCancel={e=>{e.stopPropagation()}} onClose={()=>toggle(false)}>
+     <div className="consentTitle"><strong>개인심리상담 동의서</strong><button type="button" aria-label="동의서 닫기" onClick={()=>consent.current?.close()}><X size={20}/></button></div>
+     {opened&&<CasePapers active loadAction={ctx.documentsAction}/>}
+    </dialog>}
     <OfficeSegments className="caseSegments" aria-label="내담자 상세 메뉴">{detailTabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab){if(t==="1:1 대화")visit(true);show(t)}else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</OfficeSegments>
     <div className="caseSheet">
     <div hidden={tab!=="기본정보"}>
-    {ctx.signature&&<button type="button" className="caseSignature" onClick={()=>show('서류')}>상담 동의서 <strong>{ctx.signature}</strong> ›</button>}<div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
+    <div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
     <div className="caseActions">{statuses.filter(v=>v!==status).map(v=><button key={v} data-state={v} disabled={busy} onClick={()=>transition(v)}>{v==='진행'?'상담 재개':v}</button>)}<button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
+    {ctx.filesAction&&<details className="caseShared" open={files} onToggle={e=>setFiles(e.currentTarget.open)}><summary>공유 파일</summary><CasePapers active={files} loadAction={ctx.filesAction}/></details>}
     </div>
     <div hidden={tab!=="신청서"}>{ctx.papersAction?<CasePapers active={tab==="신청서"} loadAction={ctx.papersAction}/>:<p>연결된 회원 신청서가 없습니다.</p>}</div>
-    <div hidden={tab!=="서류"}>{ctx.documentsAction?<CasePapers active={tab==="서류"} loadAction={ctx.documentsAction}/>:<p>연결된 아우데룸 회원이 없습니다.</p>}</div>
+
     <div hidden={tab!=="수납 내역"}>
       <h3>실수납 {((client.charges||[]).reduce((sum,c)=>sum+c.net,0)).toLocaleString()}원</h3>
       {!client.charges?.length&&<p>수납 내역이 없습니다.</p>}
