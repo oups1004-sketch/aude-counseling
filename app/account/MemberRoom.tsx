@@ -7,7 +7,7 @@ import {Suspense,cache} from 'react'
 import RoomWelcome from './RoomWelcome'
 import RoomTabs,{Panel,SharedCalendar} from './RoomTabs'
 import Link from 'next/link'
-import {Mail,MessageCircle,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
+import {ChevronLeft,FileSignature,Mail,MessageCircle,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
 import {randomUUID} from 'node:crypto'
 import {supabaseAdminRequest} from '../lib/supabase'
 import {trustedOperation} from '../lib/operations'
@@ -27,7 +27,7 @@ type Member={id:string;name:string;phone:string;email?:string;delivery_email?:st
 type Entry={id:string;kind:string;sent_at:string;body:string;details?:{start?:string;link?:string;category?:string}}
 type EventRow={sessionNo?:number;id:string;kind:string;start:string;duration:number;link?:string;status:string}
 const tabs=[['home','홈',House],['schedule','내 일정',CalendarDays],['chat','1:1 대화',MessagesSquare],['profile','마이페이지',UserRound]] as const
-const profile=[['profile','마이페이지'],['requests','신청 내역'],['papers','동의서·전자서명'],['payments','결제 내역']] as const
+const profile=[['profile','마이페이지'],['requests','신청 및 상담 내역'],['papers','동의서·전자서명'],['payments','결제 내역']] as const
 const href=(v:string)=>v==='home'?'/account':'/account?view='+v
 const date=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short',year:'numeric'})
 const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
@@ -125,12 +125,16 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  <form key={intent} action={save.bind(null,id,false,randomUUID())}><input type="hidden" name="kind" value="request"/>
  {birth?<input type="hidden" name="age" value={age>=50?'50대 이상':Math.floor(age/10)+'0대'}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{['10대','20대','30대','40대','50대 이상'].map(a=><option key={a}>{a}</option>)}</select></label>}
  <ServicePicker key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
- {title&&<div className="arBlock"><h1>{title}</h1>
+ {title&&<div className="arBlock roomPage">
+ <div className="roomHeading">{screen!=='profile'&&<Link href={href('profile')} aria-label="마이페이지로 돌아가기"><ChevronLeft size={21}/></Link>}<h1>{title}</h1></div>
  {screen==='profile'&&<><Profile key={saved||error||id} m={{name:m.name,gender:m.gender,birth_date:birth,region:m.region,phone:m.phone,email:m.email,delivery_email:m.delivery_email}} channel={channels.sms?'sms':channels.kakao?'kakao':null}/>
- {profile.slice(1).map(([v,label])=><Link key={v} className="arLine" href={href(v)}>{label}<ChevronRight size={17}/></Link>)}<Exit withdraw/></>}
- {screen!=='profile'&&<Link href={href('profile')}>← 마이페이지</Link>}
+ <nav className="roomMenu" aria-label="마이페이지 메뉴">{profile.slice(1).map(([v,label])=>{
+ const Icon=v==='requests'?ClipboardList:v==='papers'?FileSignature:WalletCards
+ return <Link key={v} href={href(v)}><Icon size={21} strokeWidth={1.6}/>{label}<ChevronRight size={17}/></Link>
+ })}</nav><Exit withdraw/></>}
+
  {history&&<History key={saved||'history'} initial={saved==='asked'||error==='cancel'} applications={<>
- {!applications.length&&<p>아직 신청 내역이 없어요.</p>}
+ {!applications.length&&<div className="roomEmpty"><ClipboardList aria-hidden="true" size={34} strokeWidth={1.4}/><p>아직 신청 내역이 없어요.</p></div>}
  {applications.map(r=>{
  const accepted=['등록','접수'].includes(r.state)
  const pending=['신규','확인','보류'].includes(r.state)
@@ -140,9 +144,9 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {pending&&<Cancel id={r.id}/>}
  {accepted&&<a href={href('chat')}>일정 조율 및 접수 취소 문의 →</a>}
  </section>})}</>} visits={<>
- <p>개인상담 완료 {timeline.count}회 · 예약 {timeline.planned}회</p>
+ <div className="roomCounts"><div>완료 회기<strong>{timeline.count}회</strong></div><div>예약 회기<strong>{timeline.planned}회</strong></div></div>
  {timeline.next&&<p>다음 상담 · {timeline.count+1}회기 · {stamp(timeline.next)}</p>}
- {!timeline.rows.length&&<p>등록된 일정이 없어요.</p>}
+ {!timeline.rows.length&&<div className="roomEmpty"><CalendarDays aria-hidden="true" size={34} strokeWidth={1.4}/><p>등록된 일정이 없어요.</p></div>}
  {[...timeline.rows].reverse().map(({id,data:d})=>{
  const charge=ops.find(r=>r.id===d.chargeId&&r.data.type==='aude-charge')?.data
  const number=timeline.numbers.get(id)
@@ -156,12 +160,12 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  <b>{payment(charge)} · {status}</b>
  {upcoming&&(asked?<a href={href('chat')}>취소 요청 보냄 · 1:1 대화 보기 →</a>:<Cancel id={id} start={d.startAt} paid={!!charge&&chargeTotals(charge).net>0}/>)}
  </section>})}
- <Link href={href('payments')}>전체 결제 내역 보기 →</Link>
+ <Link className="roomMore" href={href('payments')}>전체 결제 내역 보기<ChevronRight size={17}/></Link>
  </>}/>}
- {screen==='papers'&&<>{!packets.length&&<p>작성할 서류가 없어요.</p>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?'작성 완료':'작성 대기'}</small><ChevronRight size={17}/></a>)}
- <Link className="arLine" href={href('requests')}>신청서와 동의 내역 보기<ChevronRight size={17}/></Link>
+ {screen==='papers'&&<>{!packets.length&&<div className="roomEmpty"><FileSignature aria-hidden="true" size={34} strokeWidth={1.4}/><p>작성할 서류가 없어요.</p></div>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?'작성 완료':'작성 대기'}</small><ChevronRight size={17}/></a>)}
+ <Link className="roomMore" href={href('requests')}>신청서와 동의 내역 보기<ChevronRight size={17}/></Link>
  {rows.filter(r=>r.kind==='file'&&!['학생 인증 완료','재학증명서'].includes(r.details?.category||'')).map(r=><a className="arLine" key={r.id} href={'/account/file?member='+id+'&file='+r.id}>{r.body}<ChevronRight size={17}/></a>)}</>}
- {screen==='payments'&&<>{!charges.length&&<p>결제 내역이 없어요.</p>}{charges.map(({id,data:d})=><div className="arLine" key={id}><span>{d.title}<br/><small>{d.date} · {chargeStatus(d)}</small></span><strong>{won(d.amount||0)}</strong></div>)}{due>0&&<Link href={href('chat')}>결제 방법 문의하기 →</Link>}</>}
+ {screen==='payments'&&<>{!charges.length&&<div className="roomEmpty"><WalletCards aria-hidden="true" size={34} strokeWidth={1.4}/><p>결제 내역이 없어요.</p></div>}{charges.map(({id,data:d})=><div className="arLine" key={id}><span>{d.title}<br/><small>{d.date} · {chargeStatus(d)}</small></span><strong>{won(d.amount||0)}</strong></div>)}{due>0&&<Link href={href('chat')}>결제 방법 문의하기 →</Link>}</>}
  </div>}
  </>
 }
