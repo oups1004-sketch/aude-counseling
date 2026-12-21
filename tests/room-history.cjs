@@ -14,13 +14,21 @@ let docs=defaults.filter(d=>['privacy','counseling'].includes(d.key)),f=new Form
 for(const d of docs)for(const field of d.fields.filter(v=>v.required)){
 const k=d.key+':'+field.id
 if(field.id==='familyMembers')f.set(k+'.skip','yes')
-else f.set(k,({job:'상담 때 이야기하고 싶어요.',goal:'아직 잘 모르겠어요.',level:'0',deliveryEmail:'test@example.org'})[field.id]||field.choices?.split('|')[0]||(field.type==='동의'?'동의':'test'))
+else f.set(k,({job:'회사원',goal:'아직 잘 모르겠어요.',level:'0',deliveryEmail:'test@example.org'})[field.id]||field.choices?.split('|')[0]||(field.type==='동의'?'동의':'test'))
 }
 f.set('counseling:past','있어요')
+assert.throws(()=>readAnswers(docs,f),/가족 구성원/)
+f.delete('counseling:familyMembers.skip')
+f.set('counseling:familyMembers.index','0')
+f.set('counseling:familyMembers.relation','형')
+f.set('counseling:familyMembers.level.0','가까움')
+f.set('counseling:job','상담 때 이야기하고 싶어요.')
+assert.throws(()=>readAnswers(docs,f),/직업/)
+f.set('counseling:job','회사원')
 let a=readAnswers(docs,f)
 assert.equal(a['counseling:past'],undefined)
 assert.equal(a['counseling:goal'][0],'아직 잘 모르겠어요.')
-assert.equal(a['counseling:job'][0],'상담 때 이야기하고 싶어요.')
+assert.equal(a['counseling:job'][0],'회사원')
 f.set('privacy:historyConsent','동의')
 assert.equal(readAnswers(docs,f)['counseling:past'][0],'있어요')
 console.log('form, billing, session checks passed')

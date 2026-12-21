@@ -7,7 +7,7 @@ export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026122101:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026122102:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
  note('schedule','04  희망 일정','제목'),
@@ -52,7 +52,7 @@ export const defaults:Doc[]=[
  ...basic,...timing]),
  doc('privacy','개인정보 및 민감정보 수집·이용 동의서',[
  note('personal','개인정보 수집·이용','제목'),
- note('info','이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(결혼 상태, 가족관계와 친밀도 포함 · 답변 유보 가능)을 신청 내용 확인, 일정 조율, 연락, 심리검사 결과지 및 상담 자료 발송에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
+ note('info','이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(결혼 상태(답변 유보 가능), 가족관계와 친밀도 포함)을 신청 내용 확인, 일정 조율, 연락, 심리검사 결과지 및 상담 자료 발송에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으나 신청이 어렵습니다.'),
  note('consent','개인정보 수집·이용에 동의합니다.','동의',true),
  note('health','민감정보 수집·이용','제목'),
  note('healthInfo','상담·심리검사 신청 사유와 현재 심리 상태에 포함된 건강정보를 신청 검토 및 적합한 상담·검사 준비에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 안내에 따라 관리합니다. 동의를 거부할 수 있으며, 거부 시 이 온라인 신청서를 제출할 수 없습니다. 일반 문의는 '+contactEmail+'으로 가능합니다.'),
@@ -104,8 +104,7 @@ export function readAnswers(docs:Doc[],data:FormData){
   const keys=data.getAll(k+'.index').map(String)
   const relations=data.getAll(k+'.relation').map(v=>String(v).trim())
   if(keys.length!==relations.length||new Set(keys).size!==keys.length)throw Error('가족 구성원을 확인해 주세요.')
-  if(!keys.length&&data.get(k+'.skip')==='yes'){a[k]=['답변하지 않을래요'];continue}
-  if(f.required&&!keys.length)throw Error('가족 구성원 또는 답변 유보를 선택해 주세요.')
+  if(f.required&&!keys.length)throw Error('가족 구성원의 관계와 친밀도를 입력해 주세요.')
   a[k]=keys.map((key,i)=>{
    const levels=data.getAll(k+'.level.'+key).map(String)
    if(!/^\d+$/.test(key)||!relations[i]||relations[i].length>24||/[\r\n]/.test(relations[i])||levels.length!==1||!closeness.includes(levels[0]))throw Error('가족 관계와 친밀도를 확인해 주세요.')
@@ -114,6 +113,7 @@ export function readAnswers(docs:Doc[],data:FormData){
   continue
  }
  const v=data.getAll(k).map(x=>String(x).trim()).filter(Boolean)
+ if(f.id==='job'&&linked.includes(d.key)&&/^상담 때 이야기하고 싶어요[.]?$/.test(v[0]||''))throw Error('직업 또는 현재 하는 일을 입력해 주세요.')
  if((f.required&&!v.length)||(f.type==='동의'&&(!v.length||f.required&&v[0]!=='동의'))||(f.type!=='복수 선택'&&v.length>1))throw Error('필수 응답을 확인해 주세요.')
  if(f.id==='deliveryEmail'&&linked.includes(d.key)&&!contactValue('email',v[0]))throw Error('이메일 주소를 확인해 주세요.')
  for(const x of v){
