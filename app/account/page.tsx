@@ -12,6 +12,7 @@ import { currentMember, submitAccount } from "./actions";
 import "./account.css";
 
 const errors: Record<string,string> = {
+  region:"거주지역을 끝까지 선택해 주세요.",
   limited:"로그인 시도가 많습니다. 10분 후 다시 시도해 주세요.",
   missing:"이 연락처로 가입한 계정이 없습니다.",
   code:"인증번호를 확인할 수 없습니다. 새 인증번호를 받아 주세요.",
@@ -40,7 +41,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
 
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>
     {!member&&<div className="accountHeading"><small>AUDE</small>
-    <h1>{member ? "내 상담실" : signup ? "회원가입" : reset?"비밀번호 찾기":"로그인"}</h1></div>}
+    <h1>{member ? "내 상담실" : signup ? (preview?"테스트 회원가입":"회원가입") : reset?"비밀번호 찾기":"로그인"}</h1></div>}
     {member ? <>
       <Suspense fallback={<p role="status">상담실을 열고 있어요…</p>}><MemberRoom view={view} intent={intent} member={member} error={error} saved={saved}/></Suspense>
     </> : <>
@@ -62,7 +63,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
             {["여성","남성","기타"].map(g=><label key={g}><input type="radio" name="gender" value={g} required/><span>{g}</span></label>)}
           </div></fieldset>
         </>}
-        {signup&&<Region/>}
+        {signup&&<Region required/>}
         {!signup&&!reset&&<label>{legacy?"기존 로그인 이메일":"휴대전화 번호"}<input key={retry} name="identifier" type={legacy?"email":"tel"} required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={legacy?254:13} defaultValue={retry.includes("@")===legacy?retry:""} placeholder={legacy?"name@example.com":"010-1234-5678"}/></label>}
         {legacy&&<p>처음 한 번만 휴대전화를 인증해 주세요. 다음부터는 휴대전화 번호로 로그인해요.</p>}
         {(signup||reset||legacy)&&<PhoneField reset={reset} legacy={legacy} channels={channels} initialValue={signup?"":retry} preview={preview}/>}

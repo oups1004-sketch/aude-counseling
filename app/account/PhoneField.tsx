@@ -62,7 +62,7 @@ export default function PhoneField({channels,reset,preview,initialValue="",legac
       </div>
       {verify&&enabled&&<small>{channel==="kakao"?"카카오톡으로 인증번호를 보내요.":"문자로 인증번호를 보내요."}</small>}
       
-      {!verify&&preview&&<small>관리자 미리보기에서는 인증을 생략합니다.</small>}
+
       {note&&<p role="status">{note}</p>}
     </div>
     {verify&&<>

@@ -57,7 +57,7 @@ export function Profile({m,channel}:{m:Info;channel:'kakao'|'sms'|null}){
  {channel&&changed&&<><button type="button" disabled={busy} onClick={async()=>{
  wait(true);const key=await requestProfileCode(phone).catch(()=>'');save(key);wait(false);note(key?'3분 안에 인증번호를 입력해 주세요.':'발송하지 못했어요. 번호를 확인하고 잠시 후 다시 시도해 주세요.')
  }}>새 번호 인증</button><small role="status">{msg}</small><input type="hidden" name="ticket" value={ticket}/><input required name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="인증번호" aria-label="인증번호"/></>}
- <details><summary>거주지역 변경 · {m.region||'미등록'}</summary><Region/>{m.region&&<label><input type="checkbox" name="clearRegion"/> 지역 정보 삭제</label>}</details>
+ <Region required initial={m.region}/>
  <input type="hidden" name="proof" value={proof}/><small>본인 확인 후 10분 이내에 저장해 주세요.</small>
  <div><button type="button" onClick={()=>{set(false);change(m.phone||'');save('');note('')}}>취소</button>　<button disabled={busy||changed&&!ticket}>저장</button></div>
  </form>

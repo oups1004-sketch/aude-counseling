@@ -61,7 +61,10 @@ async function form(channel,action){
   const f=await form("kakao","signup");
   f.set("password","1234567");f.set("confirm","1234567");await assert.rejects(submitAccount(f),/error=input/);
   f.set("password","12345678");f.set("confirm","12345678");
-  f.set("province","충북");f.set("city","청주시");f.set("regionConsent","on");
+  await assert.rejects(submitAccount(f),/error=region/);
+  f.set("province","충북");await assert.rejects(submitAccount(f),/error=region/);
+  f.set("city","수원시");await assert.rejects(submitAccount(f),/error=region/);
+  f.set("city","청주시");
   f.delete("phone");await assert.rejects(submitAccount(f),/error=input/);
   f.set("phone",phone);f.set("action","reset");await assert.rejects(submitAccount(f),/error=code/);
   f.set("action","signup");f.set("phone","01011112222");await assert.rejects(submitAccount(f),/error=code/);
@@ -69,7 +72,8 @@ async function form(channel,action){
   assert.equal(created[0].region,"충북 청주시");
   assert.equal(created[0].delivery_email,email.toLowerCase());assert.equal(created[0].phone,phone);assert.ok(created[0].phone_verified_at);
   await assert.rejects(submitAccount(f),/error=code/);
-  await assert.rejects(submitAccount(await form("kakao","signup")),/^Error: \/account$/);
+  const sejong=await form("kakao","signup");sejong.set("province","세종시");
+  await assert.rejects(submitAccount(sejong),/^Error: \/account$/);
   assert.ok(created[1].phone_verified_at);assert.equal(created[1].email,null);
   await assert.rejects(submitAccount(await form("kakao","reset")),/changed=1/);
   assert.match(patches[0],/phone=eq.01000000000&email=is.null&phone_verified_at=not.is.null/);

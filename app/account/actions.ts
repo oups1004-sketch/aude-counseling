@@ -88,11 +88,8 @@ export async function submitAccount(form: FormData) {
     const delivery_email=contactValue('email',form.get('email'))
     if(!delivery_email||!name||name.length>40||!validBirth(birth_date)||!['남성','여성','기타'].includes(gender))redirect(back+'input')
     const update:Record<string,string|null>={name,gender,birth_date,delivery_email}
-    if(form.has('clearRegion'))update.region=null
-    else if(form.get('province')){
-      update.region=regionValue(form)
-      if(!update.region)redirect(back+'region')
-    }
+    update.region=regionValue(form)
+    if(!update.region)redirect(back+'region')
     const channel=channels.sms?'sms':'kakao'
     const phone=contactValue(channel,form.get('phone'))
     if(phone!==contactValue(channel,m.phone)||String(form.get('phone')||'')!==(m.phone||'')&&!phone){
@@ -144,6 +141,7 @@ export async function submitAccount(form: FormData) {
       (signup && (!["남성","여성","기타"].includes(gender) || !name || name.length > 40 || !form.has("age") || !form.has("privacy") || password !== form.get("confirm"))))
     redirect(back + "input");
 
+  if(signup&&!regionValue(form))redirect(back+"region");
   if ((reset || (signup && !preview)) && !await verifyCode(channel,String(form.get("ticket")),contact,String(form.get("code")),reset).catch(()=>false))
     redirect(back+"code");
   if(reset){
@@ -163,7 +161,7 @@ export async function submitAccount(form: FormData) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
         name, phone, region:regionValue(form), email:null,delivery_email:email,
         phone_verified_at:!preview && column==="phone"?new Date().toISOString():null,
-        preview, gender, privacy_version:"aude-phone-v5", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
+        preview, gender, privacy_version:"aude-phone-v6", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
     } else {
