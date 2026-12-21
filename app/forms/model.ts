@@ -8,7 +8,7 @@ export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026122103:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026122104:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
  note('schedule','04  희망 일정','제목'),
@@ -16,7 +16,7 @@ const timing=[
  choose('time','가능한 시간대','오전|오후|저녁|조율 가능',true,true),
  note('specific','구체적인 시간이나 요청사항','단답형')]
 const history=(id:string,label:string,detail:string)=>[
- {...choose(id,label,'있어요|없어요'),sensitive:true,optionalHistory:true},
+ {...choose(id,label,'있어요|없어요|상담 때 이야기할게요'),sensitive:true,optionalHistory:true},
  {...note(id+'Details',detail,'장문형'),when:id,equals:'있어요',sensitive:true,optionalHistory:true}]
 const deliveryEmail:Field={...note('deliveryEmail','결과지 수신 이메일','단답형',true),max:254}
 export const closeness=['매우 멂','다소 멂','보통','가까움','매우 가까움']

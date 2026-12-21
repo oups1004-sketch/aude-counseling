@@ -31,6 +31,15 @@ assert.equal(a['counseling:goal'][0],'아직 잘 모르겠어요.')
 assert.equal(a['counseling:job'][0],'회사원')
 f.set('privacy:historyConsent','동의')
 assert.equal(readAnswers(docs,f)['counseling:past'][0],'있어요')
+for(const id of ['past','care']){
+ f.set('counseling:'+id,'상담 때 이야기할게요')
+ f.set('counseling:'+id+'Details','ignored')
+ const answers=readAnswers(docs,f)
+ assert.deepEqual(answers['counseling:'+id],['상담 때 이야기할게요'])
+ assert.equal(answers['counseling:'+id+'Details'],undefined)
+}
+f.set('counseling:goal','직접 입력')
+assert.deepEqual(readAnswers(docs,f)['counseling:goal'],['직접 입력'])
 console.log('form, billing, session checks passed')
 async function run(){
 const db=new (require('@electric-sql/pglite').PGlite)()
