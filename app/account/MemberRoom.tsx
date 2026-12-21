@@ -125,7 +125,7 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  <form key={intent} action={save.bind(null,id,false,randomUUID())}><input type="hidden" name="kind" value="request"/>
  {birth?<input type="hidden" name="age" value={age>=50?'50대 이상':Math.floor(age/10)+'0대'}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{['10대','20대','30대','40대','50대 이상'].map(a=><option key={a}>{a}</option>)}</select></label>}
  <ServicePicker key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
- {title&&<div className="arBlock roomPage">
+ {title&&<div className="arBlock arMemberPage">
  <div className="roomHeading">{screen!=='profile'&&<Link href={href('profile')} aria-label="마이페이지로 돌아가기"><ChevronLeft size={21}/></Link>}<h1>{title}</h1></div>
  {screen==='profile'&&<><Profile key={saved||error||id} m={{name:m.name,gender:m.gender,birth_date:birth,region:m.region,phone:m.phone,email:m.email,delivery_email:m.delivery_email}} channel={channels.sms?'sms':channels.kakao?'kakao':null}/>
  <nav className="roomMenu" aria-label="마이페이지 메뉴">{profile.slice(1).map(([v,label])=>{

@@ -312,26 +312,36 @@ dialog.arUnlock [role=alert]{color:#a13e35}
 .arDesk .roomHistory form button{background:#794737;color:white}
 .arDesk .auRow label:has(input:disabled){opacity:.65;cursor:default}
 
-.arDesk .arBlock.roomPage{gap:0;align-content:start;grid-template-columns:minmax(0,1fr)}
-.roomPage .roomHeading{display:flex;align-items:center;gap:15px;margin-bottom:clamp(28px,4vw,38px)}
+.arDesk .arBlock.arMemberPage{gap:0;align-content:start;grid-template-columns:minmax(0,1fr)}
+.arMemberPage .roomHeading{display:flex;align-items:center;gap:15px;margin-bottom:clamp(28px,4vw,38px)}
 .memberPreview .arDesk .roomHeading h1{font-size:clamp(22px,3vw,26px);font-weight:650;line-height:1.3}
-.roomPage .roomHeading a{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:#f6f4ef;color:#504b43}
-.arDesk .roomPage .roomMenu{display:grid;gap:0;margin:28px 0;border:1px solid var(--edge);border-radius:18px;overflow:hidden;background:#fdfcf9}
-.roomPage .roomMenu a,.roomPage .roomMore{display:flex;align-items:center;gap:14px;padding:0 clamp(14px,2vw,22px);min-height:76px;color:#38362f;font-weight:550;font-size:16px;letter-spacing:-.025em}
-.roomPage .roomMenu a+a,.roomPage .roomMore{border-top:1px solid var(--edge)}
-.roomPage .roomMenu svg,.roomPage .roomEmpty svg{color:#817964}
-.roomPage :is(.roomMenu a,.roomMore) svg:last-child{margin-left:auto;color:#908c81}
-.roomPage .roomMore{min-height:62px;padding:0 4px;font-size:15px;margin-top:16px}
-.roomPage .roomHistory{margin:0}
-.roomPage .roomHistory nav{margin-bottom:28px}
-.arDesk .roomPage .roomEmpty{display:grid;justify-items:center;align-content:center;gap:16px;min-height:clamp(184px,28vh,260px);color:#716b61;text-align:center;font-size:15px}
-.roomPage .roomCounts{display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:12px 0;color:#746d62;font-size:14px}
+.arMemberPage .roomHeading a{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:#f6f4ef;color:#504b43}
+.arDesk .arMemberPage .roomMenu{display:grid;gap:0;margin:28px 0;border:1px solid var(--edge);border-radius:18px;overflow:hidden;background:#fdfcf9}
+.arMemberPage .roomMenu a,.arMemberPage .roomMore{display:flex;align-items:center;gap:14px;padding:0 clamp(14px,2vw,22px);min-height:76px;color:#38362f;font-weight:550;font-size:16px;letter-spacing:-.025em}
+.arMemberPage .roomMenu a+a,.arMemberPage .roomMore{border-top:1px solid var(--edge)}
+.arMemberPage .roomMenu svg,.arMemberPage .roomEmpty svg{color:#817964}
+.arMemberPage :is(.roomMenu a,.roomMore) svg:last-child{margin-left:auto;color:#908c81}
+.arMemberPage .roomMore{min-height:62px;padding:0 4px;font-size:15px;margin-top:16px}
+.arMemberPage .roomHistory{margin:0}
+.arMemberPage .roomHistory nav{margin-bottom:28px}
+.arDesk .arMemberPage .roomEmpty{display:grid;justify-items:center;align-content:center;gap:16px;min-height:clamp(184px,28vh,260px);color:#716b61;text-align:center;font-size:15px}
+.arMemberPage .roomCounts{display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:12px 0;color:#746d62;font-size:14px}
 .roomCounts div+div{border-left:1px solid var(--edge)}
 .roomCounts strong{display:block;margin-top:6px;font-size:24px;color:#38362f;font-weight:600}
-.roomPage .roomHistory>.roomCounts+p{margin:16px 0;text-align:center;font-size:15px}
-.roomPage>.arLine{min-height:68px;flex-wrap:wrap;row-gap:6px}
-.roomPage>.arLine span{min-width:0;overflow-wrap:anywhere}
-.roomPage a:focus-visible{outline:2px solid #74634a;outline-offset:-3px}
-@media(hover:hover){.roomPage :is(.roomMenu a,.roomHeading a,.roomMore):hover{background:#f3f0e9}}
-@media(prefers-reduced-motion:no-preference){.roomPage,.roomPage .roomEmpty,.roomPage .roomCounts{animation:arReveal .2s ease-out}.roomPage a{transition:background-color .18s}}
-@media(max-width:520px){.roomPage .roomMenu a{min-height:72px}.roomPage .roomHeading{gap:12px}.roomPage .roomHistory nav button{font-size:15px}}
+.arMemberPage .roomHistory>.roomCounts+p{margin:16px 0;text-align:center;font-size:15px}
+.arMemberPage>.arLine{min-height:68px;flex-wrap:wrap;row-gap:6px}
+.arMemberPage>.arLine span{min-width:0;overflow-wrap:anywhere}
+.arMemberPage a:focus-visible{outline:2px solid #74634a;outline-offset:-3px}
+@media(hover:hover){.arMemberPage :is(.roomMenu a,.roomHeading a,.roomMore):hover{background:#f3f0e9}}
+@media(prefers-reduced-motion:no-preference){.arMemberPage,.arMemberPage .roomEmpty,.arMemberPage .roomCounts{animation:arReveal .2s ease-out}.arMemberPage a{transition:background-color .18s}}
+@media(max-width:520px){.arMemberPage .roomMenu a{min-height:72px}.arMemberPage .roomHeading{gap:12px}.arMemberPage .roomHistory nav button{font-size:15px}}
+.arDesk .arMemberPage{align-self:start;justify-items:stretch}
+.arDesk .arMemberPage .roomHeading h1{margin:0}
+.arDesk .arMemberPage .roomHeading a{display:grid}
+.arDesk .arMemberPage .roomHistory nav button{padding:8px 6px;min-height:44px}
+.arDesk .arMemberPage .roomEmpty{min-height:clamp(164px,23vh,210px);gap:12px}
+.arDesk .arMemberPage .roomEmpty svg{width:32px;height:32px}
+.arDesk .arMemberPage .roomHistory .roomCounts~.roomEmpty{min-height:164px}
+.arDesk .arMemberPage .roomMore{display:flex;margin:12px 0 0}
+.arDesk .arMemberPage .roomMenu a{display:flex;background:transparent;border-radius:0}
+@media(hover:hover){.arDesk .arMemberPage .roomMenu a:hover{background:#f3f0e9}}
