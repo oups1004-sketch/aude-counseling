@@ -445,7 +445,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         <div aria-label="사업자 정보" style={{ gridColumn: "1 / -1", borderTop: "1px solid rgba(128,128,128,.25)", paddingTop: 20, fontSize: 12, lineHeight: 1.9, color: "#86877f", textAlign: "left", overflowWrap: "anywhere" }}>
           <p style={{ margin: 0 }}>아우데 심리상담센터 | 대표 노재인 | 사업자등록번호 296-94-02291</p>
           <p style={{ margin: 0 }}>사업장 소재지: 충청북도 청주시 흥덕구 오송읍 오송생명5로 202</p>
-          <p style={{ margin: 0 }}><a href="tel:01028491732" style={{ color: "inherit" }}>전화 010-2849-1732</a> | <a href={`mailto:${contactEmail}`} style={{ color: "inherit" }}>이메일 {contactEmail}</a></p>
+          <p style={{ margin: 0 }}><a href="tel:07045071330" style={{ color: "inherit" }}>전화 070-4507-1330</a> | <a href={`mailto:${contactEmail}`} style={{ color: "inherit" }}>이메일 {contactEmail}</a></p>
         </div>
         <div style={{ gridColumn: "1 / -1" }}><p>© {new Date().getFullYear()} AUDE COUNSELING</p></div>
       </footer>
