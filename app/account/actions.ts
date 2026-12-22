@@ -2,6 +2,7 @@
 
 import {cache} from "react";
 import {regionValue} from "./regions";
+import {roomReturnView} from "./room-links";
 import {contactValue,type Channel} from "./contact";
 import {channels,smsReady,sendCode,exchangeCode,consumeGrant,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
@@ -69,8 +70,10 @@ export async function submitAccount(form: FormData) {
   const preview=await admin();
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const action = form.get("action");
+  const returnView=roomReturnView(form.get("view"));
+  const viewQuery=returnView?"view="+returnView:"";
   if (!smsReady && (action==="reset" || (action==="signup" && !preview)))
-    redirect(action==="reset"?"/account?mode=reset":"/account?mode=signup");
+    redirect((action==="reset"?"/account?mode=reset":"/account?mode=signup")+(viewQuery?"&"+viewQuery:""));
   const jar = await cookies();
   if (action === "logout") {
     const token = jar.get(cookie)?.value;
@@ -134,7 +137,8 @@ export async function submitAccount(form: FormData) {
   const signup = action === "signup";
   const apply=form.get("apply");
   const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
-  const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(intent?intent+"&":"")+"error=";
+  const destination=[intent,viewQuery].filter(Boolean).join("&");
+  const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(destination?destination+"&":"")+"error=";
   const remember=action==="login"&&form.get("remember")==="yes"
   if(action==="login"&&!remember)forget()
   if(action==="login"&&contact)jar.set("aude_login_retry",JSON.stringify({column,contact,remember}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:300});
@@ -155,7 +159,7 @@ export async function submitAccount(form: FormData) {
     }).catch(()=>null);
     if(!result) redirect(back+"storage");
     if(!(await result.json()).length) redirect(back+"missing");
-    redirect("/account?mode=login&changed=1&via="+column+"&"+intent);
+    redirect("/account?mode=login&changed=1&via="+column+(destination?"&"+destination:""));
   }
   const token = randomBytes(32).toString("hex");
   const session = {session_hash:digest(token), session_until:new Date(Date.now()+3600000).toISOString()};
@@ -200,5 +204,5 @@ export async function submitAccount(form: FormData) {
   jar.delete({name:"aude_login_retry",path:"/account"});
   if(remember)jar.set(rememberKey,column==="email"&&!preview?phone:contact,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:60*60*24*30})
   jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
-  redirect(intent?"/account?"+intent:"/account");
+  redirect(destination?"/account?"+destination:"/account");
 }
