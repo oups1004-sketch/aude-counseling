@@ -46,14 +46,24 @@ function proof(channel:Channel,reset:boolean|"profile"|"convert",ticket:string,v
 
 async function deliver(channel:Channel,value:string,code:string,reset:boolean|"profile"|"convert"){
   const purpose=reset==="convert"?"계정 전환":reset==="profile"?"번호 변경":reset?"비밀번호 재설정":"회원가입";
-  const signal=AbortSignal.timeout(10000);
-  if(!secret || !key || !relayReady) return false;
-  const date=new Date().toISOString(), salt=randomUUID();
-  const mac=createHmac("sha256",secret).update(date+salt).digest("hex");
   const text="[아우데 심리상담센터] "+purpose+" 인증번호 "+code+" (3분 이내 입력)";
   const message=channel==="kakao"
     ? {to:value,type:"ATA",...(channels.sms?{from:sender,text}:{}),kakaoOptions:{pfId,templateId,disableSms:!channels.sms,variables:{"#{인증번호}":code}}}
     : {from:sender,to:value,type:"SMS",text};
+  return submitMessage(message);
+}
+
+export const reminderText="[아우데] 새 메시지를 확인해 주세요. https://www.audecounseling.com/account?view=chat";
+export function sendChatReminder(to:string){
+  if(!channels.sms || !/^010\d{8}$/.test(to)) return Promise.resolve(false);
+  return submitMessage({from:sender,to,type:"SMS",text:reminderText});
+}
+
+async function submitMessage(message:object){
+  const signal=AbortSignal.timeout(10000);
+  if(!secret || !key || !relayReady) return false;
+  const date=new Date().toISOString(), salt=randomUUID();
+  const mac=createHmac("sha256",secret).update(date+salt).digest("hex");
   const response=await fetch(sendUrl,{
     method:"POST",signal,redirect:"error",cache:"no-store",
     headers:{"Content-Type":"application/json",Authorization:`HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${mac}`,...(relayEnabled && relayToken?{"X-Aude-Relay-Token":relayToken}:{})},
