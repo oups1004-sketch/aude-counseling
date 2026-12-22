@@ -69,6 +69,7 @@ export default function Room({
   const [invite, setInvite] = useState("");
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
+  const [reminding,setReminding]=useState(false)
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   type Outgoing={id:string;key:string;body:string;failed?:boolean}
@@ -304,6 +305,20 @@ export default function Room({
           <MessagesSquare size={21} />
           {memberId ? "1:1 대화" : staff ? "내담자 상담실" : "나의 상담실"}
         </h2>
+        {staff && memberId && data?.state==="open" && data.messages.some(m=>m.sender==="office"&&!m.seen) && (
+          <button type="button" disabled={reminding||busy} style={{fontSize:13,padding:"7px 12px",whiteSpace:"nowrap",borderRadius:18}} onClick={async()=>{
+            setReminding(true)
+            setNotice("")
+            try{
+              const target={key:data.key}
+              const check=await request("remind",clientId,target)
+              if(!check.proof||!window.confirm(check.preview))return
+              await request("remind",clientId,{...target,proof:check.proof})
+              setNotice("문자 발송을 접수했어요.")
+            }catch(e){setNotice(e instanceof Error?e.message:"발송 내역을 확인해 주세요.")}
+            finally{setReminding(false)}
+          }}>{reminding?"확인 중…":"알림 다시 보내기"}</button>
+        )}
         {!memberId && !staff && data && (
           <button disabled={busy} onClick={() => perform("exit")}>
             로그아웃
