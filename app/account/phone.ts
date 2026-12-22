@@ -50,7 +50,7 @@ async function deliver(channel:Channel,value:string,code:string,reset:boolean|"p
   if(!secret || !key || !relayReady) return false;
   const date=new Date().toISOString(), salt=randomUUID();
   const mac=createHmac("sha256",secret).update(date+salt).digest("hex");
-  const text="[아우데] "+purpose+" 인증번호 "+code+" (3분 이내 입력)";
+  const text="[아우데 심리상담센터] "+purpose+" 인증번호 "+code+" (3분 이내 입력)";
   const message=channel==="kakao"
     ? {to:value,type:"ATA",...(channels.sms?{from:sender,text}:{}),kakaoOptions:{pfId,templateId,disableSms:!channels.sms,variables:{"#{인증번호}":code}}}
     : {from:sender,to:value,type:"SMS",text};
