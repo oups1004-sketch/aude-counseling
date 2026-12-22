@@ -1,3 +1,4 @@
+import {channels,sendChatReminder,reminderText} from '../../account/phone'
 import {roomTopic,wakeRoom} from '../../lib/room-events'
 import {after} from 'next/server'
 import {notify,notifyOffice} from '../../forms/delivery'
@@ -188,7 +189,7 @@ export async function POST(request: Request) {
       );
     }
     if (input.preview) {
-      if (!["read","send","seen"].includes(action)) return denied();
+      if (!(staff && action==="remind") && !["read","send","seen"].includes(action)) return denied();
       const member = staff ? null : await currentMember();
       const id = staff ? input.clientId : member?.id;
       if (!validId(id || "") || (!staff && input.memberId !== id)) return denied();
@@ -267,6 +268,24 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
     const table = preview ? "member_preview_items" : "office_messages";
     const thread = "client_id=eq." + id + (preview ? "&kind=eq.chat" : "");
     const key = digest((preview ? "preview:" : "room:") + id);
+    if (action==="remind" && staff && preview && active && input.key===key) {
+      if(!channels.sms)return reply({error:"문자 발송 설정을 확인해 주세요."},409)
+      const [member]=await rows('aude_members?select=name,phone&id=eq.'+id+'&preview=is.false&withdrawn_at=is.null&phone_verified_at=not.is.null')
+      const phone=String(member?.phone||'').replace(/[ -]/g,'')
+      if(!/^010\d{8}$/.test(phone))return reply({error:"인증된 휴대전화가 있는 실제 회원에게만 보낼 수 있어요."},409)
+      const filter=table+'?'+thread+'&sender=eq.office&seen=eq.false'
+      const [first]=await rows(filter+'&select=id,details&order=sent_at.asc,id.asc&limit=1')
+      if(!first)return reply({error:"이미 모든 메시지를 확인했어요."},409)
+      const last=first.details?.manualReminderAt
+      if(last && Date.now()-Date.parse(last)<60000)return reply({error:"방금 재알림을 요청했어요. 1분 후 다시 시도해 주세요."},429)
+      const proof=digest([key,phone,first.id,last||''].join(':'))
+      if(!input.proof)return reply({proof,preview:member.name+'님 (끝자리 '+phone.slice(-4)+')에게 아래 문자를 보낼까요?\n\n'+reminderText})
+      if(input.proof!==proof)return reply({error:"수신자 또는 읽음 상태가 변경됐어요. 다시 확인해 주세요."},409)
+      const [claimed]=await rows(filter+'&id=eq.'+first.id+'&details->>manualReminderAt='+(last?'eq.'+encodeURIComponent(last):'is.null'),'PATCH',{details:{...first.details,manualReminderAt:new Date().toISOString()}})
+      if(!claimed)return reply({error:"이미 읽었거나 다른 발송 요청이 있어요."},409)
+      const accepted=await sendChatReminder(phone).catch(()=>false)
+      return accepted?reply({ok:true}):reply({error:"접수 여부를 확인하지 못했어요. 솔라피 발송 내역을 확인해 주세요."},502)
+    }
     if (action === "read") {
       let cursor = "";
       if (input.before) {
@@ -358,8 +377,13 @@ async function conversation(input: Record<string, any>, id:string, staff:boolean
     );
     if(inserted.length)after(()=>wakeRoom(key,preview))
     if(preview&&inserted.length)after(async()=>{
+      if(staff){
+        const [first]=await rows(table+'?'+thread+'&sender=eq.office&seen=eq.false&select=id&order=sent_at.asc,id.asc&limit=1').catch(()=>[])
+        if(first?.id===input.id)await notify(id,'MESSAGE',input.id).catch(()=>false)
+        return
+      }
       const recent=await rows(table+'?'+thread+'&sender=eq.'+message.sender+'&select=id&sent_at=gte.'+encodeURIComponent(new Date(Date.now()-300000).toISOString())+'&order=sent_at.asc,id.asc&limit=1').catch(()=>[])
-      if(recent[0]?.id===input.id)await (staff?notify(id,'MESSAGE',input.id):notifyOffice(id,input.id)).catch(()=>false)
+      if(recent[0]?.id===input.id)await notifyOffice(id,input.id).catch(()=>false)
     })
     const saved=inserted[0]
     return reply({ok:true,message:saved?{id:saved.id,body:message.body,sender:message.sender,sent_at:saved.sent_at,seen:!!saved.seen,details:saved.details?.ext?{ext:saved.details.ext}:undefined}:undefined})
