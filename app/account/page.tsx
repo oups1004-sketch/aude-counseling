@@ -5,6 +5,7 @@ import {cookies} from "next/headers";
 import Region from "./Region";
 import {Privacy} from "../Privacy";
 import MemberRoom from "./MemberRoom";
+import {roomReturnView} from "./room-links";
 import PhoneField from "./PhoneField";
 import {smsReady,channels} from "./phone";
 import { admin } from "../lib/tat";
@@ -32,7 +33,8 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   const reset = mode === "reset";
   const legacy=!signup&&!reset&&via==="email"&&!preview;
   const needsCode=!smsReady&&(legacy||reset||(signup&&!preview))
-  const suffix=intent?"&apply="+intent:"";
+  const returnView=roomReturnView(view);
+  const suffix=(intent?"&apply="+intent:"")+(returnView?"&view="+returnView:"");
   const member = await currentMember();
   const jar=await cookies()
   const remembered=jar.get(preview?'aude_preview_id':'aude_login_id')?.value||''
@@ -52,6 +54,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
       {preview&&!signup&&!reset&&<p role="status">테스트 회원으로 로그인합니다.</p>}
       <form action={submitAccount}>
         <input type="hidden" name="apply" value={intent}/>
+        <input type="hidden" name="view" value={returnView}/>
         {signup && <label>이름<input name="name" autoComplete="name" placeholder="이름" required maxLength={40}/></label>}
         {signup && <>
           <fieldset><legend>생년월일</legend><div className="birthFields">
