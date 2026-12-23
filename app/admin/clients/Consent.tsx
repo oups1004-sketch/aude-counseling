@@ -19,10 +19,12 @@ export default async function Consent({id,error}:{id:string;error?:string}){
  <button className="consentPrimary">동의서 요청하기</button>
  </form>:<>
  <dl><dt>요청일</dt><dd>{date(p.created_at)}</dd>
- {p.signed_at?<><dt>서명일</dt><dd>{new Date(p.signed_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</dd><dt>서명자</dt><dd>{receipt?.name||'—'}</dd></>:<><dt>상태</dt><dd>서명 대기</dd></>}</dl>
+ <dt>진행 상태</dt><dd><span className="signatureState" data-done={!!p.signed_at}>{p.signed_at?'서명 완료':'서명 대기'}</span></dd>
+ {p.signed_at?<><dt>서명일</dt><dd>{new Date(p.signed_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</dd><dt>서명자</dt><dd>{receipt?.name||'—'}</dd></>:<><dt>작성 위치</dt><dd>내 상담실 · 서류함</dd></>}</dl>
  {p.signed_at?<div className="consentLinks"><a target="_blank" rel="noopener" href={url}>동의서 열람</a><a target="_blank" rel="noopener" className="consentPrimary" href={url+'&print=1'}>PDF 저장</a></div>:<>
+ <div className="consentLinks"><a target="_blank" rel="noopener" href={url}>동의서 미리보기 ↗</a></div>
  {p.delivery&&<small>{p.delivery}</small>}
- <div className="consentPending">{m&&<Dispatch preferred={m.mode} name={m.name} docs={[]} ready={m.ready} action={send.bind(null,id)} retry={p.id}/>}
+ <div className="consentPending">{m?<Dispatch preferred={m.mode} name={m.name} docs={[]} ready={m.ready} action={send.bind(null,id)} retry={p.id}/>:<small>알림 설정을 불러오지 못했습니다.</small>}
  <details><summary aria-label="요청 관리">···</summary><form action={cancel.bind(null,id,p.id)}><button type="submit">동의서 요청 취소 확정</button></form></details></div>
  </>}
  </>}
