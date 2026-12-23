@@ -48,7 +48,7 @@ type Client = {
 
 const statuses = ["진행", "휴식", "종결"];
 
-type Context={filesAction?:()=>Promise<React.ReactNode>;signature?:string;documentsAction?:()=>Promise<React.ReactNode>;papersAction?:()=>Promise<React.ReactNode>;openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
+type Context={pendingCases?:string[];filesAction?:()=>Promise<React.ReactNode>;signature?:string;documentsAction?:()=>Promise<React.ReactNode>;papersAction?:()=>Promise<React.ReactNode>;openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
 export default function Directory(ctx:Context) {
   const [unread, setUnread] = useState<string[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -150,7 +150,7 @@ export default function Directory(ctx:Context) {
             const fresh=unreadIds.has(client.id)
             const info=[displayPhone(client.contact)||'보기','보기',client.sessionCount+'회기',(client.tests?.length||0)+'건',client.balance||'보기',fresh?'새 메시지':'열기']
             return <div className="caseLaunch" key={client.id}>
-              <button onClick={()=>open(client,0)}><strong>{hit(client.name,query)}</strong><small>{hit(client.clientCode,query)} · {client.status==='진행'?'상담 중':client.status}</small><div className="caseServiceTags">{(client.serviceTypes||[]).map(t=><span key={t} data-service={t}>{t}</span>)}</div></button>
+              <button onClick={()=>open(client,0)}><strong>{hit(client.name,query)}{ctx.pendingCases?.includes(client.id)&&<span style={{display:'inline-block',marginInlineStart:6,verticalAlign:'middle',fontSize:11,fontWeight:600,lineHeight:1.6,padding:'1px 6px',borderRadius:6,color:'#85500a',background:'#fff0d7',whiteSpace:'nowrap'}}>동의서 대기</span>}</strong><small>{hit(client.clientCode,query)} · {client.status==='진행'?'상담 중':client.status}</small><div className="caseServiceTags">{(client.serviceTypes||[]).map(t=><span key={t} data-service={t}>{t}</span>)}</div></button>
               {labels.map((label,i)=>{
                 const Icon=icons[i]
                 return <button key={label} aria-label={client.name+' '+label+' '+info[i]} onClick={()=>open(client,i)}>
