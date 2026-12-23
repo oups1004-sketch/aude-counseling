@@ -169,21 +169,35 @@ body:has(.caseDrawer[open]){overflow:hidden}
 .officeFrame .journeyTasks button{border-radius:9px;background:#ebf2ff;color:#205bb1;font-size:12px;line-height:1.4;font-weight:600;padding:8px 10px;white-space:nowrap}
 .officeFrame .journeyTasks button.newChat{background:#245fd0;color:white}
 .officeFrame .journeyTasks button:hover{box-shadow:inset 0 0 0 1px #82a8e8}
-@container (max-width:800px){
- .journey{display:block;padding:0 12px}
- .officeFrame .journey button.journeyMain{width:100%;grid-template-columns:1fr 1fr;gap:8px;padding:16px 0 6px}
- .journeyTrack{grid-column:1/-1;margin:0 9px}
- .journeyTasks{flex-direction:row;justify-content:center;flex-wrap:wrap;padding-bottom:14px}
- .journeyTasks:empty{display:none}
- .officeFrame .journeyTasks button{min-height:36px}
-}
-@container (max-width:360px){
- .journeyPoint b{font-size:11px}
- .journeyPoint small{font-size:10px}
- .journeyPoint:first-child>span{left:0}
- .journeyPoint:last-child>span{right:0}
-}
 
+.journey .journeyTasks{width:96px;flex:none}
+@container (max-width:800px){
+ .journey{padding:0 8px;gap:6px}
+ .officeFrame .journey button.journeyMain{grid-template-columns:minmax(104px,19%) minmax(100px,19%) minmax(0,1fr);gap:6px;padding:7px 0}
+ .journey .journeyTrack{height:100px;padding-inline:14px}
+ .journey .journeyTasks{width:82px;min-width:0}
+ .officeFrame .journeyTasks button{padding:8px 3px;min-height:36px}
+ .journey .journeyPoint b{font-size:11.5px}
+ .journey .journeyWho,.journey .journeyBio{font-size:11.5px;gap:3px}
+}
+@container (max-width:559px){
+ .journey .journeyBio{display:none}
+ .officeFrame .journey button.journeyMain{grid-template-columns:106px minmax(0,1fr)}
+}
+@container (max-width:429px){
+ .journey{display:grid;grid-template-columns:100%;gap:0}
+ .officeFrame .journey button.journeyMain{width:100%;grid-template-columns:96px minmax(0,1fr);padding:6px 0;gap:3px}
+ .journey .journeyTasks{width:auto;flex-direction:row;justify-content:flex-end;flex-wrap:wrap;padding:0 6px 10px}
+ .journey .journeyTasks:empty{display:none}
+ .officeFrame .journeyTasks button{padding-inline:12px}
+ .journey .journeyPoint b{font-size:11px}
+ .journey .journeyPoint small{font-size:10px}
+ .journey .journeyWho{font-size:11px}
+}
+@container (max-width:379px){
+ .journey .journeyPoint:has(~.journeyPoint ~.journeyPoint ~.journeyPoint){display:none}
+ .journey .journeyPoint:nth-last-child(3):before{left:50%}
+}
 .caseSheet,.caseSheet>div,.caseHistory{min-width:0}
 .caseHistory{margin:20px 0 16px;border:1px solid #e1eaf6;border-radius:16px;background:linear-gradient(180deg,#f7faff,#fff);padding:16px 0 6px;max-width:100%;container-type:inline-size}
 .caseHistory .historyTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;font-size:15px;color:#213852}
