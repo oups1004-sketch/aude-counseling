@@ -71,6 +71,33 @@ async function getRows(id="") {
   return (await response.json()) as DbRow[];
 }
 
+async function timelineProfiles(){
+  async function pages<T>(path:string){
+    const all:T[]=[]
+    for(;;){
+      const rows:T[]=await (await supabaseAdminRequest('/rest/v1/'+path+'&order=id&limit=500&offset='+all.length)).json()
+      all.push(...rows)
+      if(rows.length<500)return all
+    }
+  }
+  const [members,forms]=await Promise.all([
+    pages<{id:string;linked_case:string;gender:string;birth_date:string;region:string;created_at:string;case_no:string}>('aude_members?select=id,linked_case,gender,birth_date,region,created_at,case_no&linked_case=not.is.null&withdrawn_at=is.null'),
+    pages<{client_id:string;created_at:string;signed_at:string|null}>('aude_form_packets?select=client_id,created_at,signed_at&cancelled_at=is.null&titles=like.*'+encodeURIComponent('개인심리상담')+'*')
+  ])
+  const latest=new Map<string,typeof forms[number]>()
+  for(const f of forms){
+    const old=latest.get(f.client_id)
+    if(!old||(!!old.signed_at===!!f.signed_at?old.created_at<f.created_at:!!f.signed_at))latest.set(f.client_id,f)
+  }
+  return new Map(members.map(m=>{
+    const f=latest.get(m.id)
+    const today=new Date(Date.now()+32400000).toISOString().slice(0,10)
+    const b=m.birth_date
+    const age=b?Number(today.slice(0,4))-Number(b.slice(0,4))-Number(today.slice(5)<b.slice(5)):null
+    return [m.linked_case,{age,gender:m.gender,region:m.region,joined:m.created_at,code:m.case_no,requested:f?.created_at,signed:f?.signed_at}] as const
+  }))
+}
+
 export async function GET(request: Request) {
   if (!(await authorized())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -84,9 +111,12 @@ export async function GET(request: Request) {
     }
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
-    const [rows, operations, requests] = await Promise.all([getRows(detail), getOperations(detail||undefined),
-      supabaseAdminRequest('/rest/v1/aude_request_queue?select=linked_case,body&state=in.('+encodeURIComponent('등록,접수,확정')+')&linked_case='+(detail?'eq.'+detail:'not.is.null')+'&limit=1000').then(r=>r.json()).catch(()=>[])
+    const timeline=request?.url&&new URL(request.url).searchParams.get("view")==="timeline"&&!detail
+    const [profiles,rows, operations, requests] = await Promise.all([timeline?timelineProfiles().catch(()=>null):null,getRows(detail), getOperations(detail||undefined),
+      supabaseAdminRequest('/rest/v1/aude_request_queue?select=linked_case,sent_at,body&state=in.('+encodeURIComponent('등록,접수,확정')+')&linked_case='+(detail?'eq.'+detail:'not.is.null')+'&limit=1000').then(r=>r.json()).catch(()=>[])
     ]);
+    const applied=new Map<string,string>()
+    if(Array.isArray(requests))for(const r of requests)if(r.sent_at&&r.linked_case&&/^(개인상담|심리검사|맞춤형 검사)/.test(r.body)&&(!applied.has(r.linked_case)||applied.get(r.linked_case)!<r.sent_at))applied.set(r.linked_case,r.sent_at)
     const requestTypes=new Map<string,Set<string>>()
     if(Array.isArray(requests))for(const r of requests){if(!r.linked_case||typeof r.body!=='string')continue;const types=requestTypes.get(r.linked_case)||new Set<string>();if(r.body.startsWith('개인상담'))types.add('개인상담');else if(/심리검사|맞춤형 검사|해석상담/.test(r.body))types.add('심리검사');requestTypes.set(r.linked_case,types)}
 
@@ -126,7 +156,15 @@ export async function GET(request: Request) {
       const serviceTypes:string[]=[]
       if(requestTypes.get(id)?.has('개인상담')||/개인상담|온라인|대면상담/.test(service||'')||counseling.some(r=>!['취소','불참'].includes(r.data.status||''))||item.assessments.some(a=>a?.usage==='개인상담 중 심리검사'))serviceTypes.push('개인상담')
       if(requestTypes.get(id)?.has('심리검사')||/심리검사|해석상담|맞춤형 검사/.test(service||'')||item.assessments.some(a=>!a?.deletedAt&&a?.usage==='심리검사 신청'))serviceTypes.push('심리검사')
-      const summary={serviceTypes,balance:balances.get(id)||"내역 없음",lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
+      const history=timeline?{
+        profile:profiles?.get(id),registered:item.createdAt,applied:applied.get(id),
+        recent:counseling.filter(r=>r.data.status==='완료'&&r.data.startAt).sort((a,b)=>Date.parse(a.data.startAt!)-Date.parse(b.data.startAt!)).slice(-3).map(({data})=>({date:data.startAt,no:data.sessionNo})),
+        reserved:next?.data.startAt,
+        interpreted:own.filter(r=>r.data.kind==='해석상담'&&r.data.status==='완료').map(r=>r.data.startAt).sort().at(-1),
+        sent:item.assessments.filter(a=>a&&!a.deletedAt&&a.status!=='발송 전'&&a.date).map(a=>a.date).sort().at(-1),
+        paid:balances.get(id)==='수납 완료'?operations.filter(r=>r.data.clientId===id&&r.data.type==='aude-charge'&&!r.data.archived).flatMap(r=>(r.data.payments||[]).filter(p=>!p.voided).map(p=>p.date)).sort().at(-1):undefined
+      }:undefined
+      const summary={history,serviceTypes,balance:balances.get(id)||"내역 없음",lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
       return {...(detail?{...item,serviceTypes,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: byClient.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
