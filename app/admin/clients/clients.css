@@ -131,3 +131,14 @@ body:has(.caseDrawer[open]){overflow:hidden}
 .caseShared>summary{cursor:pointer;font-weight:600;padding:18px 0 0;color:#465e7b}
 .caseShared #documents>h2{display:none}
 @media(max-width:520px){.officeFrame .caseDetail button.consentChip{min-height:38px}.officeFrame .caseDetail dialog.consentDialog{padding:18px}}
+
+.consentBody dl{align-items:center}
+.consentBody .signatureState{display:inline-block;padding:4px 10px;border-radius:20px;font-size:13px;font-weight:650;background:#fff0d7;color:#85500a}
+.consentBody .signatureState[data-done=true]{background:#e2f5ec;color:#186346}
+.consentBody .consentLinks+small{display:block;margin-top:10px;overflow-wrap:anywhere}
+.consentBody .consentPending{margin-top:10px}
+.consentPending details.notifyAgain{width:100%;min-width:0}
+.consentPending details.notifyAgain>summary{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #b6cff5;border-radius:12px;background:#e9f2ff;color:#194fa8;padding:12px 6px;font-weight:600;cursor:pointer}
+.consentPending details.notifyAgain>summary:hover{background:#dceaff}
+.consentPending details.notifyAgain:not([open])>.dispatch{display:none}
+.consentPending details.notifyAgain[open]>summary{margin-bottom:12px}
