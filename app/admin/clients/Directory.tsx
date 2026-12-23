@@ -74,6 +74,8 @@ function progress(c:Client){
 }
 
 type Client = {
+  milestones?:{label:string;date:string}[]
+  formsUnavailable?:boolean
   history?:HistoryData;
   id: string;
   balance?:string; charges?: {id:string;title:string;date?:string;status:string;net:number;due:number;payments:{date:string;method:string;direction:string;amount:number}[]}[];
@@ -243,6 +245,61 @@ export default function Directory(ctx:Context) {
     </main>
   );
 }
+function CaseHistory({client,signature}:{client:Client;signature?:string}){
+  const rail=useRef<HTMLDivElement>(null)
+  const drag=useRef<{id:number;x:number;left:number}|null>(null)
+  const [overflow,setOverflow]=useState(false)
+  const steps=[...(client.milestones||[])]
+  if(['휴식','종결'].includes(client.status))steps.push({label:client.status,date:''})
+  else if(signature==='서명 대기')steps.push({label:'서명 대기',date:''})
+  useEffect(()=>{
+    const el=rail.current
+    if(!el)return
+    let pinned=true
+    function measure(){
+      if(!el)return
+      setOverflow(el.scrollWidth>el.clientWidth+1)
+      if(pinned)el.scrollLeft=el.scrollWidth
+    }
+    const onScroll=()=>{pinned=el.scrollWidth-el.clientWidth-el.scrollLeft<3}
+    measure()
+    const observer=new ResizeObserver(measure)
+    observer.observe(el)
+    el.addEventListener('scroll',onScroll)
+    return ()=>{observer.disconnect();el.removeEventListener('scroll',onScroll)}
+  },[client.id,steps.length])
+  if(!steps.length)return null
+  return <section className="caseHistory">
+    <div className="historyTitle"><strong>상담 진행 현황</strong>{overflow&&<small>좌우로 넘겨 보기 ↔</small>}</div>
+    {client.formsUnavailable&&<small>동의서 이력을 불러오지 못했습니다.</small>}
+    <div ref={rail} className="historyRail" role="region" aria-label="전체 진행 이력" tabIndex={overflow?0:-1} data-overflow={overflow}
+      onPointerDown={e=>{
+        if(!overflow||e.pointerType==='touch'||e.button!==0)return
+        const el=e.currentTarget
+        drag.current={id:e.pointerId,x:e.clientX,left:el.scrollLeft}
+        el.setPointerCapture(e.pointerId)
+        el.dataset.dragging='true'
+      }}
+      onPointerMove={e=>{
+        const start=drag.current
+        if(start&&start.id===e.pointerId)e.currentTarget.scrollLeft=start.left+start.x-e.clientX
+      }}
+      onLostPointerCapture={e=>{drag.current=null;e.currentTarget.dataset.dragging='false'}}
+      onKeyDown={e=>{
+        const el=e.currentTarget
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+        e.preventDefault()
+        el.scrollLeft=e.key==='Home'?0:e.key==='End'?el.scrollWidth:el.scrollLeft+(e.key==='ArrowRight'?104:-104)
+      }}>
+      <div className="journeyTrack" role="list">
+        {steps.map((step,i)=><span role="listitem" className="journeyPoint" key={i} aria-current={i===steps.length-1?'step':undefined}>
+          <span style={{textAlign:'center'}}><b>{step.label}</b><small>{stamp(step.date,true)||'현재'}</small></span>
+        </span>)}
+      </div>
+    </div>
+  </section>
+}
+
 function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessmentsChange }: { ctx:Context; client: Client; busy: boolean; setBusy: (v: boolean) => void; onClose: () => void; onSaved: () => void; onAssessmentsChange:(records:AssessmentRecord[])=>void }) {
   const inDrawer=useContext(Drawer)
   const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":detailTabs.find(t=>t===ctx.initialTab)||"기본정보")
@@ -306,6 +363,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     <div className="caseSheet">
     <div hidden={tab!=="기본정보"}>
     <div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
+    {tab==="기본정보"&&<CaseHistory client={client} signature={ctx.signature}/>}
     <div className="caseActions">{statuses.filter(v=>v!==status).map(v=><button key={v} data-state={v} disabled={busy} onClick={()=>transition(v)}>{v==='진행'?'상담 재개':v}</button>)}<button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
     {ctx.filesAction&&<details className="caseShared" open={files} onToggle={e=>setFiles(e.currentTarget.open)}><summary>공유 파일</summary><CasePapers active={files} loadAction={ctx.filesAction}/></details>}
     </div>
