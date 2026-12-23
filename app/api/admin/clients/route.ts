@@ -98,6 +98,12 @@ async function timelineProfiles(){
   }))
 }
 
+async function caseForms(id:string){
+  const [member]=await (await supabaseAdminRequest('/rest/v1/aude_members?select=id&withdrawn_at=is.null&linked_case=eq.'+id)).json()
+  if(!member)return []
+  return (await supabaseAdminRequest('/rest/v1/aude_form_packets?select=created_at,signed_at&cancelled_at=is.null&titles=like.*'+encodeURIComponent('개인심리상담')+'*&client_id=eq.'+member.id)).json()
+}
+
 export async function GET(request: Request) {
   if (!(await authorized())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -112,7 +118,7 @@ export async function GET(request: Request) {
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
     const timeline=request?.url&&new URL(request.url).searchParams.get("view")==="timeline"&&!detail
-    const [profiles,rows, operations, requests] = await Promise.all([timeline?timelineProfiles().catch(()=>null):null,getRows(detail), getOperations(detail||undefined),
+    const [forms,profiles,rows, operations, requests] = await Promise.all([detail?caseForms(detail).catch(()=>null):[],timeline?timelineProfiles().catch(()=>null):null,getRows(detail), getOperations(detail||undefined),
       supabaseAdminRequest('/rest/v1/aude_request_queue?select=linked_case,sent_at,body&state=in.('+encodeURIComponent('등록,접수,확정')+')&linked_case='+(detail?'eq.'+detail:'not.is.null')+'&limit=1000').then(r=>r.json()).catch(()=>[])
     ]);
     const applied=new Map<string,string>()
@@ -164,8 +170,51 @@ export async function GET(request: Request) {
         sent:item.assessments.filter(a=>a&&!a.deletedAt&&a.status!=='발송 전'&&a.date).map(a=>a.date).sort().at(-1),
         paid:balances.get(id)==='수납 완료'?operations.filter(r=>r.data.clientId===id&&r.data.type==='aude-charge'&&!r.data.archived).flatMap(r=>(r.data.payments||[]).filter(p=>!p.voided).map(p=>p.date)).sort().at(-1):undefined
       }:undefined
+      const milestones:{label:string;date:string}[]=[]
+      if(detail){
+        const add=(label:string,date?:string)=>{if(date&&Number.isFinite(Date.parse(date)))milestones.push({label,date})}
+        if(Array.isArray(requests))for(const r of requests){
+          if(r.linked_case===id&&/^(개인상담|심리검사|맞춤형 검사)/.test(r.body))add(r.body.startsWith('개인상담')?'상담 신청':'검사 신청',r.sent_at)
+        }
+        if(!milestones.length)add('등록',item.createdAt)
+        for(const f of forms||[]){
+          add('동의 요청',f.created_at)
+          add('서명 완료',f.signed_at)
+        }
+        const day=(v:string)=>new Date(Date.parse(v)+32400000).toISOString().slice(0,10)
+        const recorded=new Set<string>()
+        for(const {data:d} of own){
+          if(!d.startAt||!Number.isFinite(Date.parse(d.startAt))||!['완료','예약'].includes(d.status||''))continue
+          const done=d.status==='완료'
+          const base=d.kind==='개인상담'?(d.sessionNo?d.sessionNo+'회기':'상담'):d.kind==='해석상담'?'해석':'검사'
+          add(base+(done?' 완료':' 예정'),d.startAt)
+          if(done&&d.kind==='개인상담')recorded.add(day(d.startAt)+'/'+(d.sessionNo||''))
+        }
+        for(const r of item.sessions as SessionRecord[]){
+          if(!r.date||!Number.isFinite(Date.parse(r.date)))continue
+          const key=day(r.date)+'/'
+          if(!recorded.has(key+r.sessionNo)&&!recorded.has(key))add((r.sessionNo?r.sessionNo+'회기':'상담')+' 기록',r.date)
+        }
+        const testsSeen=new Set<string>()
+        for(const a of item.assessments){
+          if(!a||a.deletedAt)continue
+          for(const [label,date] of [['검사 발송',a.status==='발송 전'?null:a.date],['검사 완료',a.completedDate],['결과 전달',a.reportSentDate]]){
+            if(date&&!testsSeen.has(label+date)){add(label,date);testsSeen.add(label+date)}
+          }
+        }
+        const paidSeen=new Set<string>()
+        for(const {data:d} of operations){
+          if(d.type!=='aude-charge'||d.clientId!==id||d.archived)continue
+          for(const p of d.payments||[]){
+            if(p.voided||p.batchId&&paidSeen.has(p.batchId+p.direction))continue
+            if(p.batchId)paidSeen.add(p.batchId+p.direction)
+            add(p.direction==='refund'?'환불':'수납',p.date)
+          }
+        }
+        milestones.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))
+      }
       const summary={history,serviceTypes,balance:balances.get(id)||"내역 없음",lastDate,nextNo:next?.data.sessionNo,examStage,examDate:interpretation?.data.startAt,id,name,contact,clientCode,status,service,sessionCount,completed,booked,tests}
-      return {...(detail?{...item,serviceTypes,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: byClient.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
+      return {...(detail?{...item,milestones,formsUnavailable:forms===null,serviceTypes,charges:operations.filter(r=>r.data.type==="aude-charge"&&r.data.clientId===id).map(({id,data:d})=>({id,title:d.title,date:d.date,status:chargeStatus(d),...chargeTotals(d),payments:(d.payments||[]).filter(p=>!p.voided).map(({date,method,direction,amount})=>({date,method,direction,amount}))}))}:summary), nextSessionAt: byClient.has(row.id) ? next?.data.startAt || null : item.nextSessionAt};
     });
     return NextResponse.json(clients);
   } catch (error) {
