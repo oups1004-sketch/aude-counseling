@@ -3,10 +3,9 @@ import OfficeSegments from '../OfficeSegments'
 import ScrollList from '../ScrollList'
 
 import {createContext,useContext,useRef} from 'react'
-import {UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare,Maximize2,Minimize2,X} from 'lucide-react'
+import {Maximize2,Minimize2,X} from 'lucide-react'
 const labels=['기본정보','신청서','상담기록','심리검사','수납 내역','1:1 대화']
 const detailTabs=labels
-const icons=[UserRound,ClipboardList,NotebookPen,ChartNoAxesColumn,Wallet,MessagesSquare]
 import './case-actions.css'
 import CasePapers from './CasePapers'
 const Drawer=createContext<null|((status?:string)=>void)>(null)
@@ -23,7 +22,59 @@ const AssessmentRecords=dynamic(()=>import("../AssessmentRecords"))
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 type SessionRecord = { id: string; date: string; sessionNo: number; summary: string; nextPlan: string };
+type HistoryData={
+ profile?:{age?:number;gender?:string;region?:string;joined?:string;code?:string;requested?:string;signed?:string}
+ applied?:string;registered?:string;reserved?:string;recent?:{date:string;no?:number}[];sent?:string;interpreted?:string;paid?:string
+}
+function stamp(value?:string,full=false){
+ if(!value)return ''
+ const d=new Date(value)
+ if(!Number.isFinite(d.getTime()))return ''
+ return new Date(d.getTime()+32400000).toISOString().slice(full?0:5,10).replaceAll('-','.')
+}
+function progress(c:Client){
+ const h=c.history||{},m=h.profile
+ const active=!['휴식','종결'].includes(c.status)
+ const exam=c.serviceTypes?.includes('심리검사')&&!c.serviceTypes.includes('개인상담')
+ const steps:{label:string;date?:string}[]=[]
+ const add=(label:string,date?:string)=>steps.push({label,date})
+ const recent=h.recent||[]
+ const due=c.balance==='미수납'||c.balance==='일부 수납'||c.balance==='내역 보기'
+ const waiting=m?.requested&&!m.signed
+ let action='',tab=0
+ if(!exam&&recent.length){
+   recent.forEach((r,i)=>add((r.no||((c.completed||recent.length)-recent.length+i+1))+'회기',r.date))
+ }else{
+   add(h.applied?'신청':'등록',h.applied||h.registered)
+   if(!exam&&m?.requested)add('동의 요청',m.requested)
+   if(!exam&&m?.signed)add('서명 완료',m.signed)
+   if(h.paid)add('수납 완료',h.paid)
+   steps.sort((a,b)=>Date.parse(a.date!)-Date.parse(b.date!))
+ }
+ if(exam){
+   if(h.sent)add('검사 발송',h.sent)
+   if(h.paid&&h.sent)steps.sort((a,b)=>Date.parse(a.date!)-Date.parse(b.date!))
+   if(c.examDate)add('해석 예정',c.examDate)
+   else if(c.examStage==='해석 완료'||(!c.examStage&&h.interpreted))add('해석 완료',h.interpreted)
+   else add(c.examStage||'검사 대기')
+ }else{
+   if(h.reserved)add((c.nextNo||((c.completed||0)+1))+'회기 예정',h.reserved)
+   if(waiting)add('서명 대기')
+   else if(active&&!h.reserved){
+     if(!recent.length&&m&&!m.requested)add('동의 필요')
+     else add(recent.length?'다음 일정':'일정 미정')
+   }
+ }
+ if(!active)add(c.status)
+ else if(!exam&&m&&!m.signed){action=waiting?'다시 알림':'동의서 요청';tab=-1}
+ else if(due){action='수납 확인';tab=4}
+ else if(exam&&steps.at(-1)?.label!=='해석 완료'){action='검사 관리';tab=3}
+ else if(!exam&&!h.reserved){action='일정 조율';tab=5}
+ return {steps:steps.slice(-5),action,tab,due}
+}
+
 type Client = {
+  history?:HistoryData;
   id: string;
   balance?:string; charges?: {id:string;title:string;date?:string;status:string;net:number;due:number;payments:{date:string;method:string;direction:string;amount:number}[]}[];
   clientCode: string;
@@ -48,7 +99,7 @@ type Client = {
 
 const statuses = ["진행", "휴식", "종결"];
 
-type Context={pendingCases?:string[];filesAction?:()=>Promise<React.ReactNode>;signature?:string;documentsAction?:()=>Promise<React.ReactNode>;papersAction?:()=>Promise<React.ReactNode>;openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
+type Context={filesAction?:()=>Promise<React.ReactNode>;signature?:string;documentsAction?:()=>Promise<React.ReactNode>;papersAction?:()=>Promise<React.ReactNode>;openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
 export default function Directory(ctx:Context) {
   const [unread, setUnread] = useState<string[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -60,7 +111,7 @@ export default function Directory(ctx:Context) {
   const [content,render]=useState<React.ReactNode>(null)
   const [wide,expand]=useState(false)
   async function open(client:Client,index:number){
-    const tab=labels[index]
+    const tab=index===-1?"papers":labels[index]
     if(!ctx.openAction)return router.push('/admin/clients?client='+client.id+'&tab='+encodeURIComponent(tab))
     void officeFetch('/api/admin/clients?client='+client.id).catch(()=>{})
     const token=++serial.current
@@ -95,7 +146,7 @@ export default function Directory(ctx:Context) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await officeFetch("/api/admin/clients"+(ctx.detail?"?client="+ctx.detail:""), { cache: "no-store" });
+    const response = await officeFetch("/api/admin/clients"+(ctx.detail?"?client="+ctx.detail:"?view=timeline"), { cache: "no-store" });
     if (response.status === 401) return setAuth("login");
     if (!response.ok) throw new Error("load failed");
     const list: Client[] = await response.json();
@@ -123,7 +174,7 @@ export default function Directory(ctx:Context) {
     const groups=new Map<string,Client[]>()
     for(const c of clients){
       if(serviceFilter!=='전체'&&!c.serviceTypes?.includes(serviceFilter))continue
-      if(!matches(query,c.clientCode,c.name,c.contact,c.service))continue
+      if(!matches(query,c.clientCode,c.name,c.contact,c.service,c.history?.profile?.code))continue
       const key=statuses.includes(c.status)?c.status:'진행'
       const group=groups.get(key)
       if(group)group.push(c)
@@ -148,16 +199,33 @@ export default function Directory(ctx:Context) {
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"||serviceFilter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <ScrollList box={box}>{filtered.map(client=>{
             const fresh=unreadIds.has(client.id)
-            const info=[displayPhone(client.contact)||'보기','보기',client.sessionCount+'회기',(client.tests?.length||0)+'건',client.balance||'보기',fresh?'새 메시지':'열기']
-            return <div className="caseLaunch" key={client.id}>
-              <button onClick={()=>open(client,0)}><strong>{hit(client.name,query)}{ctx.pendingCases?.includes(client.id)&&<span style={{display:'inline-block',marginInlineStart:6,verticalAlign:'middle',fontSize:11,fontWeight:600,lineHeight:1.6,padding:'1px 6px',borderRadius:6,color:'#85500a',background:'#fff0d7',whiteSpace:'nowrap'}}>동의서 대기</span>}</strong><small>{hit(client.clientCode,query)} · {client.status==='진행'?'상담 중':client.status}</small><div className="caseServiceTags">{(client.serviceTypes||[]).map(t=><span key={t} data-service={t}>{t}</span>)}</div></button>
-              {labels.map((label,i)=>{
-                const Icon=icons[i]
-                return <button key={label} aria-label={client.name+' '+label+' '+info[i]} onClick={()=>open(client,i)}>
-                  <span><Icon size={16} strokeWidth={1.65}/>{label}</span>
-                  <small data-alert={i===5&&fresh||i===4&&client.balance==='미수납'}>{info[i]}</small>
-                </button>
-              })}
+            const {steps,action,tab,due}=progress(client)
+            const m=client.history?.profile
+            const demographics=[m?.gender,m?.age!=null?'만 '+m.age+'세':''].filter(Boolean).join(' · ')
+            return <div className="journey" key={client.id}>
+              <button className="journeyMain" type="button" onClick={()=>open(client,0)}>
+                <span className="journeyWho">
+                  <strong>{hit(client.name,query)}</strong>
+                  <span>{displayPhone(client.contact)||'—'}</span>
+                  <span className="caseServiceTags">{client.serviceTypes?.map(t=><span key={t} data-service={t}>{t}</span>)}</span>
+                </span>
+                <span className="journeyBio">
+                  <b>{hit(m?.code||client.clientCode,query)}</b>
+                  {m?.joined&&<span>가입 {stamp(m.joined,true)}</span>}
+                  <span>{demographics||'—'}</span><span>{m?.region||'—'}</span>
+                </span>
+                <span className="journeyTrack" aria-label="진행 내역">
+                  {steps.map((step,i)=><span className="journeyPoint" key={i} aria-current={i===steps.length-1?'step':undefined}>
+                    <span><b>{step.label}</b><small title={stamp(step.date,true)}>{stamp(step.date)|| (i===steps.length-1?'현재':'')}</small></span>
+                  </span>)}
+                </span>
+              </button>
+              <div className="journeyTasks">
+                {fresh&&<button className="newChat" onClick={()=>open(client,5)}>새 메시지</button>}
+                {action&&<button onClick={()=>open(client,tab)}>{action}</button>}
+                {due&&tab!==4&&<button onClick={()=>open(client,4)}>수납 확인</button>}
+                {client.serviceTypes?.length===2&&client.examStage&&<button onClick={()=>open(client,3)}>{client.examStage}</button>}
+              </div>
             </div>
           })}</ScrollList>
           <dialog ref={panel} aria-label="내담자 상세" className="caseDrawer" data-wide={wide}
