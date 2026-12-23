@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, Copy, MessagesSquare, Send } from "lucide-react";
+import { Bell, CalendarDays, Copy, MessagesSquare, Send } from "lucide-react";
 import {listen} from './signal'
 import RoomLogin from "./RoomLogin";
 import "./room.css";
@@ -312,7 +312,7 @@ export default function Room({
         )}
       </div>
         {staff && memberId && data?.state==="open" && data.messages.some(m=>m.sender==="office"&&!m.seen) && (
-          <div style={{display:"flex",justifyContent:"flex-end",padding:"5px 12px"}}><button type="button" disabled={reminding||busy} style={{fontSize:13,padding:"7px 12px",whiteSpace:"nowrap",borderRadius:18}} onClick={async()=>{
+          <div style={{display:"flex",justifyContent:"flex-end",padding:"5px 12px"}}><button type="button" disabled={reminding||busy} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:13,fontWeight:650,padding:"8px 14px",minHeight:38,whiteSpace:"nowrap",borderRadius:20,background:"#e5efff",border:"1px solid #a6c5fa",color:"#194fa8",boxShadow:"0 2px 4px #194fa810"}} onClick={async()=>{
             setReminding(true)
             setNotice("")
             try{
@@ -323,7 +323,7 @@ export default function Room({
               setNotice("문자 발송을 접수했어요.")
             }catch(e){setNotice(e instanceof Error?e.message:"발송 내역을 확인해 주세요.")}
             finally{setReminding(false)}
-          }}>{reminding?"확인 중…":"알림 다시 보내기"}</button></div>
+          }}><Bell size={16} aria-hidden="true"/>{reminding?"확인 중…":"알림 다시 보내기"}</button></div>
         )}
       {login && memberId ? <p>다시 로그인해 주세요.</p> : login && !staff ? (
         <RoomLogin setup={false} busy={busy} perform={perform} />
