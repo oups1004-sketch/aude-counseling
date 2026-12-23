@@ -183,3 +183,27 @@ body:has(.caseDrawer[open]){overflow:hidden}
  .journeyPoint:first-child>span{left:0}
  .journeyPoint:last-child>span{right:0}
 }
+
+.caseSheet,.caseSheet>div,.caseHistory{min-width:0}
+.caseHistory{margin:20px 0 16px;border:1px solid #e1eaf6;border-radius:16px;background:linear-gradient(180deg,#f7faff,#fff);padding:16px 0 6px;max-width:100%;container-type:inline-size}
+.caseHistory .historyTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;font-size:15px;color:#213852}
+.historyTitle small{font-size:11px;color:#526c8e;font-weight:500}
+.historyRail{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;user-select:none;touch-action:pan-x pan-y pinch-zoom}
+.historyRail::-webkit-scrollbar{display:none}
+.historyRail[data-overflow=true]{cursor:grab}
+.historyRail[data-dragging=true]{cursor:grabbing}
+.historyRail:focus-visible{outline:2px solid #5588df;outline-offset:-3px}
+.historyRail .journeyTrack{box-sizing:border-box;width:max-content;min-width:100%;margin:0;padding:0 12px;height:124px}
+.historyRail .journeyPoint{flex:1 0 104px;min-width:104px}
+.historyRail .journeyPoint>span{left:auto;right:auto}
+.historyRail .journeyPoint b{font-size:13px}
+.historyRail .journeyPoint small{font-size:11px}
+.journeyPoint[aria-current=step]{isolation:isolate}
+.journeyPoint[aria-current=step]::after{z-index:1}
+@keyframes audeSoftPulse{
+ 0%,100%{box-shadow:0 0 0 2px #2867df,0 0 0 5px #2867df20,0 0 9px 2px #347aff15}
+ 50%{box-shadow:0 0 0 2px #2867df,0 0 0 8px #2867df14,0 0 16px 5px #347aff38}
+}
+@media(prefers-reduced-motion:no-preference){
+ .journeyPoint[aria-current=step]::after{animation:audeSoftPulse 3.6s ease-in-out infinite}
+}
