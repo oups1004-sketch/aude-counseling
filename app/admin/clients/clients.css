@@ -142,3 +142,44 @@ body:has(.caseDrawer[open]){overflow:hidden}
 .consentPending details.notifyAgain>summary:hover{background:#dceaff}
 .consentPending details.notifyAgain:not([open])>.dispatch{display:none}
 .consentPending details.notifyAgain[open]>summary{margin-bottom:12px}
+
+.casePage .clientTable{container-type:inline-size}
+.journey{display:flex;align-items:center;border-bottom:1px solid #e8edf4;background:white;padding:0 16px;gap:10px;color:#203653}
+.journey:is(:hover,:focus-within){background:#f7faff}
+.officeFrame .journey button{font:inherit;cursor:pointer;color:inherit;background:none;border:0;box-shadow:none;margin:0;letter-spacing:-.025em}
+.officeFrame .journey button:focus-visible{outline:2px solid #2666cf;outline-offset:1px}
+.officeFrame .journey button.journeyMain{display:grid;grid-template-columns:minmax(126px,17%) minmax(122px,19%) 1fr;align-items:center;gap:10px;min-width:0;flex:1;padding:10px 0;text-align:center;height:auto;white-space:normal}
+.journeyWho,.journeyBio{display:grid;justify-items:center;gap:4px;font-size:12px;line-height:1.35;color:#576a83;overflow-wrap:anywhere}
+.journeyWho strong{font-size:16px;color:#172e49;font-weight:680}
+.journeyBio b{color:#2f4661;font-size:13px;font-weight:600}
+.journeyWho .caseServiceTags{margin-top:2px}
+.journeyTrack{display:flex;align-items:center;justify-content:center;height:102px;padding-inline:4px;min-width:0}
+.journeyPoint{position:relative;flex:1;max-width:154px;display:grid;place-items:center}
+.journeyPoint:before{content:"";position:absolute;inset:calc(50% - 1px) 0 auto;height:2px;background:#b6cef5}
+.journeyPoint:first-child:before{left:50%}
+.journeyPoint:last-child:before{right:50%}
+.journeyPoint:after{content:"";position:relative;background:#fff;border:2px solid #6998e6;border-radius:50%;width:8px;height:8px;box-sizing:content-box}
+.journeyPoint>span{position:absolute;bottom:calc(50% + 11px);display:grid;gap:1px;white-space:nowrap;line-height:1.3}
+.journeyPoint:nth-child(even)>span{bottom:auto;top:calc(50% + 11px)}
+.journeyPoint b{font-size:12px;font-weight:600;color:#364d69}
+.journeyPoint small{font-size:11px;color:#657890;font-variant-numeric:tabular-nums}
+.journeyPoint[aria-current]:after{background:#2867df;border-color:white;width:11px;height:11px;box-shadow:0 0 0 2px #2867df,0 0 0 6px #2867df1a}
+.journeyPoint[aria-current] b,.journeyPoint[aria-current] small{color:#185ac9;font-weight:700}
+.journeyTasks{display:flex;flex-direction:column;gap:5px;min-width:90px}
+.officeFrame .journeyTasks button{border-radius:9px;background:#ebf2ff;color:#205bb1;font-size:12px;line-height:1.4;font-weight:600;padding:8px 10px;white-space:nowrap}
+.officeFrame .journeyTasks button.newChat{background:#245fd0;color:white}
+.officeFrame .journeyTasks button:hover{box-shadow:inset 0 0 0 1px #82a8e8}
+@container (max-width:800px){
+ .journey{display:block;padding:0 12px}
+ .officeFrame .journey button.journeyMain{width:100%;grid-template-columns:1fr 1fr;gap:8px;padding:16px 0 6px}
+ .journeyTrack{grid-column:1/-1;margin:0 9px}
+ .journeyTasks{flex-direction:row;justify-content:center;flex-wrap:wrap;padding-bottom:14px}
+ .journeyTasks:empty{display:none}
+ .officeFrame .journeyTasks button{min-height:36px}
+}
+@container (max-width:360px){
+ .journeyPoint b{font-size:11px}
+ .journeyPoint small{font-size:10px}
+ .journeyPoint:first-child>span{left:0}
+ .journeyPoint:last-child>span{right:0}
+}
