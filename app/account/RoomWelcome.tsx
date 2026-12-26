@@ -11,7 +11,7 @@ const lines=[
  ['헨리 데이비드 소로','월든 · 맺음말','저마다 자기 귀에 들리는 음악에 맞춰 걸어가게 하자.'],
  ['마르쿠스 아우렐리우스','명상록 4권 3절','언제든 자신의 마음속으로 돌아가 쉴 수 있다.'],
  ['에밀리 디킨슨','내가 한 마음의 상처를 막을 수 있다면','한 사람의 아픔이라도 덜어 줄 수 있다면, 내 삶은 헛되지 않으리.'],
- ['칼 로저스','진정한 사람되기','좋은 삶은 하나의 과정이다. 우리가 걸어가는 방향이다.'],
+ ['칼 로저스','진정한 사람되기','좋은 삶이란 어딘가에 도달하는 것이 아니라,\n자신만의 방향으로 나아가는 과정이다.'],
  ['크리스틴 네프','자기연민 연습','이런 어려움을 겪는 사람이 나 혼자만은 아니다.'],
  ['라이너 마리아 릴케','젊은 시인에게 보내는 편지 4','지금은 질문 그 자체를 살아 보세요.'],
  ['헨리 데이비드 소로','월든 · 고독','고독만큼 좋은 벗을 나는 만나지 못했다.'],
@@ -45,7 +45,7 @@ export default function RoomWelcome({name,today}:{name:string;today:string}){
  return <section ref={box} className="arHero">
  <ReadingLight playing={visible&&!paused}/>
  <div className="arGreeting"><h1>{name}님, 반가워요.</h1>
- <blockquote><p>“{line.text}”</p><cite title={line.source+' · 의역'}>— {line.author}</cite></blockquote></div>
+ <blockquote><p style={{whiteSpace:'pre-line'}}>“{line.text}”</p><cite title={line.source+' · 의역'}>— {line.author}</cite></blockquote></div>
  </section>
 }
 
