@@ -15,3 +15,12 @@
 .audeAlerts article{padding:0 18px 20px;font-size:14px}
 .audeAlerts article p{white-space:pre-wrap;padding:16px;border-radius:10px;background:#f6f8f7;font-size:16px}
 .audeAlerts aside{margin:14px 0;padding:12px;border-left:3px solid #76a394}
+
+.audeAlerts .alertSearchBar{display:flex;align-items:center;gap:12px;margin:20px 0 12px}
+.audeAlerts .alertSearch{display:flex;align-items:center;flex:1;min-width:0;gap:10px;border:1px solid #dfe5ed;background:#f8fafd;color:#66788e;border-radius:10px;padding:0 13px;height:44px}
+.audeAlerts .alertSearch:focus-within{border-color:#6e9bd9;background:#fff;box-shadow:0 0 0 2px #eaf2ff}
+.audeAlerts .alertSearch input{flex:1;min-width:0;background:none;border:0;outline:none;font:inherit;color:#243448}
+.audeAlerts .alertSearch input::-webkit-search-cancel-button{display:none}
+.audeAlerts .alertSearch button{display:grid;place-items:center;border:0;background:none;color:#68788c;cursor:pointer;padding:4px}
+.audeAlerts .alertSearchBar>span{white-space:nowrap;color:#66788e;font-size:13px}
+.audeAlerts .alertEmpty{padding:36px 12px;text-align:center;color:#66788e;border:1px dashed #dfe5ed;border-radius:12px}
