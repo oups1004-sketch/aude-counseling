@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { clearJournalDrafts, clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  BellRing, NotebookPen, MailOpen, House, MessagesSquare,
+  Send, NotebookPen, MailOpen, House, MessagesSquare,
   Users,
   ClipboardList,
   UserRound,
@@ -38,7 +38,7 @@ const sections = [
   { key:"journal",href:"/admin/journal",label:"저널",icon:NotebookPen },
   { key: "members", href: "/admin/members", label: "회원", icon: Users },
   { key:"messages",href:"/admin/messages",label:"메시지",icon:MessagesSquare },
-  { key:"alerts",href:"/admin/alerts",label:"알림 관리",icon:BellRing },
+  { key:"alerts",href:"/admin/alerts",label:"발송 관리",icon:Send },
 ] as const;
 
 function canLeave() {
