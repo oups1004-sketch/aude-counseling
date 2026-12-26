@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, CalendarDays, Copy, MessagesSquare, Send } from "lucide-react";
+import { Bell, CalendarDays, Copy, LockKeyhole, MessagesSquare, Send } from "lucide-react";
 import {listen} from './signal'
 import RoomLogin from "./RoomLogin";
 import "./room.css";
@@ -423,6 +423,7 @@ export default function Room({
       )}
       {data && (
         <>
+          {memberId && !staff && <div style={{display:"flex",alignItems:"flex-start",gap:7,color:"#526353",background:"#f3f6f1",padding:"10px 12px",borderRadius:10,fontSize:13,lineHeight:1.6,wordBreak:"keep-all",marginBottom:12}}><LockKeyhole size={15} aria-hidden="true" style={{flexShrink:0,marginTop:3}}/><span>내담자의 개인정보 보호와 비밀보장을 위해 마련된 전용 소통 공간입니다.</span></div>}
           {!memberId && <><h3>메시지</h3><p>센터 관리자가 확인합니다. 일정 문의와 안내에 이용해 주세요.</p></>}
           <div
             className="roomFeed"
