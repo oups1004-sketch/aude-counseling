@@ -27,7 +27,7 @@ type Member={id:string;name:string;phone:string;email?:string;delivery_email?:st
 type Entry={id:string;kind:string;sent_at:string;body:string;details?:{start?:string;link?:string;category?:string}}
 type EventRow={sessionNo?:number;id:string;kind:string;start:string;duration:number;link?:string;status:string}
 const tabs=[['home','홈',House],['schedule','내 일정',CalendarDays],['chat','1:1 대화',MessagesSquare],['profile','마이페이지',UserRound]] as const
-const profile=[['profile','마이페이지'],['requests','신청 및 상담 내역'],['papers','서류함'],['payments','결제 내역']] as const
+const profile=[['profile','마이페이지'],['requests','상담 내역'],['papers','서류함'],['payments','결제 내역']] as const
 const href=(v:string)=>v==='home'?'/account':'/account?view='+v
 const date=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short',year:'numeric'})
 const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
@@ -126,9 +126,9 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {birth?<input type="hidden" name="age" value={age>=50?'50대 이상':Math.floor(age/10)+'0대'}/>:<label>연령대<select name="age" required defaultValue=""><option disabled value="">선택</option>{['10대','20대','30대','40대','50대 이상'].map(a=><option key={a}>{a}</option>)}</select></label>}
  <ServicePicker region={m.region} key={intent} email={m.delivery_email||m.email||''} intent={intent} forms={defaults.filter(d=>linked.includes(d.key))}/></form></div>}
  {title&&<div className="arBlock arMemberPage">
- <div className="roomHeading">{screen!=='profile'&&<Link href={href('profile')} aria-label="마이페이지로 돌아가기"><ChevronLeft size={21}/></Link>}<h1>{title}</h1></div>
+ <div className="roomHeading">{screen!=='profile'&&!history&&<Link href={href('profile')} aria-label="마이페이지로 돌아가기"><ChevronLeft size={21}/></Link>}<h1>{title}</h1></div>
  {screen==='profile'&&<><Profile key={saved||error||id} m={{name:m.name,gender:m.gender,birth_date:birth,region:m.region,phone:m.phone,email:m.email,delivery_email:m.delivery_email}} channel={channels.sms?'sms':channels.kakao?'kakao':null}/>
- <nav className="roomMenu" aria-label="마이페이지 메뉴">{profile.slice(1).map(([v,label])=>{
+ <nav className="roomMenu" aria-label="마이페이지 메뉴">{profile.slice(2).map(([v,label])=>{
  const Icon=v==='requests'?ClipboardList:v==='papers'?FileSignature:WalletCards
  return <Link key={v} href={href(v)}><Icon size={21} strokeWidth={1.6}/>{label}<ChevronRight size={17}/></Link>
  })}</nav><Exit withdraw/></>}
