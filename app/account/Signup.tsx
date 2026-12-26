@@ -8,7 +8,7 @@ import PhoneField from './PhoneField'
 import AuthButton from './AuthButton'
 import {contactValue,type Channel} from './contact'
 
-export default function Signup({preview,channels,intent,returnView,needsCode,children}:{preview:boolean;channels:Record<Channel,boolean>;intent:string;returnView:string;needsCode:boolean;children:ReactNode}){
+export default function Signup({preview,channels,intent,returnView,returnDocument,needsCode,children}:{preview:boolean;channels:Record<Channel,boolean>;intent:string;returnView:string;returnDocument:string;needsCode:boolean;children:ReactNode}){
  const [step,go]=useState(0),[reverse,back]=useState(false)
  const [mail,setMail]=useState(''),[match,setMatch]=useState('')
  const ref=useRef<HTMLFormElement>(null), invalid=useRef<HTMLInputElement|null>(null)
@@ -62,7 +62,7 @@ export default function Signup({preview,channels,intent,returnView,needsCode,chi
      next.focus();next.select()
    }
  }}>
- <input type="hidden" name="apply" value={intent}/><input type="hidden" name="view" value={returnView}/>
+ <input type="hidden" name="apply" value={intent}/><input type="hidden" name="view" value={returnView}/><input type="hidden" name="return" value={returnDocument}/>
  <div className="joinBar"><div style={{width:((step+1)*100/3)+'%'}}/></div>
  <div className="joinTop">
  {step>0&&<button type="button" aria-label="이전 단계" onClick={()=>move(step-1)}><ChevronLeft size={21}/></button>}

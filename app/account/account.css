@@ -206,3 +206,7 @@ main.authCard.joinDone{padding-block:44px;text-align:center;overflow-wrap:anywhe
 @keyframes joinCheck{from{opacity:0;transform:scale(.85)}}
 @media(max-width:520px){main.authCard:has(.joinFlow){margin-block:12px}.joinPanel:not([hidden]){gap:13px}.authCard form.joinFlow{gap:14px}}
 @media(prefers-reduced-motion:reduce){.joinPanel:not([hidden]),.joinPanel .otpOK,.joinDone svg{animation:none}.joinBar div{transition:none}}
+
+.authCard .loginOptions{display:grid;gap:8px;justify-items:start}
+.authCard .loginOptions .ageCheck{cursor:pointer;font-size:14px;color:#554f45;min-height:28px;width:fit-content}
+.authCard .loginOptions small{font-size:12px;line-height:1.55;color:#706b65;word-break:keep-all}
