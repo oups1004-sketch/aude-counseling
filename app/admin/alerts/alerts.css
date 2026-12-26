@@ -15,5 +15,3 @@
 .audeAlerts article{padding:0 18px 20px;font-size:14px}
 .audeAlerts article p{white-space:pre-wrap;padding:16px;border-radius:10px;background:#f6f8f7;font-size:16px}
 .audeAlerts aside{margin:14px 0;padding:12px;border-left:3px solid #76a394}
-.officeFrame .officeNav nav{overflow-x:auto;min-width:0}
-.officeFrame .officeNav nav a{white-space:nowrap;flex-shrink:0}

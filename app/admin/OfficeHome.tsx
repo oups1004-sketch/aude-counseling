@@ -1,3 +1,4 @@
+import { HomeActions } from "./AdminHeader";
 import VisitorStats from './VisitorStats'
 import "./letters.css"
 import dynamic from 'next/dynamic'
@@ -102,6 +103,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
         setSaving(true)
         try{const res=await officeFetch('/api/admin/operations',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:row.id,version:row.data.version,action,...fields})});const x=await res.json();if(!res.ok)throw Error(x.error);setData({...data,appointments:data.appointments.map(a=>a.id===x.id?x:a),charges:data.charges.map(c=>c.id===x.linkedCharge?.id?x.linkedCharge:c)});select('')}finally{setSaving(false)}
       }}/></div>)}
+      <div className="todaySticky">
       <div className="officeTop">
         <div>
           <h1>오늘의 업무</h1>
@@ -112,6 +114,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
             })}
           </time>
         </div>
+        <HomeActions/>
       </div>
       <div className="officeMetrics">
         {metrics.map(({ title, count, url, icon: Icon, unit }) => (
@@ -123,6 +126,7 @@ export default function OfficeHome({ entries:other }: { entries: Entry[] }) {
             </div>
           </Link>
         ))}
+      </div>
       </div>
       <VisitorStats compact/>
       <div className="officeSplit">

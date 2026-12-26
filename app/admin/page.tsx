@@ -7,6 +7,7 @@ import OfficeLoading from "./loading";
 import { officeFetch } from "./officeData";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import OfficeWelcome from "./OfficeWelcome";
 import OfficeHome from "./OfficeHome";
 
 import Link from "next/link";
@@ -180,6 +181,7 @@ export default function AdminPage() {
       window.location.replace("/account")
       return
     }
+    try { sessionStorage.setItem("aude:welcome", String(Date.now())); } catch {}
     window.location.reload();
   }
 
@@ -413,6 +415,7 @@ export default function AdminPage() {
   if (pathname === "/admin") {
     return <main className="adminShell adminDesign">
 
+      <OfficeWelcome/>
       <OfficeHome entries={items.map(item => ({
         id: item.id, code: item.reference_code, name: displayName(item),
         date: item.created_at, kind: kindLabel[item.kind], fresh: isNew(item), status: item.status

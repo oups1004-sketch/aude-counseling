@@ -6,13 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import { clearJournalDrafts, clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  Bell, BookOpen, Mail, House, MessagesSquare,
-  Contact,
-  Inbox,
+  BellRing, NotebookPen, MailOpen, House, MessagesSquare,
   Users,
+  ClipboardList,
+  UserRound,
   CalendarDays,
   Wallet,
-  ChartNoAxesColumn,
+  Brain,
   ArrowUpRight,
 } from "lucide-react";
 
@@ -25,20 +25,20 @@ const sections = [
     icon: CalendarDays,
   },
 
-  { key: "applications", href: "/admin/applications", label: "신청 관리", icon: Inbox },
-  { key: "clients", href: "/admin/clients", label: "내담자", icon: Users },
+  { key: "applications", href: "/admin/applications", label: "신청 관리", icon: ClipboardList },
+  { key: "clients", href: "/admin/clients", label: "내담자", icon: UserRound },
   {
     key: "assessments",
     href: "/admin/assessments",
     label: "심리검사",
-    icon: ChartNoAxesColumn,
+    icon: Brain,
   },
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
-  { key:"stories",href:"/admin/stories",label:"사연 관리",icon:Mail },
-  { key:"journal",href:"/admin/journal",label:"저널",icon:BookOpen },
-  { key: "members", href: "/admin/members", label: "회원", icon: Contact },
+  { key:"stories",href:"/admin/stories",label:"사연 관리",icon:MailOpen },
+  { key:"journal",href:"/admin/journal",label:"저널",icon:NotebookPen },
+  { key: "members", href: "/admin/members", label: "회원", icon: Users },
   { key:"messages",href:"/admin/messages",label:"메시지",icon:MessagesSquare },
-  { key:"alerts",href:"/admin/alerts",label:"알림 관리",icon:Bell },
+  { key:"alerts",href:"/admin/alerts",label:"알림 관리",icon:BellRing },
 ] as const;
 
 function canLeave() {
@@ -55,19 +55,6 @@ export default function AdminHeader() {
   useEffect(()=>{if(pending){const id=setTimeout(()=>setPending(""),4000);return ()=>clearTimeout(id)}},[pending])
   useEffect(()=>{window.addEventListener('pagehide',forgetPeople);return ()=>{forgetPeople();window.removeEventListener('pagehide',forgetPeople)}},[])
   useEffect(watchOfficeSession, []);
-
-  async function onLogout() {
-    if (!canLeave()) return;
-    try {
-      const response = await fetch("/api/admin/logout", { method: "POST" });
-      if (!response.ok) throw Error();
-      forgetPeople();clearOfficeData();clearJournalDrafts();
-      notifyTabs("logout");
-      window.location.replace("/admin");
-    } catch {
-      alert("로그아웃하지 못했습니다. 다시 시도해 주세요.");
-    }
-  }
 
   const hoverTimer=useRef<number|undefined>(undefined)
   const warmed=useRef({href:'',at:0})
@@ -121,7 +108,27 @@ export default function AdminHeader() {
           </Link>
         ))}
       </nav>
-      <div className="officeUtilities">
+    </header>
+  );
+}
+
+
+export function HomeActions() {
+  async function onLogout() {
+    if (!canLeave()) return;
+    try {
+      const response = await fetch("/api/admin/logout", { method: "POST" });
+      if (!response.ok) throw Error();
+      forgetPeople();clearOfficeData();clearJournalDrafts();
+      notifyTabs("logout");
+      window.location.replace("/admin");
+    } catch {
+      alert("로그아웃하지 못했습니다. 다시 시도해 주세요.");
+    }
+  }
+
+  return (
+      <div className="homeActions">
         <Link href="/" target="_blank" rel="noopener noreferrer">
           홈페이지 보기 <ArrowUpRight size={15} />
         </Link>
@@ -129,7 +136,5 @@ export default function AdminHeader() {
           로그아웃
         </button>
       </div>
-    </header>
   );
 }
-

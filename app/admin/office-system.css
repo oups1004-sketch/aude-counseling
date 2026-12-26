@@ -207,3 +207,38 @@ dialog.intakeSheet button:disabled{opacity:.55}
  .officeFrame .requestsHome .qTop{flex-wrap:nowrap}
  .officeFrame .requestsHome .qTop h1{white-space:nowrap}
 }
+
+.officeFrame .officeNav nav{min-width:0;scrollbar-width:none}
+.officeFrame .officeNav nav a{flex-shrink:0;white-space:nowrap;background-image:none}
+@media(min-width:1101px){
+ .officeFrame .officeNav nav{overflow:visible;flex:none;margin:28px 0 8px}
+ .officeFrame .officeNav{scrollbar-width:thin}
+}
+.officeHome .todaySticky{position:sticky;top:0;z-index:4;background:#fff;padding-top:12px;box-shadow:0 9px 14px -14px #24395955}
+.officeHome .todaySticky .officeMetrics{grid-template-columns:repeat(4,minmax(0,1fr));padding:18px 0}
+.officeHome .todaySticky .officeMetrics a{padding:3px 6%}
+.officeHome .homeActions,.officeHome .homeActions>*{display:flex;align-items:center;gap:4px}
+.officeHome .homeActions>*{color:#506071;font:inherit;font-size:13px;background:transparent;border:none;padding:8px;white-space:nowrap;cursor:pointer;border-radius:7px}
+.officeHome .homeActions>*:hover{background:#eef4fa;color:#184c89}
+@media(max-width:760px){
+ .officeHome .todaySticky .officeMetrics{padding:10px 0}
+ .officeHome .todaySticky .officeMetrics a{justify-content:center;font-size:12px;text-align:center;padding:0}
+ .officeHome .todaySticky .officeMetrics svg{display:none}
+ .officeHome .todaySticky .officeMetrics strong{font-size:17px}
+ .officeHome .todaySticky h1{font-size:20px}
+ .officeHome .todaySticky time,.officeHome .homeActions>*{font-size:12px}
+ .officeHome .homeActions>*{padding:6px 3px}
+}
+@media(max-width:360px){.officeHome .homeActions{flex-direction:column;gap:0}}
+dialog.officeWelcome{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:none;padding:0;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 110%,#34688e,#102942 48%,#071525 90%);text-align:center}
+dialog.officeWelcome[open]{display:grid;place-items:center;animation:audeOut .65s 2.7s both}
+dialog.officeWelcome::backdrop{background:transparent}
+.officeWelcome::before{content:"";position:absolute;inset:-30%;background:radial-gradient(circle,#d7edff99 1px,transparent 1.5px) 0 0/147px 163px,radial-gradient(circle,#abdbff66 1px,transparent 2px) 43px 17px/233px 197px;animation:audeDrift 3.4s ease-out both}
+.officeWelcome div{position:relative;padding:20px;animation:audeRise .85s both}
+.officeWelcome span{font:15px Georgia,serif;letter-spacing:.4em;color:#badcf4}
+.officeWelcome strong{display:block;margin:26px 0 14px;font-size:clamp(27px,4vw,52px);letter-spacing:-.045em;font-weight:500}
+.officeWelcome div p{color:#deecfa;font-size:clamp(15px,1.6vw,21px);word-break:keep-all;animation:audeRise .75s .38s both}
+.officeWelcome button{position:absolute;right:5%;bottom:5%;padding:10px;background:none;border:0;color:#dbecfa;cursor:pointer}
+@keyframes audeRise{from{opacity:0;transform:translateY(14px)}}
+@keyframes audeDrift{from{opacity:0;transform:translateY(55px)}to{opacity:.68;transform:translateY(-15px)}}
+@keyframes audeOut{from{opacity:1}to{opacity:0}}
