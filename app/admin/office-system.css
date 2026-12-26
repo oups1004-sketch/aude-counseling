@@ -245,3 +245,10 @@ dialog.officeWelcome::backdrop{background:transparent}
 @keyframes audeRise{from{opacity:0;transform:translateY(20px)}}
 @keyframes audeDrift{from{opacity:0;transform:translateY(55px)}to{opacity:.68;transform:translateY(-15px)}}
 @keyframes audeOut{from{opacity:1}to{opacity:0}}
+
+/* Keep the office background behind the top spacing of margin-based pages.
+   A fixed sidebar does not prevent the first in-flow child's margin collapsing. */
+.adminShell.adminDesign.officeFrame:has(> :is(.threadPage,.audeAlerts)){
+ display:flow-root;
+ background:#fff;
+}
