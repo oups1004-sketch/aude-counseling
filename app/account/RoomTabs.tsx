@@ -92,7 +92,7 @@ export default function RoomTabs({memberId,screen,children}:{memberId:string;scr
   window.scrollTo({top:0,behavior:'instant'})
  }}>
  <div className="arTop"><Link href="/account" className="arBrand">AUDE <span>Room</span></Link>
- <nav ref={nav} aria-label="내 상담실">{navigation.map(([v,label,Icon])=><Link key={v} href={v==='home'?'/account':'/account?view='+v} prefetch={false} aria-current={active===v||v==='profile'&&['papers','payments'].includes(active)?'page':undefined}><Icon size={19}/>{label}{v==='chat'&&count>0&&<b className="arUnread" aria-label={'안 읽은 메시지 '+count+'건'}>{count>99?'99+':count}</b>}</Link>)}</nav>
+ <nav ref={nav} aria-label="나의 상담실">{navigation.map(([v,label,Icon])=><Link key={v} href={v==='home'?'/account':'/account?view='+v} prefetch={false} aria-current={active===v||v==='profile'&&['papers','payments'].includes(active)?'page':undefined}><Icon size={19}/>{label}{v==='chat'&&count>0&&<b className="arUnread" aria-label={'안 읽은 메시지 '+count+'건'}>{count>99?'99+':count}</b>}</Link>)}</nav>
  <Exit/></div>
  {active==='home'&&count>0&&<Link className="arNotify" href="/account?view=chat" prefetch={false}><MessagesSquare size={19}/>상담자에게서 새 메시지가 {count>99?'99건 넘게':count+'건'} 왔어요.<span>확인하기 ›</span></Link>}
  {children}

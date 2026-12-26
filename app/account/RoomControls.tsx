@@ -17,7 +17,7 @@ export function Exit({withdraw=false}:{withdraw?:boolean}){
  if(!withdraw)return <div className="arExit"><form action={submitAccount}><button name="action" value="logout"><LogOut size={15} aria-hidden="true"/>로그아웃</button></form></div>
  return <div className="arExit arWithdraw">
  <button onClick={()=>ref.current?.showModal()}>회원탈퇴</button>
- <dialog ref={ref} aria-label="회원탈퇴"><h2>회원 탈퇴를 진행할까요?</h2><p>탈퇴하면 내 상담실을 이용할 수 없습니다. 상담·거래 기록 중 보관이 필요한 정보는 별도 검토 후 파기됩니다.</p>
+ <dialog ref={ref} aria-label="회원탈퇴"><h2>회원 탈퇴를 진행할까요?</h2><p>탈퇴하면 나의 상담실을 이용할 수 없습니다. 상담·거래 기록 중 보관이 필요한 정보는 별도 검토 후 파기됩니다.</p>
  <form action={submitAccount}><label><input type="checkbox" name="confirmWithdrawal" required/> 탈퇴에 동의합니다.</label>
  <div><button type="button" onClick={()=>ref.current?.close()}>취소</button>　<button style={{color:'#ad3636'}} name="action" value="withdraw">탈퇴하기</button></div></form></dialog></div>
 }

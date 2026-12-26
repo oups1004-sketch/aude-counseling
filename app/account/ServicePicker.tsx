@@ -30,7 +30,7 @@ export default function ServicePicker({intent,forms,email,region}:{region?:strin
  </>:!exam&&kind&&<div className="applyIntro" style={{display:'grid',gap:6,wordBreak:'keep-all',lineHeight:1.7}}>
  <p><strong>3회기 이상 진행 시 모든 심리검사비가 무료입니다.</strong></p>
  <p>상담은 Google Meet에서 비대면으로 진행됩니다.</p>
- <p>대면 상담을 희망하시는 분은 상담 신청 후 <Link href="/account?view=chat" target="_blank" rel="noopener" style={{textDecoration:'underline',textUnderlineOffset:4}}>[내 상담실]의 1:1 대화</Link>나 <a href="https://pf.kakao.com/_leZDX/chat" target="_blank" rel="noreferrer" style={{textDecoration:'underline',textUnderlineOffset:4}}>카카오 채널</a>로 문의해 주시기 바랍니다.</p>
+ <p>대면 상담을 희망하시는 분은 상담 신청 후 <Link href="/account?view=chat" target="_blank" rel="noopener" style={{textDecoration:'underline',textUnderlineOffset:4}}>[나의 상담실]의 1:1 대화</Link>나 <a href="https://pf.kakao.com/_leZDX/chat" target="_blank" rel="noreferrer" style={{textDecoration:'underline',textUnderlineOffset:4}}>카카오 채널</a>로 문의해 주시기 바랍니다.</p>
  </div>}
  {docs.length>0&&(!exam||ready&&selected)&&<>
  <input type="hidden" name="service" value={service}/>

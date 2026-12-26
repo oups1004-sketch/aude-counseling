@@ -46,12 +46,12 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   if(member&&saved==="joined")return <main className="memberPreview authCard joinDone">
    <Check size={52} aria-hidden="true"/><h1>{member.name}님, 환영합니다.</h1>
    <p>아우데 회원가입이 완료되었습니다.</p>
-   <p>상담 신청과 일정 확인, 상담자와의 대화는<br/>[내 상담실]에서 이용하실 수 있습니다.</p>
-   <a href="/account">내 상담실로 이동</a>
+   <p>상담 신청과 일정 확인, 상담자와의 대화는<br/>[나의 상담실]에서 이용하실 수 있습니다.</p>
+   <a href="/account">나의 상담실로 이동</a>
   </main>
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>
     {!member&&<div className="accountHeading"><small>AUDE</small>
-    <h1>{member ? "내 상담실" : signup ? (preview?"테스트 회원가입":"회원가입") : reset?"비밀번호 찾기":"로그인"}</h1></div>}
+    <h1>{member ? "나의 상담실" : signup ? (preview?"테스트 회원가입":"회원가입") : reset?"비밀번호 찾기":"로그인"}</h1></div>}
     {member ? <>
       <Suspense fallback={<p role="status">상담실을 열고 있어요…</p>}><MemberRoom view={view} intent={intent} member={member} error={error} saved={saved}/></Suspense>
     </> : <>

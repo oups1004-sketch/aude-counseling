@@ -93,7 +93,7 @@ export default function SiteHeader({ showSignup, signedIn }: { showSignup: boole
             {label}
           </a>
         ))}
-        <Link onClick={()=>setMenuOpen(false)} href={signedIn?"/account":"/account?mode=login"}>{signedIn?"내 상담실":"로그인"}</Link>
+        <Link onClick={()=>setMenuOpen(false)} href={signedIn?"/account":"/account?mode=login"}>{signedIn?"나의 상담실":"로그인"}</Link>
         <button className={`siteConsultCta${counselingOpen || assessmentOpen ? "" : " isDisabled"}`} type="button" disabled={!intake} onClick={openCounseling}>
           {counselingOpen ? "상담 신청하기" : assessmentOpen ? "심리검사 신청하기" : (!intake?"접수 확인 중":intake===unavailable?"접수 상태 확인":"현재 신청 마감")}
         </button>
