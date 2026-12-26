@@ -108,7 +108,10 @@ export default function PhoneField({channels,reset,preview,initialValue="",legac
       {verify&&<input type="hidden" name="grant" value={grant}/>}
       {ticket&&!grant&&!seconds?<p role="alert">인증 시간이 만료됐어요. 다시 받기를 눌러 주세요.</p>:note&&<p role="alert">{note}</p>}
     </div>
-    {verify&&!grant&&channel==="kakao"&&<small role="status">{ticket&&seconds>0?"카카오톡에서 인증번호 6자리를 확인해 주세요.":"입력한 휴대전화 번호로 카카오 알림톡을 보내드려요."}</small>}
+    {verify&&!grant&&channel==="kakao"&&(!ticket||seconds>0)&&<small role="status">
+      {ticket ? <><strong style={{fontWeight:600}}>카카오 알림톡</strong>으로 받은 인증번호 6자리를 입력해 주세요.</>
+        : <>인증번호는 <strong style={{fontWeight:600}}>카카오 알림톡</strong>으로 발송됩니다.</>}
+    </small>}
     {!reset&&!legacy&&<label className="deliveryField">이메일
       <input name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none"
         spellCheck={false} placeholder="name@example.com" value={address}
