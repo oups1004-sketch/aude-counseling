@@ -4,8 +4,8 @@ import {requestCode,confirmPhone} from "./actions";
 import {formatPhoneInput} from "./phone-format";
 import {contactValue,type Channel} from "./contact";
 
-type Props={channels:Record<Channel,boolean>;reset:boolean;preview:boolean;initialValue?:string;legacy?:boolean};
-export default function PhoneField({channels,reset,preview,initialValue="",legacy}:Props) {
+type Props={phoneOnly?:boolean;channels:Record<Channel,boolean>;reset:boolean;preview:boolean;initialValue?:string;legacy?:boolean};
+export default function PhoneField({phoneOnly,channels,reset,preview,initialValue="",legacy}:Props) {
   const [channel,setChannel]=useState<"sms"|"kakao">(channels.kakao?"kakao":"sms");
   const [number,setNumber]=useState((contactValue("sms",initialValue)||"").replace(/^(010)(\d{4})(\d{4})$/,"$1-$2-$3"));
   const [address,setAddress]=useState("");
@@ -112,7 +112,7 @@ export default function PhoneField({channels,reset,preview,initialValue="",legac
       {ticket ? <><strong style={{fontWeight:600}}>카카오 알림톡</strong>으로 받은 인증번호 6자리를 입력해 주세요.</>
         : <>인증번호는 <strong style={{fontWeight:600}}>카카오 알림톡</strong>으로 발송됩니다.</>}
     </small>}
-    {!reset&&!legacy&&<label className="deliveryField">이메일
+    {!phoneOnly&&!reset&&!legacy&&<label className="deliveryField">이메일
       <input name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none"
         spellCheck={false} placeholder="name@example.com" value={address}
         onChange={e=>{setAddress(e.target.value);e.target.setCustomValidity(contactValue("email",e.target.value)?"":"이메일 주소를 확인해 주세요.");}} aria-describedby="deliveryHint"/>

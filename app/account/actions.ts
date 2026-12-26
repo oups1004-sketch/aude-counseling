@@ -204,5 +204,7 @@ export async function submitAccount(form: FormData) {
   jar.delete({name:"aude_login_retry",path:"/account"});
   if(remember)jar.set(rememberKey,column==="email"&&!preview?phone:contact,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:60*60*24*30})
   jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
+  if(signup&&intent)redirect("/account?view=apply&"+intent);
+  if(signup&&!destination)redirect("/account?saved=joined");
   redirect(destination?"/account?"+destination:"/account");
 }

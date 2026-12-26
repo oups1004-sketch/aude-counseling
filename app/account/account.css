@@ -180,3 +180,29 @@ main.memberPreview.authCard{
 @keyframes audeOtpIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.authCard .otpPanel{animation:none}}
 @media(max-width:390px){.authCard .phoneBlock .phoneRow:has(button) button{font-size:13px;padding-inline:8px}.authCard .otpOK,.authCard .otpClock{font-size:12px;margin-right:2px}}
+
+main.authCard:has(.joinFlow){scroll-margin-top:85px}
+.authCard:has(.joinFlow) .accountHeading{padding-block:16px}
+.authCard:has(.joinFlow) h1{font-size:26px;margin-top:2px}
+.authCard form.joinFlow{margin-top:0;gap:16px}
+.joinBar{height:4px;background:#e9e6de;margin-inline:calc(-1 * var(--inset))}
+.joinBar div{height:100%;background:#526b57;transition:width .25s ease}
+.joinTop{display:flex;align-items:center;gap:8px}
+.joinTop h2{font-size:19px;margin:0;outline:none;letter-spacing:-.04em}
+.joinTop small{margin-left:auto;font-variant-numeric:tabular-nums}
+.authCard .joinTop button{display:grid;place-items:center;background:transparent;color:#435544;width:40px;height:40px;margin:-6px 0 -6px -10px;padding:0}
+.joinPanel:not([hidden]){display:grid;gap:16px;grid-template-columns:minmax(0,1fr);animation:joinEnter .25s ease-out}
+.joinPanel[hidden]{display:none}
+.joinBody[data-back=true]{--joinShift:-16px}
+.joinPanel input{scroll-margin-block:100px}
+.joinPanel .phoneBlock+small{margin-top:-10px}
+.joinPanel .otpOK,.joinDone svg{animation:joinCheck .25s ease-out}
+.authCard .joinFlow>button,.authCard.joinDone a{display:block;text-align:center;padding:15px;background:#405946;color:white;border-radius:12px;text-decoration:none;font-weight:600;margin:4px 0 0}
+.authCard .joinFlow>button:disabled{opacity:.55}
+main.authCard.joinDone{padding-block:44px;text-align:center;overflow-wrap:anywhere}
+.joinDone svg{padding:12px;border-radius:50%;color:#42614c;background:#ebf1ea}
+.joinDone p{margin:16px 0}
+@keyframes joinEnter{from{opacity:0;transform:translateX(var(--joinShift,16px))}to{opacity:1;transform:none}}
+@keyframes joinCheck{from{opacity:0;transform:scale(.85)}}
+@media(max-width:520px){main.authCard:has(.joinFlow){margin-block:12px}.joinPanel:not([hidden]){gap:13px}.authCard form.joinFlow{gap:14px}}
+@media(prefers-reduced-motion:reduce){.joinPanel:not([hidden]),.joinPanel .otpOK,.joinDone svg{animation:none}.joinBar div{transition:none}}
