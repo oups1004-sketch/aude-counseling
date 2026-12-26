@@ -2,7 +2,8 @@
 
 import {cache} from "react";
 import {regionValue} from "./regions";
-import {roomReturnView} from "./room-links";
+import {roomIntent,roomReturnDocument,roomReturnQuery} from "./room-links";
+import {memberSessionPolicy} from "./session-policy";
 import {contactValue,type Channel} from "./contact";
 import {channels,smsReady,sendCode,exchangeCode,consumeGrant,validBirth,verifyCode} from "./phone";
 import { cookies } from "next/headers";
@@ -39,13 +40,13 @@ const lookupMember=cache(async function lookupMember(){
 
 export async function messageStatus(id:string){
  const member=await currentMember()
- if(!member||member.id!==id)return {count:0,signal:'',started:false}
+ if(!member||member.id!==id)return {authenticated:false,count:0,signal:'',started:false}
  const query='/rest/v1/member_preview_items?client_id=eq.'+id+'&kind=eq.chat&sender=eq.office&select=id'
  const [messages,accounts]=await Promise.all([
   supabaseAdminRequest(query+'&seen=eq.false&limit=100').then(r=>r.json()),
   supabaseAdminRequest(base+'?select=room_signal&id=eq.'+id).then(r=>r.json())
  ])
- return {count:messages.length as number,signal:String(accounts[0]?.room_signal||''),started:messages.length>0}
+ return {authenticated:true,count:messages.length as number,signal:String(accounts[0]?.room_signal||''),started:messages.length>0}
 }
 
 export async function unlockProfile(password:string){
@@ -70,10 +71,11 @@ export async function submitAccount(form: FormData) {
   const preview=await admin();
   const cookie=preview?"aude_member_preview":"aude_verified_member";
   const action = form.get("action");
-  const returnView=roomReturnView(form.get("view"));
-  const viewQuery=returnView?"view="+returnView:"";
+  const apply=roomIntent(form.get("apply"));
+  const returnDocument=roomReturnDocument(form.get("return"));
+  const destination=roomReturnQuery(form.get("view"),apply,returnDocument);
   if (!smsReady && (action==="reset" || (action==="signup" && !preview)))
-    redirect((action==="reset"?"/account?mode=reset":"/account?mode=signup")+(viewQuery?"&"+viewQuery:""));
+    redirect((action==="reset"?"/account?mode=reset":"/account?mode=signup")+(destination?"&"+destination:""));
   const jar = await cookies();
   if (action === "logout") {
     const token = jar.get(cookie)?.value;
@@ -135,13 +137,12 @@ export async function submitAccount(form: FormData) {
   const gender=String(form.get("gender")||"");
   const reset=action==="reset";
   const signup = action === "signup";
-  const apply=form.get("apply");
-  const intent=apply==="assessment"||apply==="counseling"?"apply="+apply:"";
-  const destination=[intent,viewQuery].filter(Boolean).join("&");
+  const intent=apply?"apply="+apply:"";
   const back = "/account?mode="+(reset?"reset":signup?"signup":"login")+"&via="+encodeURIComponent(column)+"&"+(destination?destination+"&":"")+"error=";
   const remember=action==="login"&&form.get("remember")==="yes"
+  const keep=action==="login"&&!preview&&form.get("keepSession")==="yes";
   if(action==="login"&&!remember)forget()
-  if(action==="login"&&contact)jar.set("aude_login_retry",JSON.stringify({column,contact,remember}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:300});
+  if(action==="login"&&contact)jar.set("aude_login_retry",JSON.stringify({column,contact,remember,keep}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:300});
   if ((signup||reset)&&column!=="phone") redirect(back+"input");
   if (signup && !validBirth(birth)) redirect(back+"birth");
   if (!contact || (signup && (!phone||!email)) || (!signup && !reset && action!=="login") || password.length < 8 || password.length > 128 ||
@@ -162,7 +163,8 @@ export async function submitAccount(form: FormData) {
     redirect("/account?mode=login&changed=1&via="+column+(destination?"&"+destination:""));
   }
   const token = randomBytes(32).toString("hex");
-  const session = {session_hash:digest(token), session_until:new Date(Date.now()+3600000).toISOString()};
+  let policy=memberSessionPolicy(keep,preview);
+  const session = {session_hash:digest(token), session_until:policy.until};
   let failure = "";
   try {
     if (signup) {
@@ -177,7 +179,7 @@ export async function submitAccount(form: FormData) {
       // Overlap independent reads. Never derive a password or issue a session before approval.
       const [allowed,accounts]=await Promise.all([
         supabaseAdminRequest("/rest/v1/rpc/aude_signin_attempt",{method:"POST",body:JSON.stringify({tag:digest("login:"+contact)})}).then(r=>r.json()),
-        supabaseAdminRequest(target+"&select=id,password_digest,delivery_email&order=preview.asc&limit=1").then(r=>r.json())
+        supabaseAdminRequest(target+"&select=id,password_digest,delivery_email,preview&order=preview.asc&limit=1").then(r=>r.json())
       ])
       if(allowed!==true)failure="limited"
       else {
@@ -189,8 +191,9 @@ export async function submitAccount(form: FormData) {
           !await consumeGrant(method,phone,String(form.get("grant")),"convert").catch(()=>false))) {
           failure="code";
         } else {
+        if (member.preview===true) { policy=memberSessionPolicy(false,true); session.session_until=policy.until; }
         const changes=migrate?{...session,phone,email:null,delivery_email:member.delivery_email||contact,phone_verified_at:new Date().toISOString()}:session;
-        const updated=await supabaseAdminRequest(target+"&id=eq."+member.id+"&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(changes)})
+        const updated=await supabaseAdminRequest(target+"&id=eq."+member.id+"&password_digest=eq."+encodeURIComponent(member.password_digest)+"&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(changes)})
         if(!(await updated.json()).length)failure="login"
         }
       }
@@ -203,7 +206,8 @@ export async function submitAccount(form: FormData) {
   if (failure) redirect(back + failure);
   jar.delete({name:"aude_login_retry",path:"/account"});
   if(remember)jar.set(rememberKey,column==="email"&&!preview?phone:contact,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/account",maxAge:60*60*24*30})
-  jar.set(cookie,token,{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:3600});
+  jar.set(cookie,token,policy.cookie);
+  if(returnDocument)redirect(returnDocument);
   if(signup&&intent)redirect("/account?view=apply&"+intent);
   if(signup&&!destination)redirect("/account?saved=joined");
   redirect(destination?"/account?"+destination:"/account");

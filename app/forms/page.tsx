@@ -1,4 +1,5 @@
-import {notFound} from 'next/navigation'
+import {notFound,redirect} from 'next/navigation'
+import {documentReturn} from '../account/room-links'
 import {currentMember} from '../account/actions'
 import {application,complete,packet} from './server'
 import {Fields,Signature,Print} from './Fields'
@@ -7,6 +8,8 @@ import './forms.css'
 import './signing.css'
 export default async function Page({searchParams}:{searchParams:Promise<{id:string,member:string,office?:string,app?:string,print?:string}>}){
  const {id,member,office,app,print}=await searchParams
+ const target=documentReturn(id,member,app)
+ if(office===undefined&&target&&!await currentMember())redirect('/account?mode=login&return='+encodeURIComponent(target))
  const p=await (app?application:packet)(id,member,office==='1')
  if(!p)notFound()
  const r=p.receipt

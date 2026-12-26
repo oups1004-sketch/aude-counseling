@@ -36,6 +36,7 @@ export default function RoomTabs({memberId,screen,children}:{memberId:string;scr
    try{
     const result=await messageStatus(memberId)
     if(stopped)return
+    if(!result.authenticated){router.refresh();return}
     setCount(result.count);setSignal(result.signal)
     if(result.count&&!started.current&&!document.getElementById('conversation'))router.refresh()
     started.current=result.started
