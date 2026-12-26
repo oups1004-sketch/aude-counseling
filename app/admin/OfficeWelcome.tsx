@@ -1,10 +1,10 @@
 "use client";
-import {useEffect, useRef} from "react";
+import {useLayoutEffect, useRef} from "react";
 
 export default function OfficeWelcome() {
   const dialog = useRef<HTMLDialogElement>(null);
   const started = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current;
     if (!el) return;
     if (!started.current) {
@@ -16,7 +16,8 @@ export default function OfficeWelcome() {
       started.current = true;
     }
     el.showModal();
-    const timer = window.setTimeout(() => el.close(), 3400);
+    el.closest(".officeFrame")?.removeAttribute("data-arriving");
+    const timer = window.setTimeout(() => el.close(), 5100);
     return () => { window.clearTimeout(timer); el.close(); };
   }, []);
   return <dialog ref={dialog} className="officeWelcome" aria-label="아우데 오피스 환영 인사" onClick={e=>e.currentTarget.close()}>

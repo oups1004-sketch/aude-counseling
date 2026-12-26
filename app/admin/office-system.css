@@ -230,15 +230,18 @@ dialog.intakeSheet button:disabled{opacity:.55}
  .officeHome .homeActions>*{padding:6px 3px}
 }
 @media(max-width:360px){.officeHome .homeActions{flex-direction:column;gap:0}}
+.officeFrame[data-arriving]::before{content:"";position:fixed;inset:0;background:#071525;z-index:2147483647}
 dialog.officeWelcome{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:none;padding:0;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 110%,#34688e,#102942 48%,#071525 90%);text-align:center}
-dialog.officeWelcome[open]{display:grid;place-items:center;animation:audeOut .65s 2.7s both}
+dialog.officeWelcome[open]{display:grid;place-items:center;animation:audeOut 1s 4s ease-in-out both}
+.officeWelcome::after{content:"";position:absolute;inset:0;background:#071525;pointer-events:none;animation:audeOut 2s ease-in-out both}
+.officeWelcome button{z-index:1}
 dialog.officeWelcome::backdrop{background:transparent}
-.officeWelcome::before{content:"";position:absolute;inset:-30%;background:radial-gradient(circle,#d7edff99 1px,transparent 1.5px) 0 0/147px 163px,radial-gradient(circle,#abdbff66 1px,transparent 2px) 43px 17px/233px 197px;animation:audeDrift 3.4s ease-out both}
-.officeWelcome div{position:relative;padding:20px;animation:audeRise .85s both}
+.officeWelcome::before{content:"";position:absolute;inset:-30%;background:radial-gradient(circle,#d7edff99 1px,transparent 1.5px) 0 0/147px 163px,radial-gradient(circle,#abdbff66 1px,transparent 2px) 43px 17px/233px 197px;animation:audeDrift 5s ease-out both}
+.officeWelcome div{position:relative;padding:20px;animation:audeRise 1.9s ease-in-out both}
 .officeWelcome span{font:15px Georgia,serif;letter-spacing:.4em;color:#badcf4}
 .officeWelcome strong{display:block;margin:26px 0 14px;font-size:clamp(27px,4vw,52px);letter-spacing:-.045em;font-weight:500}
-.officeWelcome div p{color:#deecfa;font-size:clamp(15px,1.6vw,21px);word-break:keep-all;animation:audeRise .75s .38s both}
+.officeWelcome div p{color:#deecfa;font-size:clamp(15px,1.6vw,21px);word-break:keep-all;animation:audeRise 1.65s .85s ease-in-out both}
 .officeWelcome button{position:absolute;right:5%;bottom:5%;padding:10px;background:none;border:0;color:#dbecfa;cursor:pointer}
-@keyframes audeRise{from{opacity:0;transform:translateY(14px)}}
+@keyframes audeRise{from{opacity:0;transform:translateY(20px)}}
 @keyframes audeDrift{from{opacity:0;transform:translateY(55px)}to{opacity:.68;transform:translateY(-15px)}}
 @keyframes audeOut{from{opacity:1}to{opacity:0}}
