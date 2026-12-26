@@ -4,8 +4,7 @@ p = pathlib.Path('/opt/aude-relay/relay.py')
 src = p.read_text()
 marker = '    def do_GET(self):\n'
 post = '    def do_POST(self):\n'
-if '/v1/office/' in src:
-    raise SystemExit('Office routes already installed')
+
 if src.count(marker)!=1 or src.count(post)!=1 or '/v1/templates' not in src:
     raise SystemExit('Check relay version')
 addition = '''    def office_request(self):
@@ -45,7 +44,7 @@ addition = '''    def office_request(self):
             data=json.loads(res.read(2097152))
             if self.path.endswith("/history"):
                 rows=data.get("messageList",{})
-                data={"rows":[dict(to=str(m.get("to",""))[-4:],type=m.get("type"),date=m.get("dateCreated"),code=m.get("statusCode"),manual=(m.get("customFields") or {}).get("source")=="office",template=(m.get("kakaoOptions") or {}).get("templateId")) for m in (rows.values() if isinstance(rows,dict) else rows)]}
+                data={"rows":[dict(detail=(None if ("인증" in str(m.get("text")) or "KA01TP221027002252645FPwAcO9SguY" in str(m) or "OTP" in str(m.get("text")).upper()) else m.get("text")),reason=m.get("reason"),replacement=m.get("replacement"),to=str(m.get("to",""))[-4:],type=m.get("type"),date=m.get("dateCreated"),code=m.get("statusCode"),manual=(m.get("customFields") or {}).get("source")=="office",template=(m.get("kakaoOptions") or {}).get("templateId")) for m in (rows.values() if isinstance(rows,dict) else rows)]}
             return self.reply(200,data)
         except (OSError,ValueError,KeyError,TypeError,AttributeError,http.client.HTTPException):
             return self.reply(502,{})
@@ -54,8 +53,13 @@ addition = '''    def office_request(self):
             SLOTS.release()
 '''
 hook='        if self.path.startswith("/v1/office/"): return self.office_request()\n'
-updated=src.replace(marker,addition+marker+hook).replace(post,post+hook)
-updated=updated.replace('class Relay(', 'import threading, time\nOFFICE_LOCK=threading.Lock()\nOFFICE_RECENT={}\nclass Relay(',1)
+if '/v1/office/' in src:
+    start=src.index("    def office_request(self):")
+    end=src.index(marker,start)
+    updated=src[:start]+addition+src[end:]
+else:
+    updated=src.replace(marker,addition+marker+hook).replace(post,post+hook)
+    updated=updated.replace('class Relay(', 'import threading, time\nOFFICE_LOCK=threading.Lock()\nOFFICE_RECENT={}\nclass Relay(',1)
 compile(updated,str(p),'exec')
 backup=p.with_suffix('.bak-'+str(time.time_ns()))
 shutil.copy2(p,backup)

@@ -36,3 +36,17 @@
 .audeAlerts article p{white-space:pre-wrap}
 .audeAlerts aside{margin:12px 0}
 @media(max-width:760px){.compose{grid-template-columns:1fr;gap:22px}.dispatchTabs{gap:16px;font-size:14px}.sendRow{flex-wrap:wrap;font-size:13px}.audeAlerts header{gap:10px}.audeAlerts h1{width:100%}}
+
+.audeAlerts .receiver,.audeAlerts .peopleChoices button,.receiverDialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.audeAlerts .receiver{border:1px solid #d6dfeb;border-radius:10px;padding:13px;margin-top:7px;font-size:16px;text-align:left}
+.compose .receiverDialog{margin:auto;width:min(460px,92vw);box-sizing:border-box;max-height:85dvh;background:white;color:#192a41;padding:22px;border:none;border-radius:20px;box-shadow:0 20px 70px #13294729}
+.receiverDialog::backdrop{background:#10243e55}
+.receiverDialog header{font-size:20px;margin-bottom:18px}
+.receiverDialog header button{font-size:26px}
+.receiverDialog .peopleChoices{max-height:42dvh;overflow:auto;margin-top:10px}
+.audeAlerts .peopleChoices button{padding:14px 8px;border-bottom:1px solid #edf1f7}
+.peopleChoices button:hover,.receiver:hover{background:#f1f6ff}
+.compose .peopleChoices small{margin:0 auto 0 0}
+.compose .receiverDialog .sendBlue{margin-top:14px}
+.compose .loadSlot{margin:-12px 0 18px;background:#f6f9fe;font-size:14px}
+.sendRow{flex-wrap:wrap}

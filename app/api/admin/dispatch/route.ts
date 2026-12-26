@@ -1,3 +1,4 @@
+import {getOperations} from '../../../lib/operations'
 import {admin} from '../../../lib/tat'
 import {supabaseAdminRequest} from '../../../lib/supabase'
 import {templates} from '../../../admin/alerts/templates'
@@ -16,9 +17,11 @@ export async function GET(req:Request){
  try{
  const path=new URL(req.url).searchParams.get('view')
  if(path==='members'){
- const res=await supabaseAdminRequest('/rest/v1/aude_members?select=name,phone,case_no&withdrawn_at=is.null&preview=eq.false&order=created_at.desc&limit=1000')
+ const res=await supabaseAdminRequest('/rest/v1/aude_members?select=name,phone,case_no,linked_case&withdrawn_at=is.null&preview=eq.false&order=created_at.desc&limit=1000')
  if(!res.ok)throw Error()
- return json({members:await res.json()})
+ const members=await res.json()
+ const slots=await getOperations(undefined,true).catch(()=>[])
+ return json({members:members.map((m:{linked_case?:string})=>({...m,slots:m.linked_case?slots.filter(r=>r.data.clientId===m.linked_case&&r.data.type==='aude-appointment'&&!r.data.archived&&r.data.status==='예약').map(r=>r.data.startAt).filter(Boolean).sort():[]}))})
  }
  if(path!=='balance'&&path!=='history')return fail('잘못된 요청')
  const res=await relay(path)
@@ -46,8 +49,8 @@ export async function POST(req:Request){
  }
  msg={...base,kakaoOptions:{pfId,templateId:t.templateId,variables,disableSms:fallback!==true}}
  }else{
- if(!['sms','bms'].includes(mode)||typeof text!=='string'||!text.trim()||text.length>(mode==='sms'?1000:1300))return fail('내용을 확인해 주세요.')
- msg=mode==='sms'?{...base,text}:{...base,text,kakaoOptions:{pfId,disableSms:true,bms:{targeting:'I',chatBubbleType:'TEXT'}}}
+ if(mode!=='sms'||typeof text!=='string'||!text.trim()||text.length>1000)return fail('내용을 확인해 주세요.')
+ msg={...base,text}
  }
  const res=await relay('send',{messages:[msg]})
  if(res.status===429)return fail('중복 또는 과다 요청입니다. 발송 내역을 확인해 주세요.')
