@@ -14,17 +14,14 @@ const sender=process.env.SOLAPI_SENDER?.replace(/[\s-]/g,"");
 import { contactValue, type Channel } from "./contact";
 
 const env=process.env;
-const pfId=env.SOLAPI_PF_ID;
-const templateId=env.SOLAPI_AUTH_TEMPLATE_ID;
-export const channels={
-  kakao:Boolean(providerReady && pfId && templateId && env.AUDE_KAKAO_ENABLED?.trim()==="true"),
-  email:false,
-  sms:Boolean(providerReady && /^\d{8,12}$/.test(sender||"") && env.AUDE_SMS_ENABLED?.trim()==="true")
-};
+const pfId="KA01PF261222015125790vWiYm6JMt6A";
+const templateId="KA01TP221027002252645FPwAcO9SguY";
+const reminderSmsReady=Boolean(providerReady && /^\d{8,12}$/.test(sender||"") && env.AUDE_SMS_ENABLED?.trim()==="true");
+export const channels={kakao:providerReady,email:false,sms:false};
 // Existing site entry points use this flag for the guest/registration switch.
 export const smsReady=channels.kakao || channels.sms;
 
-if(relayEnabled && !channels.sms) console.warn("AUDE SMS unavailable",{
+if(relayEnabled && !reminderSmsReady) console.warn("AUDE SMS unavailable",{
   keyPresent:!!key,secretPresent:!!secret,tokenValid:relayReady,
   senderValid:/^\d{8,12}$/.test(sender||""),enabled:env.AUDE_SMS_ENABLED?.trim()==="true"
 });
@@ -44,18 +41,13 @@ function proof(channel:Channel,reset:boolean|"profile"|"convert",ticket:string,v
   return sign(JSON.stringify([channel,reset==="convert"?"convert":reset==="profile"?"profile":reset?"reset":"signup",ticket,value,code]));
 }
 
-async function deliver(channel:Channel,value:string,code:string,reset:boolean|"profile"|"convert"){
-  const purpose=reset==="convert"?"계정 전환":reset==="profile"?"번호 변경":reset?"비밀번호 재설정":"회원가입";
-  const text="[아우데 심리상담센터] "+purpose+" 인증번호 "+code+" (3분 이내 입력)";
-  const message=channel==="kakao"
-    ? {to:value,type:"ATA",...(channels.sms?{from:sender,text}:{}),kakaoOptions:{pfId,templateId,disableSms:!channels.sms,variables:{"#{인증번호}":code}}}
-    : {from:sender,to:value,type:"SMS",text};
-  return submitMessage(message);
+async function deliver(value:string,code:string){
+  return submitMessage({to:value,type:"ATA",kakaoOptions:{pfId,templateId,disableSms:true,variables:{"#{인증번호}":code}}});
 }
 
 export const reminderText="[아우데] 새 메시지를 확인해 주세요. https://www.audecounseling.com/account?view=chat";
 export function sendChatReminder(to:string){
-  if(!channels.sms || !/^010\d{8}$/.test(to)) return Promise.resolve(false);
+  if(!reminderSmsReady || !/^010\d{8}$/.test(to)) return Promise.resolve(false);
   return submitMessage({from:sender,to,type:"SMS",text:reminderText});
 }
 
@@ -76,13 +68,13 @@ async function submitMessage(message:object){
 
 export async function sendCode(channel:Channel,raw:string,reset:boolean|"profile"|"convert"=false) {
   const value=contactValue(channel,raw);
-  if(!value || !channels[channel]) return "";
+  if(!value || channel!=="kakao" || !channels[channel]) return "";
   const ticket=randomUUID();
   const code=String(randomInt(100000,1000000));
   const signature=proof(channel,reset,ticket,value,code);
-  const recipient=sign((channel==="email"?"email:":"sms:")+value);
+  const recipient=sign("sms:"+value);
   if (!await rpc("reserve_signup_code",{ticket,recipient,signature})) return "";
-  return await deliver(channel,value,code,reset)?ticket:"";
+  return await deliver(value,code)?ticket:"";
 }
 
 export async function verifyCode(channel:Channel,ticket:string,value:string,code:string,reset:boolean|"profile"|"convert"=false) {
