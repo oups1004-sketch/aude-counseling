@@ -262,7 +262,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <p className="sectionNumber">01 / ABOUT AUDE</p>
           <h2 id="aboutTitle">새로운 선택, 그리고 용기.</h2>
           <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’는 뜻입니다.</em></p>
-          <p>사람과 마음, 삶을 탐구하는 심리상담 공간입니다.</p>
+          <p>자신의 마음을 이해하고, 자신만의 삶을 만들어가는 심리상담 공간입니다.</p>
 
 
         </div>
@@ -277,24 +277,20 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         <div className="serviceGrid">
           <article>
             <span>01</span>
-            <h3>개인상담 <em>(비대면)</em></h3>
+            <h3>개인상담</h3>
 
             <strong>60분 · 80,000원</strong>
             <p>3회기 이상 결제 시 심리검사 무료 제공</p>
-            <p>대면상담은 신청 후 카카오톡 채널로 문의</p>
-            <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(false);guide.current?.showModal()}}>개인상담 진행 방식 <ArrowIcon /></button>
+            <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(false);guide.current?.showModal()}}>상담 진행 방식 <ArrowIcon /></button>
           </article>
           <article id="assessment" className="assessmentService">
             <span>02</span>
             <h3>심리검사·해석상담</h3>
 
-            <strong>단일 검사 · {singleAssessmentTests[0][1]}</strong>
-            <p>TAT·로르샤흐 각 90,000원</p>
-            <p className="testDuration">해석상담 <b>단일 40분 · 기본 3종 및 맞춤형 80분</b></p>
-            <p>요약 해석본 제공</p>
-            <p>기본 3종 · 개인 맞춤형 각 140,000원</p>
+            <strong>{singleAssessmentTests[0][1]}부터</strong>
+            <p>해석상담 및 요약 해석본 제공</p>
             <div className="examLinks">
-              <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(true);guide.current?.showModal()}}>심리검사 진행 방식 <ArrowIcon /></button>
+              <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(true);guide.current?.showModal()}}>검사 진행 방식 <ArrowIcon /></button>
               <button className="testModalTrigger" type="button" onClick={() => setTestModalOpen(true)}>검사 종류 살펴보기 <ArrowIcon /></button>
             </div>
           </article>
@@ -306,6 +302,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         }}>
           <button className="testModalClose" type="button" onClick={()=>guide.current?.close()} aria-label="닫기">×</button>
           <h3 id="guideTitle">{examGuide?'심리검사':'개인상담'} 진행 방식</h3>
+          {!examGuide && <p>개인상담은 비대면으로 진행합니다. 대면상담을 원하시면 신청 후 카카오톡 채널로 문의해 주세요.</p>}
           <ol className="consultSteps">
            {(examGuide
              ? ['회원가입 · 로그인','심리검사 선택 및 신청','검사 안내 및 결제','검사지 발송 및 실시','해석상담 일정 조율','해석상담 및 결과 안내']

@@ -56,7 +56,7 @@ h1 { font-size:clamp(52px,6vw,92px); }
 .sectionHeadingRow { display:grid; grid-template-columns:1.1fr .9fr; gap:10vw; align-items:end; }
 .sectionHeadingRow>p { color:rgba(244,240,231,.66); margin:0; max-width:520px; }
 .serviceGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:90px 0 50px; border-top:1px solid rgba(244,240,231,.22); }
-.serviceGrid article { display:flex;padding:38px 45px 36px 0; border-bottom:1px solid rgba(244,240,231,.22); min-height:390px;flex-direction:column; }
+.serviceGrid article { display:flex;padding:38px 45px 36px 0; border-bottom:1px solid rgba(244,240,231,.22); min-height:0;flex-direction:column; }
 .serviceGrid article+article { padding-left:45px; border-left:1px solid rgba(244,240,231,.22); }
 .serviceGrid>article>span { display:block;font-family:'DM Sans';color:#d6aa84;font-size:clamp(50px,5vw,70px);font-weight:500;line-height:1;letter-spacing:-.05em;opacity:.92 }.serviceGrid h3{font-family:'Noto Serif KR';font-size:clamp(30px,3vw,35px);font-weight:500;margin:30px 0 20px}.serviceGrid p{max-width:520px;margin:0;color:rgba(244,240,231,.75);font-size:16px;line-height:1.85}.serviceGrid strong{display:block;margin-top:auto;padding-top:34px;color:#fff;font-size:17px;font-weight:600;line-height:1.55;letter-spacing:-.02em}
 .testModalTrigger{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:26px;padding:16px 18px;border:1px solid rgba(214,170,132,.72);border-radius:10px;background:rgba(214,170,132,.1);color:#f7dcc4;font:600 15px 'Noto Sans KR';cursor:pointer;text-align:left;transition:transform .25s ease,background .25s ease,color .25s ease,border-color .25s ease}
@@ -522,16 +522,18 @@ footer:has(> .footerBrand) { background:#111210; color:rgba(244,240,231,.65); pa
 #counseling,#assessment{scroll-margin-top:96px}
 #counseling .serviceGrid article{min-width:0;word-break:keep-all}
 #counseling .serviceGrid article>p{max-width:34em;text-wrap:pretty}
-#counseling .serviceGrid article>strong{margin:26px 0 8px;padding:20px 0 0;border-top:1px solid #f4f0e727;font:600 clamp(19px,1.55vw,23px)/1.5 'DM Sans','Noto Sans KR',sans-serif;color:#f6dcc4}
+#counseling .serviceGrid article>strong{margin:0 0 4px;padding:0;border:0;font:600 clamp(19px,1.55vw,23px)/1.5 'DM Sans','Noto Sans KR',sans-serif;color:#f6dcc4}
 #counseling .serviceGrid strong~p{font-size:clamp(14px,1.1vw,16px);line-height:1.7}
 #counseling .serviceGrid .testModalTrigger{margin-top:24px;background:transparent;border-color:#d6aa8466}
 #counseling .serviceGrid .testModalTrigger:hover{background:#d6aa84;color:var(--ink)}
 #counseling .counselingCta{margin-top:0;padding-top:0;border:0}
+#counseling .serviceGrid{margin:clamp(28px,4vw,48px) 0 26px}
+#counseling .serviceGrid article>span{font-size:clamp(24px,2.2vw,32px)}
+#counseling .serviceGrid h3{margin:12px 0 14px;font-size:clamp(22px,2.4vw,32px)}
+#counseling .serviceGrid article>p{margin-bottom:20px}
+#counseling .serviceGrid article>.testModalTrigger{margin-top:auto}
 @media(min-width:901px){
- #counseling .serviceGrid{margin:60px 0 42px}
- #counseling .serviceGrid article{display:grid;grid-row:span 7;grid-template-rows:subgrid;padding:38px clamp(26px,3vw,56px)}
- #counseling .serviceGrid article>.testModalTrigger{grid-row:7;align-self:end}
- #counseling .serviceGrid h3{margin:24px 0 16px}
+ #counseling .serviceGrid article{padding:28px clamp(22px,2.6vw,42px)}
 }
 .audeGuide{position:fixed;margin:auto;width:min(90vw,500px);padding:48px 30px 32px;border:none;border-radius:20px;color:var(--ink);background:var(--paper);word-break:keep-all}
 .audeGuide::backdrop{background:#16141099}
@@ -541,7 +543,7 @@ footer:has(> .footerBrand) { background:#111210; color:rgba(244,240,231,.65); pa
 .applicationChoices>button>strong{margin-top:0}
 .applyHint{text-align:center;font-size:14px;margin:22px 0 0;color:#655c51;word-break:keep-all}
 @media(max-width:560px){.applicationChoices>button{min-height:145px;padding:20px}.applicationChoices>button>strong{font-size:21px}}
-#counseling .serviceGrid h3 em{font:400 .63em 'Noto Sans KR',sans-serif;color:#d6c5ae}
+
 #counseling article p a,.applyHint a{text-decoration:underline;text-underline-offset:4px}
 .applyHint a{font-weight:700;color:#814728}
 #counselor dd b{color:#9c633b;font:500 1em serif;margin-right:4px}
@@ -591,8 +593,8 @@ dialog.audeGuide{width:min(92vw,480px);max-height:90dvh;padding:clamp(24px,5vw,3
 .audeGuide summary{cursor:pointer}
 .audeGuide .guideApply{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:22px;padding:16px 20px;color:#fff;background:#35362f;border:none;border-radius:10px;font:inherit;cursor:pointer}
 .guideApply svg{width:20px}
-#counseling .serviceGrid article .testDuration{color:#f3ddbf;font-weight:500}
-#counseling .testDuration b{font-size:1.12em}
+
+
 #story .letterWritingHeading label small{display:block;margin-bottom:7px;color:#91552e;font:600 12px/1.4 "DM Sans",sans-serif;letter-spacing:.13em}
 .storyChannels {
   display:flex;
