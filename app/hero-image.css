@@ -31,7 +31,7 @@
 .hero .eyebrow{margin-bottom:31px;color:#9b633f;letter-spacing:.2em}
 .hero h1{max-width:690px;color:#26231f;font-size:clamp(52px,4.65vw,76px);line-height:1.18}
 .heroText{max-width:555px;margin:30px 0 34px;color:#6a665f;font-size:15px;line-height:1.9}
-.heroActions{gap:14px;flex-wrap:nowrap}
+.heroActions{margin-top:clamp(24px,2.5vw,34px);gap:14px;flex-wrap:nowrap}
 .heroChoice{width:auto;min-width:250px;min-height:66px;padding:15px 20px 15px 24px;border-radius:3px;box-shadow:none}
 .heroChoiceCopy small{display:none}
 .heroChoiceCopy strong{font-size:14px;font-weight:500}
