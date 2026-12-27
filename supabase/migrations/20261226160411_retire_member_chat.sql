@@ -1,5 +1,6 @@
 -- Retire only the on-site conversation system. Applications and files share this table.
 drop trigger if exists aude_signal_chat on public.member_preview_items;
+drop trigger if exists aude_signal_chat_seen on public.member_preview_items;
 drop function if exists public.aude_signal_chat();
 drop view if exists public.aude_threads;
 drop function if exists public.aude_booking_message(uuid,uuid,int,text);
