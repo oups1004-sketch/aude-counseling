@@ -15,17 +15,14 @@ export default async function Members({searchParams}:{searchParams:Promise<{requ
   if(!await admin())redirect('/admin')
   if(!query.member&&(query.request||query.tab))redirect('/admin/applications?'+new URLSearchParams({...(query.request?{request:query.request}:{}),...(query.tab==='new'?{tab:'new'}:{}),...(query.error?{error:query.error}:{})}))
   const id=query.member&&/^[a-f0-9-]{36}$/.test(query.member)?query.member:''
-  const unread=new Map<string,number>()
   let members:Member[]|null=null
   try{
     const read=async(path:string)=>(await supabaseAdminRequest('/rest/v1/'+path)).json()
-    const [list,alerts,status,requests]:[Member[],{client_id:string}[],{id:string;stage:string}[],{client_id:string;id:string;state:string;body:string}[]]=await Promise.all([
+    const [list,status,requests]:[Member[],{id:string;stage:string}[],{client_id:string;id:string;state:string;body:string}[]]=await Promise.all([
       read('aude_members?select=id,name,phone,'+(id?'email,delivery_email,phone_verified_at,':'')+'created_at,preview,case_no,gender,birth_date,region,linked_case,withdrawn_at&order=created_at.desc&limit=1000'+(id?'&id=eq.'+id:'')),
-      [],
       id?read('aude_member_progress?select=id,stage&id=eq.'+id):[],
       id?read('aude_request_queue?select=client_id,id,body,state&order=sent_at.desc,id.desc&client_id=eq.'+id):[]
     ])
-    for(const r of alerts)unread.set(r.client_id,(unread.get(r.client_id)||0)+1)
     const applications=new Map([...requests].reverse().map(r=>[r.client_id,r]))
     for(const r of requests.filter(x=>x.state==='신규').reverse())applications.set(r.client_id,r)
     for(const m of list){m.stage=status[0]?.stage;m.application=applications.get(m.id)}

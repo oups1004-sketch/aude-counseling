@@ -1,4 +1,5 @@
 'use client'
+import {kakaoChat} from '../office-contact'
 import Link from 'next/link'
 import {ArrowRight,CalendarDays,ChevronLeft,ChevronRight,Clock3,MessagesSquare,Video} from 'lucide-react'
 import {useState} from 'react'
@@ -69,7 +70,7 @@ export default function RoomCalendar({today,rows,mini=false,requested=false}:{to
  {mini&&!selected&&next&&<strong><CalendarDays size={17}/>{stamp(cursor)}</strong>}
  {!onDay.length&&<p>{mini&&!selected?'예정된 일정이 없어요.':'이날은 등록된 일정이 없어요.'}</p>}
  {onDay.map(r=><Facts key={r.id} r={r} mini={mini}/>)}
- {!onDay.length&&mini&&requested&&<Link href="/account?view=chat">일정 조율하기 →</Link>}
+ {!onDay.length&&mini&&requested&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">카카오톡으로 일정 조율하기 ↗</a>}
  {mini?<Link className="arSee" href={href(cursor)}>내 일정 보기 <ArrowRight size={17}/></Link>:<small>한국 시간 기준</small>}
  </div></div>
  </section>

@@ -3,7 +3,6 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {useRouter} from 'next/navigation'
 import Link from 'next/link'
 import {useFormStatus} from 'react-dom'
-import {MessagesSquare} from 'lucide-react'
 import ScrollList from '../ScrollList'
 type Row={counseling?:boolean;existing?:string;joined?:string;gender?:string;age:string;region?:string;birth?:string;id:string;client_id:string;linked_case:string|null;name:string;case_no:string;state:string;body:string;sent_at:string;info:string;phone?:string;email?:string}
 type Detail={state:string;body:ReactNode;counseling:boolean;existing:string}
@@ -79,7 +78,6 @@ export default function Inbox({rows,initial,mode,back,detailAction,reviewAction,
  {current&&<><div className="queueBody" key={current.id}><dl className="qProfile">{[['성별',current.gender],['나이',current.age],['생년월일',current.birth],['거주지역',current.region],['휴대전화',current.phone?.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3')],['이메일',current.email],['가입일자',day(current.joined)],['신청일시',when(current.sent_at)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
  {body||<p role="status">신청서 불러오는 중…</p>}</div>
  <form action={reviewAction.bind(null,current.id,current.client_id)} onSubmit={e=>{if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='거절'&&!confirm('거절로 이동할까요?'))e.preventDefault()}}>
- <Link className="qChat" prefetch={false} href={'/admin/messages?member='+current.client_id}><MessagesSquare size={18} aria-hidden="true"/>대화</Link>
  {ready&&current.state!=='취소'&&(['등록','접수','확정'].includes(current.state)?<Link href={'/admin/clients?client='+current.linked_case}>기록 보기</Link>:<>
  {['거절','보류'].includes(current.state)&&<><button type="button" disabled={busy} onClick={()=>erase([current.id],current.state)}>삭제</button><Decision value="복귀" label="복귀" busy={busy}/></>}
  {['거절','보류'].filter(v=>v!==current.state).map(v=><Decision busy={busy} key={v} value={v} label={v}/>)}<Registration key={current.id} row={current} busy={busy}/></>)}

@@ -38,17 +38,6 @@ const lookupMember=cache(async function lookupMember(){
   return (await response.json())[0] ?? null;
 })
 
-export async function messageStatus(id:string){
- const member=await currentMember()
- if(!member||member.id!==id)return {authenticated:false,count:0,signal:'',started:false}
- const query='/rest/v1/member_preview_items?client_id=eq.'+id+'&kind=eq.chat&sender=eq.office&select=id'
- const [messages,accounts]=await Promise.all([
-  supabaseAdminRequest(query+'&seen=eq.false&limit=100').then(r=>r.json()),
-  supabaseAdminRequest(base+'?select=room_signal&id=eq.'+id).then(r=>r.json())
- ])
- return {authenticated:true,count:messages.length as number,signal:String(accounts[0]?.room_signal||''),started:messages.length>0}
-}
-
 export async function unlockProfile(password:string){
  const member=await currentMember()
  if(!member||typeof password!=='string'||!password||password.length>128)return ''

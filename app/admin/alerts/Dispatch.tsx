@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
+import {kakaoAdmin} from '../../office-contact'
 import {ExternalLink,Send,Wallet} from 'lucide-react'
 import AlertTemplates from './AlertTemplates'
 import type {Template} from './templates'
@@ -44,7 +45,7 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  B(false);lock.current=false
  }
  return <main className="audeAlerts" data-office-busy={busy}>
- <header><h1>발송 관리</h1><span><Wallet size={16}/> 솔라피 잔액 <b>{cash}</b></span><a href="https://center-pf.kakao.com/" target="_blank" rel="noopener noreferrer">카카오 채널 열기 <ExternalLink size={14}/></a></header>
+ <header><h1>발송 관리</h1><span><Wallet size={16}/> 솔라피 잔액 <b>{cash}</b></span><a href={kakaoAdmin} target="_blank" rel="noopener noreferrer">채널 관리자센터 <ExternalLink size={14}/></a></header>
  <div className="dispatchTabs">{['메시지 발송','템플릿 관리','발송 내역'].map((v,i)=><button disabled={busy} key={v} aria-pressed={tab===i} onClick={()=>T(i)}>{v}</button>)}</div>
  {tab===1?<>{error&&<p role="alert">{error}</p>}<AlertTemplates items={items} choose={choose}/></>:tab===2?<><p>{history||'솔라피 최근 50건 · 수신번호 끝 4자리'}</p>{!history&&rows.map((r,i)=><details key={i}><summary className="sendRow"><small>{new Date(r.date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</small><span>•••• {r.to}</span><span>{items.find(a=>a.templateId===r.template)?.name||r.type} · {r.manual?'직접':'기타'}</span><b>{String(r.code)==='4000'?'전달 완료':String(r.code)==='2000'?'접수': '상태 '+(r.code||'확인 중')}</b></summary><article><strong>{r.type} · {r.reason||r.code}</strong>{r.replacement&&' · 대체발송'}<p>{r.detail===undefined?'본문 조회를 위해 중계 서버 업데이트가 필요합니다.':r.detail||'인증 정보 보호 또는 본문 미제공'}</p></article></details>)}</>:<div className="compose">
  <fieldset disabled={busy}>

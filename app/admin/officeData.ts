@@ -7,7 +7,7 @@ const cache = new QueryClient({
 let revision = 0;
 const shared = new Set([
   "/api/admin/submissions?view=home","/api/admin/submissions?view=inbox","/api/admin/submissions?view=stories",
-  "/api/admin/member-applications","/api/admin/home-counts","/api/admin/member-applications?count=1","/api/admin/threads?count=1",
+  "/api/admin/member-applications","/api/admin/home-counts","/api/admin/member-applications?count=1",
   "/api/admin/submissions", "/api/admin/counseling-status",
   "/api/admin/operations", "/api/admin/clients",
   "/api/admin/clients?view=schedule", "/api/admin/assessment-hub",

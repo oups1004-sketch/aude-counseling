@@ -7,6 +7,6 @@ export const dynamic='force-dynamic'
 export default async function Page(){
  if(!await admin())redirect('/admin')
  const {rows,error}=await templates()
- const items=[...rows.values()]
+ const items=Array.from(rows.values())
  return <Dispatch items={items} error={error}/>
 }

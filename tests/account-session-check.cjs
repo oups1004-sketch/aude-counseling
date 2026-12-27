@@ -40,7 +40,7 @@ Object.assign(modules,{
   return Response.json([]);
  }}
 });
-const links=load("room-links"), policy=load("session-policy"), {submitAccount,currentMember,messageStatus}=load("actions");
+const links=load("room-links"), policy=load("session-policy"), {submitAccount,currentMember}=load("actions");
 const id="11111111-1111-1111-1111-111111111111",member="22222222-2222-2222-2222-222222222222";
 const doc="/forms?id="+id+"&member="+member+"&app=1";
 function form(values={}){
@@ -54,7 +54,7 @@ async function expectRedirect(f,path){
 function sessionCookie(){return writes.findLast(x=>x.name==="aude_verified_member"||x.name==="aude_member_preview");}
 (async()=>{
  assert.equal(links.roomReturnQuery("schedule",""),"view=schedule");
- assert.equal(links.roomReturnQuery("chat",""),"view=chat");
+ assert.equal(links.roomReturnQuery("chat",""),"");
  for(const view of ["home","profile","requests","papers","payments"])assert.equal(links.roomReturnQuery(view,""),"view="+view);
  assert.equal(links.roomReturnQuery("apply","assessment"),"apply=assessment&view=apply");
  assert.equal(links.roomReturnQuery("apply","bad"),"");
@@ -73,18 +73,17 @@ function sessionCookie(){return writes.findLast(x=>x.name==="aude_verified_membe
  assert.equal((await currentMember()).id,"member");
  Date.now=()=>Date.parse(stored.session_until)+1;
  assert.equal(await currentMember(),null);
- assert.equal((await messageStatus("member")).authenticated,false);
  Date.now=now;
  await expectRedirect(form({action:"logout"}),"/account");
  assert.equal(stored.session_hash,null);assert.equal(cookies.has("aude_verified_member"),false);
- await expectRedirect(form({view:"chat",remember:"yes"}),"/account?view=chat");
+ await expectRedirect(form({view:"chat",remember:"yes"}),"/account");
  assert.equal(sessionCookie().options.maxAge,3600);assert.ok(cookies.has("aude_login_id"));
  await expectRedirect(form({view:"apply",apply:"counseling"}),"/account?apply=counseling&view=apply");
  await expectRedirect(form({return:doc}),doc);
  await expectRedirect(form({return:"//evil.example"}),"/account?view=schedule");
  wrongPassword=true;
  const count=writes.filter(x=>x.name==="aude_verified_member").length;
- await expectRedirect(form({view:"chat",return:doc,keepSession:"yes"}),"/account?mode=login&via=phone&view=chat&return="+encodeURIComponent(doc)+"&error=login");
+ await expectRedirect(form({view:"chat",return:doc,keepSession:"yes"}),"/account?mode=login&via=phone&return="+encodeURIComponent(doc)+"&error=login");
  assert.equal(writes.filter(x=>x.name==="aude_verified_member").length,count);
  wrongPassword=false;
  await expectRedirect(form({action:"reset",identifier:"",channel:"sms",phone:"01012345678",confirm:"testpassword",view:"schedule"}),"/account?mode=login&changed=1&via=phone&view=schedule");

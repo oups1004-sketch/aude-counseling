@@ -17,7 +17,7 @@ export default function AlertTemplates({items,choose}:{items:Template[],choose:(
  {matches.map(t=><details name="templates" key={t.templateId}>
  <summary><span>{t.name}</span><b data-status={t.status}>{labels[t.status]||t.status||'미확인'}</b></summary>
  <article>{usable(t)&&<button className="sendBlue" onClick={()=>choose(t.templateId)}>이 템플릿으로 발송</button>} <small>{t.templateId}</small><p>{t.content}</p>{t.extra&&<p>{t.extra}</p>}
- <div>변수 · {[...new Set([...(t.variables||[]).map(v=>v.name),...((t.content||'').match(/#\{[^}]+\}/g)||[]).map(v=>v.slice(2,-1))])].join(', ')||'없음'}</div>
+ <div>변수 · {Array.from(new Set([...(t.variables||[]).map(v=>v.name),...((t.content||'').match(/#\{[^}]+\}/g)||[]).map(v=>v.slice(2,-1))])).join(', ')||'없음'}</div>
  {t.buttons?.length?t.buttons.map((b,i)=><aside key={i}><strong>{b.buttonName}</strong> · {b.buttonType==='WL'?(b.targetOut===true?'외부 브라우저':b.targetOut===false?'카카오톡 내부':'브라우저 설정 미확인'):b.buttonType}
  {b.buttonType==='WL'&&<><div>모바일 · {b.linkMo||'미설정'}</div><div>PC · {b.linkPc||'미설정'}</div></>}</aside>):<div>버튼 없음</div>}
  {t.comments?.map((c,i)=><p key={i}>검수 의견 · {c.content}</p>)}

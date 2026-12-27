@@ -51,7 +51,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   if(member&&saved==="joined")return <main className="memberPreview authCard joinDone">
    <Check size={52} aria-hidden="true"/><h1>{member.name}님, 환영합니다.</h1>
    <p>아우데 회원가입이 완료되었습니다.</p>
-   <p>상담 신청과 일정 확인, 상담자와의 대화는<br/>[나의 상담실]에서 이용하실 수 있습니다.</p>
+   <p>아우데 룸에서 상담을 신청하고 일정을 확인하세요.<br/>일정 조율은 카카오톡 채널에서 도와드려요.</p>
    <a href="/account">나의 상담실로 이동</a>
   </main>
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>

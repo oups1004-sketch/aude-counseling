@@ -31,7 +31,7 @@ export default function IntakeSettings(){
  <button type="button" disabled={busy} onClick={open}><Settings2 size={17}/>접수 설정</button>
  <dialog className="intakeSheet" ref={modal} aria-labelledby="intakeTitle" onCancel={e=>{if(busy)e.preventDefault()}}>
  <h2 id="intakeTitle">접수 설정</h2>
- <p>신규 신청에만 적용돼요. 기존 예약과 대화는 그대로 유지됩니다.</p>
+ <p>신규 신청에만 적용돼요. 기존 예약은 그대로 유지됩니다.</p>
  {draft?<>
  {(['counselingOpen','assessmentOpen'] as const).map((key,i)=>{
  const label=i?'심리검사':'개인상담'

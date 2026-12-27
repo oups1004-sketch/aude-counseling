@@ -37,8 +37,6 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:8px 
 .arLine>:last-child,.arChoices a svg:last-child{margin-left:auto}
 .arDesk .arFoot{justify-content:center;flex-wrap:wrap;gap:20px;color:#74695e;font-size:13px}
 .arDesk .arFoot a:hover,.arDesk a.arLine:hover{text-decoration:underline}
-.arDesk .audeRoom .roomFeed{height:clamp(240px,100dvh - 440px,520px);max-height:none;overflow:auto;background:#f8f6f1}
-.arDesk .audeRoom button.roomPrimary{background:var(--olive);color:white}
 @media(max-width:680px){
  main.memberPreview.hasDesk:has(.arDesk){padding:4px 14px calc(36px + env(safe-area-inset-bottom))}
  .memberPreview .arDesk{gap:18px}
@@ -87,13 +85,12 @@ main.memberPreview.hasDesk:has(.arDesk){max-width:960px;margin:auto;padding:8px 
 .arDesk .arFoot .arHelp{gap:10px}
 .memberPreview .arDesk .arHelp a{display:inline-flex;align-items:center;gap:9px;padding:9px 15px 9px 10px;border:1px solid var(--edge);border-radius:16px;background:white;color:#433c34;font-weight:600;transition:background .15s}
 .arDesk .arHelp a span{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:#e9eee6;color:#475a40}
-.arDesk .arHelp a+a span{background:#ede4d6;color:#39271c}
 .memberPreview .arDesk .arHelp a:hover{background:#faf8f4;text-decoration:none}
 .memberPreview .arDesk .arFoot .arExit>button{color:#a34b44}
 @media(max-width:560px){
  .arDesk .arService span[aria-hidden]{display:none}
  .arDesk .arService span:last-child{display:block;margin-top:4px}
- .arDesk .arFoot .arHelp{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .arDesk .arFoot .arHelp{width:100%;display:grid;grid-template-columns:1fr;gap:8px}
  .memberPreview .arDesk .arHelp a{justify-content:center;padding:10px 3px;gap:6px;font-size:13px}
  .arDesk .arHelp a span{width:27px;height:27px}
 }
@@ -179,7 +176,6 @@ body:has(main.memberPreview.hasDesk){background:#f7f5f0}
 .arDesk .arChoices a:nth-child(2){background:#e5eae2}
 .arDesk .arFoot{justify-content:center}
 .memberPreview .arDesk .arHelp a{border:none;background:transparent;font-weight:500}
-.arDesk .arHelp a+a span{background:#ede5d8;color:#5d4733}
 .arDesk .arHero{background:#faf6ee}
 .arHero .arReading{
  position:absolute;z-index:-1;right:0;top:50%;transform:translateY(-50%);width:47%;filter:saturate(.78) contrast(.9);aspect-ratio:1.5;
@@ -266,7 +262,6 @@ body:has(.memberPreview .arDesk) .siteHeader{position:relative;top:auto}
  .arDesk:is([data-view=home],[data-view=schedule],[data-view=profile]) :is(.arCal,.arLine){animation-delay:55ms}
  .arDesk:is([data-view=home],[data-view=schedule],[data-view=profile]) :is(.arChoices,.arLedger,.arLine+.arLine){animation-delay:95ms}
  .arDesk:is([data-view=home],[data-view=profile]) :is(.arFoot,.arLine+.arLine+.arLine){animation-delay:125ms}
- .arDesk #conversation [data-sending]{animation:roomEnter .15s ease-out}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  .arDesk .arTop nav a:hover{translate:0 -2px}
@@ -278,11 +273,6 @@ body:has(.memberPreview .arDesk) .siteHeader{position:relative;top:auto}
  .arDesk .arLedger summary:hover,.arDesk .arMeet:hover,.arDesk .arSelected .arReveal:has(.arFacts):hover{translate:0 -2px;box-shadow:0 8px 16px -12px #44342466}
 }
 .arDesk .arTop nav a{position:relative}
-.arDesk .arTop nav a .arUnread{position:absolute;right:0;top:-3px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:16px;background:#c74840;color:#fff;font:700 11px/1 system-ui;box-shadow:0 0 0 2px #faf9f6}
-.arDesk .arNotify,.arDesk .arBlock .arKakao{display:flex;align-items:center;gap:10px;padding:15px 18px;background:#e9eee4;color:#374b39;border-radius:16px;font-size:14px;text-decoration:none;word-break:keep-all}
-.arDesk .arNotify span{margin-left:auto;white-space:nowrap;font-weight:600}
-.arDesk .arBlock .arKakao{background:#fff1bc;color:#493e24;justify-content:center;width:fit-content;margin-top:16px;font-weight:600}
-.arDesk .arBlock .arKakao:hover{background:#ffe999}
 dialog.arUnlock{position:fixed;inset:0;margin:auto;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(18px,5vw,26px);border:1px solid #ebe6dd;background:#fffefa;border-radius:24px;color:#382f25;box-shadow:0 20px 70px #31291526}
 dialog.arUnlock::backdrop{background:#23201963}
 dialog.arUnlock form{display:grid;gap:16px;margin:0;min-width:0}
@@ -295,8 +285,6 @@ dialog.arUnlock footer button{border:0;min-height:44px;padding:10px 20px;border-
 dialog.arUnlock footer button:last-child{background:#485c46;color:white}
 dialog.arUnlock [role=alert]{color:#a13e35}
 @media(max-width:680px){
- .arDesk .arTop nav a .arUnread{right:auto;left:calc(50% + 6px);top:0}
- .arDesk .arNotify{padding:13px 11px;font-size:13px;gap:6px}
 }
 .arDesk .roomHistory{margin-top:22px;overflow-wrap:anywhere}
 .arDesk .roomHistory nav{display:flex;gap:4px;background:#f1efe9;border-radius:14px;padding:4px;margin-bottom:20px}
@@ -354,4 +342,21 @@ dialog.arUnlock [role=alert]{color:#a13e35}
 }
 @media(min-width:681px) and (max-width:790px){
  .memberPreview .arDesk .arTop nav a{flex-direction:column;gap:3px;font-size:12px;padding-inline:9px}
+}
+
+.memberPreview .arDesk{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.memberPreview .arDesk .arContact{
+ position:fixed;right:clamp(16px,3vw,40px);bottom:calc(20px + env(safe-area-inset-bottom));z-index:25;
+ display:inline-flex;align-items:center;gap:8px;padding:0 18px;min-height:48px;border-radius:32px;
+ color:#35251d;background:#fee500;font-size:14px;font-weight:700;text-decoration:none;
+ box-shadow:0 5px 18px #422f1624,inset 0 0 0 1px #5b430b0d;
+}
+.arDesk .arContact:focus-visible{outline:3px solid var(--olive);outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+ .arDesk .arContact:not(:hover,:focus-visible){animation:contactLift 6s ease-in-out 1s infinite}
+ @keyframes contactLift{0%,35%,100%{transform:translateY(0)}17%{transform:translateY(-4px)}}
+}
+@media(max-width:760px){
+ .memberPreview .arDesk .arContact{min-height:44px;padding:0 14px;font-size:13px;bottom:calc(14px + env(safe-area-inset-bottom))}
+ .arDesk:has(input:focus,textarea:focus,select:focus) .arContact{visibility:hidden}
 }

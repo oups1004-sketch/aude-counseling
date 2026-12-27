@@ -1,7 +1,7 @@
 import {createHmac,randomUUID} from 'node:crypto'
 const channel='KA01PF261222015125790vWiYm6JMt6A'
 const otp='KA01TP221027002252645FPwAcO9SguY'
-export const wanted=['인증번호','회원가입 환영','신청 접수 안내','1:1 대화 메시지 도착','예약 확정 안내','예약 하루 전 안내','예약일 변경 안내','예약 취소 안내','심리검사 발송 완료 안내','심리검사 결과 자료 발송 안내']
+export const wanted=['인증번호','회원가입 환영','신청 접수 안내','예약 확정 안내','예약 하루 전 안내','예약일 변경 안내','예약 취소 안내','심리검사 발송 완료 안내','심리검사 결과 자료 발송 안내']
 type Button={buttonName:string;buttonType:string;linkMo?:string;linkPc?:string;targetOut?:boolean}
 export type Template={name:string;templateId:string;status:string;content:string;extra?:string;buttons?:Button[];variables?:{name:string}[];comments?:{content:string}[];channelId?:string;isDeleted?:boolean}
 export async function templates(){
@@ -25,7 +25,7 @@ export async function templates(){
  const list=data.templateList??data.templates
  if(!Array.isArray(list))throw Error()
  for(const t of list as Template[]){
- if(!t.isDeleted&&(t.channelId===channel||t.templateId===otp)&&t.templateId&&t.name)rows.set(t.templateId,t)
+ if(!t.isDeleted&&!/대화.*메시지|새 메시지|미확인 메시지/.test(t.name)&&(t.channelId===channel||t.templateId===otp)&&t.templateId&&t.name)rows.set(t.templateId,t)
  }
  if(!data.nextKey)return {rows,error:''}
  next=data.nextKey

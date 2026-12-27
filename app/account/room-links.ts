@@ -1,5 +1,5 @@
 // Only known member screens and document pages may be used as login return targets.
-const returnViews = new Set(["home","schedule","chat","profile","requests","papers","payments","apply"]);
+const returnViews = new Set(["home","schedule","profile","requests","papers","payments","apply"]);
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 export function roomIntent(value: unknown): string {

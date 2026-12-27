@@ -135,9 +135,8 @@ export async function POST(request: Request) {
      try{
       const [m]=await (await supabaseAdminRequest('/rest/v1/aude_members?select=id&linked_case=eq.'+id)).json()
       if(m){
-       await supabaseAdminRequest('/rest/v1/member_preview_items',{method:'POST',body:JSON.stringify({client_id:m.id,kind:'chat',sender:'office',body:'검사가 발송되었습니다. 모든 검사를 완료하신 뒤 이 대화에 알려 주세요. 해석상담 일정을 조율하겠습니다.'})})
-       notice='대화방 안내 완료 · 외부 알림 미발송'
-       if(await notify(m.id,'ASSESSMENT',record.id,clean(form.get('via'),12)))notice='대화방 안내 완료 · 외부 알림 접수'
+       notice='발송 상태 저장 · 외부 알림 미발송'
+       if(await notify(m.id,'ASSESSMENT',record.id,clean(form.get('via'),12)))notice='발송 상태 저장 · 외부 알림 접수'
       }
      }catch{}
     }

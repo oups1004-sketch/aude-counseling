@@ -4,14 +4,13 @@ import ScrollList from '../ScrollList'
 
 import {createContext,useContext,useRef} from 'react'
 import {Maximize2,Minimize2,X} from 'lucide-react'
-const labels=['기본정보','신청서','상담기록','심리검사','수납 내역','1:1 대화']
+const labels=['기본정보','신청서','상담기록','심리검사','수납 내역']
 const detailTabs=labels
 import './case-actions.css'
 import CasePapers from './CasePapers'
 const Drawer=createContext<null|((status?:string)=>void)>(null)
 import {useRouter} from 'next/navigation'
 import {usePeople,PeopleSearch,displayPhone,hit,matches} from '../PeopleSearch'
-import Room, {roomRequest} from "../../room/Room";
 import OfficeLoading from "../loading";
 import { officeFetch } from "../officeData";
 
@@ -103,7 +102,6 @@ const statuses = ["진행", "휴식", "종결"];
 
 type Context={filesAction?:()=>Promise<React.ReactNode>;signature?:string;documentsAction?:()=>Promise<React.ReactNode>;papersAction?:()=>Promise<React.ReactNode>;openAction?:(id:string,tab:string)=>Promise<React.ReactNode>;detail?:string;member?:string;meta?:(string|null)[];papers?:React.ReactNode;requests?:React.ReactNode;initialTab?:string;history?:{date:string;text:string}[]}
 export default function Directory(ctx:Context) {
-  const [unread, setUnread] = useState<string[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [auth, setAuth] = useState<"checking" | "ready" | "login">("checking");
   const router=useRouter()
@@ -134,7 +132,6 @@ export default function Directory(ctx:Context) {
     panel.current?.close()
     render(null)
     void load().catch(()=>setAuth('login'))
-    void roomRequest('unread','office').then(setUnread).catch(()=>{})
   }
   function requestClose(){
     const el=panel.current
@@ -160,18 +157,6 @@ export default function Directory(ctx:Context) {
 
   useEffect(() => { load().catch(() => setAuth("login")); }, [load]);
 
-  useEffect(() => {
-    if (auth !== "ready" || selected) return;
-    let active = true;
-    const refresh = () => {
-      if (!document.hidden) roomRequest("unread", "office")
-        .then(ids => { if (active) setUnread(ids); }).catch(() => {});
-    };
-    refresh();
-    const timer = setInterval(refresh, 30000);
-    return () => { active = false; clearInterval(timer); };
-  }, [auth, selected]);
-
   const buckets=useMemo(()=>{
     const groups=new Map<string,Client[]>()
     for(const c of clients){
@@ -185,7 +170,6 @@ export default function Directory(ctx:Context) {
     return groups
   },[clients,serviceFilter,query])
   const filtered=buckets.get(filter)||[]
-  const unreadIds=useMemo(()=>new Set(unread),[unread])
   if (auth === "checking") return <main className="adminShell adminDesign"><OfficeLoading /></main>;
   if (auth === "login") return <main className="adminShell adminDesign"><section className="adminLogin"><Link href="/admin" className="adminBrand">AUDE</Link><h1>로그인이 필요합니다.</h1><p>관리자 페이지에서 로그인한 뒤 이용해 주세요.</p><Link href="/admin" className="adminBack">← 관리자 로그인</Link></section></main>;
 
@@ -200,7 +184,6 @@ export default function Directory(ctx:Context) {
         <div className="clientTable">
           {filtered.length === 0 && <div className="adminEmpty">{query||filter!=="전체"||serviceFilter!=="전체"?"검색 결과 없음":"등록된 내담자가 없습니다."}</div>}
           <ScrollList box={box}>{filtered.map(client=>{
-            const fresh=unreadIds.has(client.id)
             const {steps,action,tab,due}=progress(client)
             const m=client.history?.profile
             const demographics=[m?.gender,m?.age!=null?'만 '+m.age+'세':''].filter(Boolean).join(' · ')
@@ -223,7 +206,6 @@ export default function Directory(ctx:Context) {
                 </span>
               </button>
               <div className="journeyTasks">
-                {fresh&&<button className="newChat" onClick={()=>open(client,5)}>새 메시지</button>}
                 {action&&<button onClick={()=>open(client,tab)}>{action}</button>}
                 {due&&tab!==4&&<button onClick={()=>open(client,4)}>수납 확인</button>}
                 {client.serviceTypes?.length===2&&client.examStage&&<button onClick={()=>open(client,3)}>{client.examStage}</button>}
@@ -302,14 +284,13 @@ function CaseHistory({client,signature}:{client:Client;signature?:string}){
 
 function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessmentsChange }: { ctx:Context; client: Client; busy: boolean; setBusy: (v: boolean) => void; onClose: () => void; onSaved: () => void; onAssessmentsChange:(records:AssessmentRecord[])=>void }) {
   const inDrawer=useContext(Drawer)
-  const [tab,show]=useState(ctx.initialTab==="chat"?"1:1 대화":ctx.initialTab==="assessment"?"심리검사":detailTabs.find(t=>t===ctx.initialTab)||"기본정보")
+  const [tab,show]=useState(ctx.initialTab==="assessment"?"심리검사":detailTabs.find(t=>t===ctx.initialTab)||"기본정보")
   const consent=useRef<HTMLDialogElement>(null)
   const [opened,toggle]=useState(false)
   const [files,setFiles]=useState(ctx.initialTab==='files')
   function showConsent(){toggle(true);consent.current?.showModal()}
   useEffect(()=>{if(ctx.initialTab==='papers')showConsent()},[ctx.initialTab])
   const [goal,setGoal]=useState(client.goal||"")
-  const [visited,visit]=useState(tab==="1:1 대화")
   const [sessionDirty,mark]=useState(false)
   const [name, setName] = useState(client.name);
   const [contact, setContact] = useState(client.contact || "");
@@ -317,12 +298,11 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   
   const [complaint,setComplaint]=useState(client.complaint||"");
   const [memo] = useState(client.memo || "");
-  const [roomDirty, setRoomDirty] = useState(false);
   const [assessmentDirty, setAssessmentDirty] = useState(false);
   function close() { if (!busy && (!(dirty) || confirm("저장하지 않은 내용을 버릴까요?"))) onClose(); }
   const [sessionOpen, setSessionOpen] = useState(false);
 
-  const dirty=roomDirty||assessmentDirty||sessionDirty||name!==client.name||contact!==(client.contact||"")||status!==client.status||memo!==(client.memo||"")||goal!==(client.goal||"")||complaint!==(client.complaint||"")
+  const dirty=assessmentDirty||sessionDirty||name!==client.name||contact!==(client.contact||"")||status!==client.status||memo!==(client.memo||"")||goal!==(client.goal||"")||complaint!==(client.complaint||"")
   async function patch(payload: Record<string, unknown>) {
     setBusy(true);
     const response = await officeFetch("/api/admin/clients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: client.id, ...payload }) }).catch(()=>null);
@@ -359,7 +339,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
      <div className="consentTitle"><strong>개인심리상담 동의서</strong><button type="button" aria-label="동의서 닫기" onClick={()=>consent.current?.close()}><X size={20}/></button></div>
      {opened&&<CasePapers active loadAction={ctx.documentsAction}/>}
     </dialog>}
-    <OfficeSegments className="caseSegments" aria-label="내담자 상세 메뉴">{detailTabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{if(!roomDirty||t===tab){if(t==="1:1 대화")visit(true);show(t)}else alert("메시지를 전송하거나 입력 내용을 지워 주세요.")}}>{t}</button>)}</OfficeSegments>
+    <OfficeSegments className="caseSegments" aria-label="내담자 상세 메뉴">{detailTabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>show(t)}>{t}</button>)}</OfficeSegments>
     <div className="caseSheet">
     <div hidden={tab!=="기본정보"}>
     <div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
@@ -385,7 +365,6 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
       <div className="sessionList">{[...client.sessions].reverse().map((session) => <article key={session.id}><div><b>{session.sessionNo}회기</b><span>{session.date}</span></div><p>{session.summary || "요약 없음"}</p>{session.nextPlan && <small>다음 계획 · {session.nextPlan}</small>}</article>)}{client.sessions.length === 0 && <p className="sessionEmpty">기록 없음</p>}</div></div>
     </div><div hidden={tab!=="심리검사"}>{(tab==="심리검사"||assessmentDirty)&&<AssessmentRecords onRecordsChange={onAssessmentsChange} clientName={client.name} clientId={client.id} initial={client.assessments || []} onDirty={setAssessmentDirty} />}
     </div>
-    {visited&&<div hidden={tab!=="1:1 대화"}><Room active={tab==="1:1 대화"} clientId={ctx.member||client.id} memberId={ctx.member} onDirty={setRoomDirty}/></div>}
     </div>
   </main>
 }

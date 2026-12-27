@@ -10,21 +10,14 @@ const secret=relayEnabled?process.env.AUDE_RELAY_SOLAPI_API_SECRET?.trim():proce
 const relayReady=!relayEnabled || /^[a-f0-9]{64}$/.test(relayToken||"");
 const providerReady=Boolean(key && secret && relayReady);
 const sendUrl=relayEnabled?"https://relay.audecounseling.com/v1/messages":"https://api.solapi.com/messages/v4/send-many/detail";
-const sender=process.env.SOLAPI_SENDER?.replace(/[\s-]/g,"");
 import { contactValue, type Channel } from "./contact";
 
-const env=process.env;
 const pfId="KA01PF261222015125790vWiYm6JMt6A";
 const templateId="KA01TP221027002252645FPwAcO9SguY";
-const reminderSmsReady=Boolean(providerReady && /^\d{8,12}$/.test(sender||"") && env.AUDE_SMS_ENABLED?.trim()==="true");
 export const channels={kakao:providerReady,email:false,sms:false};
 // Existing site entry points use this flag for the guest/registration switch.
 export const smsReady=channels.kakao || channels.sms;
 
-if(relayEnabled && !reminderSmsReady) console.warn("AUDE SMS unavailable",{
-  keyPresent:!!key,secretPresent:!!secret,tokenValid:relayReady,
-  senderValid:/^\d{8,12}$/.test(sender||""),enabled:env.AUDE_SMS_ENABLED?.trim()==="true"
-});
 export function validBirth(date:string) {
   const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
   const cutoff=String(Number(today.slice(0,4))-14)+today.slice(4);
@@ -43,12 +36,6 @@ function proof(channel:Channel,reset:boolean|"profile"|"convert",ticket:string,v
 
 async function deliver(value:string,code:string){
   return submitMessage({to:value,type:"ATA",kakaoOptions:{pfId,templateId,disableSms:true,variables:{"#{인증번호}":code}}});
-}
-
-export const reminderText="[아우데] 새 메시지를 확인해 주세요. https://www.audecounseling.com/account?view=chat";
-export function sendChatReminder(to:string){
-  if(!reminderSmsReady || !/^010\d{8}$/.test(to)) return Promise.resolve(false);
-  return submitMessage({from:sender,to,type:"SMS",text:reminderText});
 }
 
 async function submitMessage(message:object){

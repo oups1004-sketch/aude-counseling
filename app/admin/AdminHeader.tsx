@@ -1,5 +1,6 @@
 "use client";
 import { usePathname,useRouter } from "next/navigation";
+import {kakaoAdmin} from '../office-contact'
 import {Count} from './members/Tabs'
 import {forgetPeople} from "./PeopleSearch";
 import { useEffect, useRef, useState } from "react";
@@ -37,7 +38,6 @@ const sections = [
   { key:"stories",href:"/admin/stories",label:"사연 관리",icon:MailOpen },
   { key:"journal",href:"/admin/journal",label:"저널",icon:NotebookPen },
   { key: "members", href: "/admin/members", label: "회원", icon: Users },
-  { key:"messages",href:"/admin/messages",label:"메시지",icon:MessagesSquare },
   { key:"alerts",href:"/admin/alerts",label:"발송 관리",icon:Send },
 ] as const;
 
@@ -66,7 +66,7 @@ export default function AdminHeader() {
     if(warmed.current.href===href&&Date.now()-warmed.current.at<1000)return
     warmed.current={href,at:Date.now()}
     router.prefetch(href)
-    if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage, .letters, .threadPage")) return;
+    if (!document.querySelector(".adminDashboard, .officeHome, .casePage, .officeFrame .peopleSearch, .auOffice, .auForms.auPage, .letters")) return;
     const resources: Record<string,string[]> = {
       "/admin": ["submissions?view=home","operations","home-counts","member-applications"],
       "/admin/inbox": ["submissions?view=inbox","counseling-status"],
@@ -104,9 +104,12 @@ export default function AdminHeader() {
             aria-current={pathname === href || (key==="applications" && pathname==="/admin/inbox") ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
-            {label}{key==="messages"&&<Count messages/>}{key==="applications"&&<Count key={pathname}/>}
+            {label}{key==="applications"&&<Count key={pathname}/>}
           </Link>
         ))}
+        <a href={kakaoAdmin} target="_blank" rel="noopener noreferrer" aria-label="카카오톡 채널 관리자센터 (새 창)">
+          <MessagesSquare size={19} strokeWidth={1.7}/>채널 관리자 <ArrowUpRight size={14}/>
+        </a>
       </nav>
     </header>
   );

@@ -103,17 +103,12 @@ dialog.examDialog nav.officeSegments button:enabled{cursor:pointer}
 .officeFrame .workspacePage :is(.opsHeading,.hubHeading){padding-block:0 14px;margin:0}
 .officeFrame .workspacePage .opsHeading button,.officeFrame .hubHeading .hubPrimary{padding:10px 16px}
 .officeFrame .slimTools,.officeFrame .ledgerBar,.officeFrame .qTop,.officeFrame .peopleTools{gap:10px;align-items:center;flex-wrap:wrap}
-.officeFrame :is(.ledgerBar,.peopleTools,.qTop,.hubFilters,.slimTools,.threadGrid aside) :is(input,select){min-height:40px;border-radius:10px;min-width:0;font-size:14px}
+.officeFrame :is(.ledgerBar,.peopleTools,.qTop,.hubFilters,.slimTools) :is(input,select){min-height:40px;border-radius:10px;min-width:0;font-size:14px}
 .officeFrame .ledgerBar{margin:18px 0}
 .officeFrame .ledgerBar .financeSegments{margin:0}
 .officeFrame .ledgerTable :is(.ledgerRow,.ledgerHead)>:nth-child(5){font-variant-numeric:tabular-nums;text-align:right}
 .officeFrame .ledgerTable button.ledgerRow:hover{background:#f3f7ff}
-.officeFrame .threadGrid aside{padding-top:0;scroll-padding-top:58px}
-.officeFrame .threadGrid aside input{position:sticky;top:0;z-index:2;margin:12px 0 8px;box-shadow:0 0 0 9px white}
-.officeFrame .threadGrid aside a{padding:14px;border-radius:12px}
-.officeFrame .threadGrid aside a[aria-current]{box-shadow:inset 3px 0 #2563eb}
-.officeFrame .threadGrid aside a span{font-size:13px}
-.officeFrame .officeVisits,.officeFrame .qRow,.officeFrame .docTile,.officeFrame .clientTable,.officeFrame .threadGrid,.officeFrame .hubTableWrap,.officeFrame .ledgerTable{border-radius:16px;border-color:var(--admin-line)}
+.officeFrame .officeVisits,.officeFrame .qRow,.officeFrame .docTile,.officeFrame .clientTable, .officeFrame .hubTableWrap,.officeFrame .ledgerTable{border-radius:16px;border-color:var(--admin-line)}
 .officeFrame .caseDrawer .drawerTools,.officeFrame .requestSheet>header,.officeFrame .examDrawer .reportBar{background:white;border-bottom:1px solid var(--admin-line)}
 .officeFrame .caseDrawer .caseActions,.officeFrame .requestSheet>form{padding-block:14px;gap:10px}
 .officeFrame .caseActions [data-state="종결"]{color:#ac3842;background:#fff2f2}
@@ -127,7 +122,6 @@ dialog.examDialog nav.officeSegments button:enabled{cursor:pointer}
  .officeFrame.adminDesign nav.officeSegments:is(.memberTabs,.financeSegments,.hubTabs,.storySegments,.caseFilters) :is(a,button){padding-inline:9px}
  .officeFrame .ledgerBar .financeSegments{width:100%}
  .officeFrame .ledgerBar input{width:100%}
- .officeFrame .threadGrid[data-open=true] .memberPreview{min-width:0}
  .officeFrame .caseActions .caseSave{padding-inline:12px}
 }
 @media(max-width:359px){
@@ -200,7 +194,6 @@ dialog.intakeSheet button:disabled{opacity:.55}
 .officeFrame .queueFilters .peopleSearch{width:min(100%,316px);height:42px;padding-inline:13px;background:#f6f8fb;color:#64748b;border:1px solid #dfe5ed;border-radius:12px}
 .officeFrame .queueFilters .peopleSearch:focus-within{border-color:#85ace9;background:white}
 .officeFrame .queueFilters .peopleSearch input{font-size:14px;min-height:0}
-.officeFrame.adminDesign .officeNav b.queueCount[aria-label^="새 메시지"],.officeFrame .threadPage .threadGrid aside b,.officeFrame .caseWho .roomUnread{background:#487363;color:white}
 @media(max-width:760px){
  .officeFrame .queueFilters .peopleSearch{width:100%}
  .officeFrame .requestsHome .officeIntakeControl{justify-content:flex-end}
@@ -215,7 +208,7 @@ dialog.intakeSheet button:disabled{opacity:.55}
  .officeFrame .officeNav{scrollbar-width:thin}
 }
 .officeHome .todaySticky{position:sticky;top:0;z-index:4;background:#fff;padding-top:12px;box-shadow:0 9px 14px -14px #24395955}
-.officeHome .todaySticky .officeMetrics{grid-template-columns:repeat(4,minmax(0,1fr));padding:18px 0}
+.officeHome .todaySticky .officeMetrics{grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0}
 .officeHome .todaySticky .officeMetrics a{padding:3px 6%}
 .officeHome .homeActions,.officeHome .homeActions>*{display:flex;align-items:center;gap:4px}
 .officeHome .homeActions>*{color:#506071;font:inherit;font-size:13px;background:transparent;border:none;padding:8px;white-space:nowrap;cursor:pointer;border-radius:7px}
@@ -248,7 +241,7 @@ dialog.officeWelcome::backdrop{background:transparent}
 
 /* Keep the office background behind the top spacing of margin-based pages.
    A fixed sidebar does not prevent the first in-flow child's margin collapsing. */
-.adminShell.adminDesign.officeFrame:has(> :is(.threadPage,.audeAlerts)){
+.adminShell.adminDesign.officeFrame:has(> .audeAlerts){
  display:flow-root;
  background:#fff;
 }

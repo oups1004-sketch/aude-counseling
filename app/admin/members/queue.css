@@ -67,7 +67,6 @@ body:has(.requestSheet[open]){overflow:hidden}
 .aiPerson{line-height:1.8;color:#475b74}
 .requestSheet .queueBody{min-height:0}
 .officeFrame .requestSheet>form a{margin-right:auto;color:#275eab;padding:6px 0;font-size:14px}
-.officeFrame .officeNav .queueCount[aria-label^="새 메시지"]{background:#dc394a}
 @media(prefers-reduced-motion:no-preference){.requestSheet[open]{animation:queueSlide .21s ease-out}@keyframes queueSlide{from{transform:translateX(100%)}}}
 @media(max-width:730px){.officeFrame .qRow button.qOpen{grid-template-columns:1fr 1fr;padding:14px 10px;gap:8px;font-size:13px}.qOpen span:nth-child(2){text-align:right}.qTop form input{max-width:150px}.officeFrame .memberTabs{gap:15px}.qRow{gap:0}.officeFrame .requestsHome .memberTabs a{white-space:nowrap}}
 .officeFrame main:has(.officeScrolling){padding-bottom:0!important;margin-bottom:0!important}
@@ -97,8 +96,6 @@ body:has(.requestSheet[open]){overflow:hidden}
 .requestSheet .auIntake .aiSection h4{font-size:18px;margin-bottom:14px}
 .requestSheet .aiSection dl>div:last-child{padding-bottom:0}
 .requestSheet .qEmpty{color:#64748b}
-.officeFrame dialog.requestSheet>form a.qChat{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #dce6f3;background:#f5f9ff;color:#265699;border-radius:11px;padding:0 15px;min-height:42px;font-size:15px;font-weight:600;text-decoration:none;transition:background .16s}
-.officeFrame dialog.requestSheet>form a.qChat:hover{background:#e4efff}
 .officeFrame dialog.requestSheet>form button{font-size:15px;min-height:42px}
 @container(max-width:930px){
 .qRegister .qColumns{display:none}
@@ -118,7 +115,7 @@ body:has(.requestSheet[open]){overflow:hidden}
 .requestSheet .qProfile>div:nth-child(n+5){grid-column:1/-1}
 .requestSheet .auIntake .aiSection{padding:16px}
 .officeFrame dialog.requestSheet>form{padding:12px;gap:6px}
-.officeFrame dialog.requestSheet>form :is(button,a.qChat){padding:8px 10px}
+.officeFrame dialog.requestSheet>form button{padding:8px 10px}
 }
 .officeFrame.adminDesign .requestSheet>form button.admissionStart{background:#2465df;color:white}
 .officeFrame .requestSheet dialog.admissionConfirm{position:fixed;inset:0;margin:auto;width:min(396px,calc(100vw - 32px));height:fit-content;max-height:90dvh;overflow:auto;box-sizing:border-box;border:0;border-radius:22px;background:white;padding:26px;color:#202f43;box-shadow:0 18px 64px #10254325;text-align:left;white-space:normal;word-break:keep-all}

@@ -12,7 +12,6 @@ import StoryConfirmation from "./StoryConfirmation";
 import { revealHomeSections } from "./home-scroll";
 
 import {contactEmail} from "./office-contact";
-const openChatUrl = "https://m.site.naver.com/2hPA6";
 
 function ArrowIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
@@ -283,7 +282,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
 
             <strong>60분 · 80,000원</strong>
             <p>3회기 이상 진행 시 심리검사비 무료</p>
-            <p>대면상담은 신청 후 개별 문의</p>
+            <p>대면상담은 신청 후 카카오톡 채널로 문의</p>
             <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(false);guide.current?.showModal()}}>개인상담 진행 방식 <ArrowIcon /></button>
           </article>
           <article id="assessment" className="assessmentService">

@@ -25,6 +25,7 @@ export type Scope=keyof typeof notices;
 export function Privacy({scope}:{scope:Scope}){
  return <div className="privacyCopy">
   {notices[scope].map(([label,body])=><p key={label}><strong>{label}</strong><span>{body}</span></p>)}
+  {scope!=="story"&&<p><strong>카카오톡 문의</strong><span>일정 조율과 일반 문의는 카카오톡 채널에서 받습니다. 상담 내용이나 검사 결과 등 민감한 정보는 채팅으로 보내지 마세요.</span></p>}
   {scope==="account"&&<p><strong>문의·철회</strong><span><a href={"mailto:"+contactEmail}>{contactEmail}</a></span></p>}
  </div>
 }

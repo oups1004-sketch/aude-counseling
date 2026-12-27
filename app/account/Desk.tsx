@@ -1,3 +1,4 @@
+import {kakaoChat} from '../office-contact'
 import IntakeSummary from '../admin/IntakeSummary'
 import type {Receipt} from '../forms/model'
 import Preference from '../forms/Preference'
@@ -13,7 +14,6 @@ import { randomUUID } from "node:crypto";
 import { supabaseAdminRequest } from "../lib/supabase";
 import { items,save,markReviewed } from "./desk-data";
 import ServicePicker from "./ServicePicker";
-import Room from "../room/Room";
 import "./account.css";
 
 type Entry={purge_at?:string;seen:boolean;id:string;kind:string;body:string;sender:string;sent_at:string;details:Record<string,string>};
@@ -30,7 +30,7 @@ export default async function Desk({section,intent,member,office=false,error,sav
   const caseId=!office&&member.linked_case
   const read=(path:string)=>supabaseAdminRequest(path).then(r=>r.json())
   const [rows,operations,files]:[Entry[],OperationRow[],{records?:{id:string,testName:string,sharedPath?:string,resultFile?:{path:string},deletedAt?:string}[]}[]]=await Promise.all([
-    read(items+"?select=purge_at,seen,id,kind,body,details,sender,sent_at&kind=neq.chat&order=sent_at.desc&client_id=eq."+id),
+    read(items+"?select=purge_at,seen,id,kind,body,details,sender,sent_at&kind=in.(request,file,booking)&order=sent_at.desc&client_id=eq."+id),
     caseId?read('/rest/v1/counseling_requests?select=id,data,created_at&data->>type=in.(aude-appointment,aude-charge)&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
     caseId?read('/rest/v1/counseling_requests?select=records:data->assessments&id=eq.'+caseId):[]
   ])
@@ -46,19 +46,19 @@ export default async function Desk({section,intent,member,office=false,error,sav
     {!office&&<Preference id={id} office={false}/>}
     {shared.filter(r=>!r.deletedAt&&r.sharedPath&&r.sharedPath===r.resultFile?.path).map(r=><a key={r.id} href={'/account/result?id='+r.id}>{r.testName} · 결과 PDF 보기 ↗</a>)}
     {!section&&requests.length>0 && <nav aria-label="상담실 바로가기">
-      <a href="#conversation">1:1 대화</a><a href="#requests">신청 내역</a>
+      <a href="#requests">신청 내역</a>
       <a href="#documents">공유 파일</a>{office && <a href="#booking">예약 등록</a>}
     </nav>}
     {office && pending.length>0 && <form action={markReviewed.bind(null,id,pending)}>
       <button>서류 {pending.length}건 확인 완료</button>
     </form>}
     {error && <p role="alert">{error==="changed"?"양식이 변경되었습니다. 새 양식을 확인하고 다시 제출해 주세요.":error==="booking"?"예정된 날짜와 Google Meet 주소를 확인해 주세요.":error==="file"?"700KB 이하의 PDF, JPG, PNG를 선택해 주세요.":"저장하지 못했어요. 입력 내용을 확인해 주세요."}</p>}
-    {saved && <p role="status">{saved==="request"?"신청 완료 · 1:1 대화에서 일정을 조율해 주세요.":"저장했습니다."}</p>}
+    {saved && <p role="status">{saved==="request"?"신청 완료 · 카카오톡 채널에서 일정을 조율해 주세요.":"저장했습니다."}</p>}
     {section!=="papers"&&bookings.map(b=><section className="deskBooking" key={b.id}><h2>{date(b.details.start)} · 한국 시간</h2>
       <p>{b.body} {b.details.amount && Number(b.details.amount).toLocaleString()+"원"}</p>
       {b.details.link&&<a href={b.details.link} target="_blank" rel="noreferrer">Google Meet 입장하기 ↗</a>}</section>)}
     {!section&&<Panel id={id} office={office}/>}
-    {!office&&!section&&operations.filter(({data:d})=>d.type==='aude-charge'&&!d.archived&&chargeTotals(d).due>0).map(r=><section className="deskBooking" key={r.id}><h2>결제 안내</h2><p>{r.data.title} · {chargeTotals(r.data).due.toLocaleString('ko-KR')}원</p><a href="#conversation">결제 방법 문의 ↗</a></section>)}
+    {!office&&!section&&operations.filter(({data:d})=>d.type==='aude-charge'&&!d.archived&&chargeTotals(d).due>0).map(r=><section className="deskBooking" key={r.id}><h2>결제 안내</h2><p>{r.data.title} · {chargeTotals(r.data).due.toLocaleString('ko-KR')}원</p><a href={kakaoChat} target="_blank" rel="noopener noreferrer">결제 방법 문의 ↗</a></section>)}
     {!office && <details className="application" open={!!intent||!requests.length}><summary>상담 · 심리검사 신청</summary>
       <form action={action()}>
         <input type="hidden" name="kind" value="request"/>
@@ -72,7 +72,6 @@ export default async function Desk({section,intent,member,office=false,error,sav
       {office && r.purge_at && <p>미확정 시 파기 예정 · {date(r.purge_at)}</p>}
       {office&&section==="registered"&&Array.isArray(r.details.docs)&&typeof r.details.receipt==="object"&&r.details.receipt?<IntakeSummary person={[member.name,member.gender,member.birth_date&&'만 '+age+'세',member.region,member.phone,member.delivery_email||member.email].filter(Boolean).join(' · ')} docs={r.details.docs} answers={(r.details.receipt as Receipt).answers||{}} label={r.body}/>:<>{office&&section==="registered"&&<IntakeSummary docs={[]} answers={{}} label={r.body}/>}<p>{r.details.age} · {r.details.time}</p><p>{r.details.reason}</p></>}{!office&&r.details.receipt&&<a href={'/forms?app=1&id='+r.id+'&member='+id+(office?'&office=1':'')}>신청서와 동의 내역 보기</a>}</details>)}</section>}
     {(requests.length>0 || rows.some(r=>r.kind==="file"||r.kind==="booking")) && <>
-      {!section&&<div id="conversation"><Room key={id} memberId={id} clientId={office?id:undefined}/></div>}
       {section!=="info"&&section!=="registered"&&<section id="documents"><h2>공유 파일</h2>
         {rows.filter(r=>r.kind==="file" && r.details.category!=="학생 인증 완료" && r.details.category!=="재학증명서").map(r=><p key={r.id}>{date(r.sent_at)} · {r.details.category} · <a href={'/account/file?member='+id+'&file='+r.id+(office?'&office=1':'')}>{r.body}</a></p>)}
         <details><summary>＋ 파일 보내기</summary><form action={action()}>
