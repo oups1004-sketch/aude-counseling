@@ -37,4 +37,3 @@ body .tc.catalogGuide .tcTabs button[aria-pressed=true]{background:#485940;borde
  .testModal:has(.catalogGuide) .testModalClose{position:absolute;top:12px;right:14px;margin:0}
  .testModal:has(.catalogGuide) .testModalEyebrow{padding-right:38px}
 }
-@media(min-width:901px){#counseling .serviceGrid .examLinks .testModalTrigger{min-height:55px}}
