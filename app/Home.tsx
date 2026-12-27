@@ -261,10 +261,9 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         <div className="introBody">
           <p className="sectionNumber">01 / ABOUT AUDE</p>
           <h2 id="aboutTitle">새로운 선택, 그리고 용기.</h2>
-          <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’는 뜻입니다.</em></p>
-          <p>자신의 마음을 이해하고, 자신만의 삶을 만들어가는 심리상담 공간입니다.</p>
-
-
+          <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’</em>는 뜻입니다.</p>
+          <p>괜찮다고 말하고 돌아선 뒤에야 내 마음이 보일 때가 있습니다. 어디서부터 시작해야 할지 모르겠다면, 요즘 자꾸 마음에 걸리는 한 장면부터 들려주세요.</p>
+          <p>아우데에서는 그때 어떤 마음이었는지, 무엇을 지키고 싶었는지 함께 살펴봅니다. 그리고 다음에는 어떻게 하고 싶은지, 당신의 속도에 맞춰 이야기합니다.</p>
         </div>
       </section>
 
@@ -277,7 +276,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         <div className="serviceGrid">
           <article>
             <span>01</span>
-            <h3>개인상담</h3>
+            <h3>개인상담 <span className="meetFormat">Google Meet 비대면 상담</span></h3>
 
             <strong>60분 · 80,000원</strong>
             <p>3회기 이상 결제 시 심리검사 무료 제공</p>
@@ -302,7 +301,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         }}>
           <button className="testModalClose" type="button" onClick={()=>guide.current?.close()} aria-label="닫기">×</button>
           <h3 id="guideTitle">{examGuide?'심리검사':'개인상담'} 진행 방식</h3>
-          {!examGuide && <p>개인상담은 비대면으로 진행합니다. 대면상담을 원하시면 신청 후 카카오톡 채널로 문의해 주세요.</p>}
+          {!examGuide && <p>개인상담은 Google Meet을 통해 비대면으로 진행합니다. 대면상담을 원하시면 신청 후 카카오톡 채널로 문의해 주세요.</p>}
           <ol className="consultSteps">
            {(examGuide
              ? ['회원가입 · 로그인','심리검사 선택 및 신청','검사 안내 및 결제','검사지 발송 및 실시','해석상담 일정 조율','해석상담 및 결과 안내']
@@ -389,20 +388,20 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <button className="testModalClose" type="button" onClick={() => setCounselingModalOpen(false)} aria-label="상담 신청 안내 닫기">×</button>
               <>
 
-                <h2 id="counseling-modal-title">상담·심리검사 신청</h2>
+                <h2 id="counseling-modal-title">상담 신청</h2>
                 <div className="applicationChoices">
                   <button style={!counselingOpen?{color:"#58554e",overflowWrap:"anywhere",opacity:1}:undefined} className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { window.location.assign("/account?mode=login&apply=counseling") }}>
-                    <strong>{counselingOpen ? "개인상담 신청" : "개인상담 · 접수 마감"}</strong>
-                    <p>{counselingOpen ? "비대면 상담 · 60분" : notice(intake||unavailable,'counseling')}</p>
+                    <strong>{counselingOpen ? "개인상담" : "개인상담 · 접수 마감"}</strong>
+                    <p>{counselingOpen ? "Google Meet 비대면 상담 · 60분" : notice(intake||unavailable,'counseling')}</p>
                     <ArrowIcon />
                   </button>
                   <button style={!assessmentOpen?{color:"#58554e",overflowWrap:"anywhere",opacity:1}:undefined} className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { window.location.assign("/account?mode=login&apply=assessment") }}>
-                    <strong>{assessmentOpen ? "심리검사 신청" : "심리검사 · 접수 마감"}</strong>
-                    <p>{assessmentOpen ? "해석상담 · 단일 40분 / 패키지 80분" : notice(intake||unavailable,'assessment')}</p>
+                    <strong>{assessmentOpen ? "심리검사 및 해석상담" : "심리검사 · 접수 마감"}</strong>
+                    <p>{assessmentOpen ? <>해석상담 <span>단일 40분</span> · <span>기본·맞춤형 80분</span></> : notice(intake||unavailable,'assessment')}</p>
                     <ArrowIcon />
                   </button>
                 </div>
-                {access!=="member" && <p className="applyHint">상담과 심리검사는 <a href="/account?mode=signup"><strong>회원가입</strong></a> 후 신청할 수 있습니다.</p>}
+                {access!=="member" && <p className="applyHint"><a href="/account?mode=signup"><strong>회원가입</strong></a> 후 신청할 수 있습니다.</p>}
               </>
           </section>
         </div>
