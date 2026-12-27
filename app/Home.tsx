@@ -235,7 +235,6 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <div className="heroCopy">
             <p className="eyebrow">AUDE · 용기를 내다</p>
             <h1>용기는,<br />내 이야기를 꺼내는 데서<br />시작됩니다.</h1>
-            <p className="heroText">관계, 감정, 진로를 위한 온라인 심리상담</p>
             <div className="heroActions">
               <a className="primaryButton heroChoice" href="#story">
                 <span className="heroChoiceCopy"><small>STORY</small><strong>익명으로 사연 보내기</strong></span><ArrowIcon />
@@ -281,7 +280,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <h3>개인상담 <em>(비대면)</em></h3>
 
             <strong>60분 · 80,000원</strong>
-            <p>3회기 이상 진행 시 심리검사비 무료</p>
+            <p>3회기 이상 결제 시 심리검사 무료 제공</p>
             <p>대면상담은 신청 후 카카오톡 채널로 문의</p>
             <button className="testModalTrigger" type="button" onClick={()=>{setExamGuide(false);guide.current?.showModal()}}>개인상담 진행 방식 <ArrowIcon /></button>
           </article>
@@ -289,7 +288,8 @@ export default function Home({journal}:{journal:React.ReactNode}) {
             <span>02</span>
             <h3>심리검사·해석상담</h3>
 
-            <strong>단일 검사 · {singleAssessmentTests[0][1]}~</strong>
+            <strong>단일 검사 · {singleAssessmentTests[0][1]}</strong>
+            <p>TAT·로르샤흐 각 90,000원</p>
             <p className="testDuration">해석상담 <b>단일 40분 · 기본 3종 및 맞춤형 80분</b></p>
             <p>요약 해석본 제공</p>
             <p>기본 3종 · 개인 맞춤형 각 140,000원</p>
@@ -403,7 +403,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
                   <button style={!assessmentOpen?{color:"#58554e",overflowWrap:"anywhere",opacity:1}:undefined} className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { window.location.assign("/account?mode=login&apply=assessment") }}>
                     <strong>{assessmentOpen ? "심리검사 신청하기" : "심리검사 · 접수 마감"}</strong>
                     <p>{assessmentOpen ? "해석상담 · 단일 40분 / 기본 3종 및 맞춤형 80분" : notice(intake||unavailable,'assessment')}</p>
-                    <small>{assessmentOpen ? "단일 검사 · 60,000원~" : ""}</small>
+                    <small>{assessmentOpen ? "단일 검사 · 60,000원 (TAT·로르샤흐 각 90,000원)" : ""}</small>
                     <ArrowIcon />
                   </button>
                 </div>
