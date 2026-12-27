@@ -392,15 +392,13 @@ export default function Home({journal}:{journal:React.ReactNode}) {
                 <h2 id="counseling-modal-title">상담·심리검사 신청</h2>
                 <div className="applicationChoices">
                   <button style={!counselingOpen?{color:"#58554e",overflowWrap:"anywhere",opacity:1}:undefined} className={!counselingOpen ? "isUnavailable" : ""} type="button" disabled={!counselingOpen} onClick={() => { window.location.assign("/account?mode=login&apply=counseling") }}>
-                    <strong>{counselingOpen ? "개인상담 신청하기" : "개인상담 · 접수 마감"}</strong>
-                    <p>{counselingOpen ? "Google Meet 화상상담 · 60분" : notice(intake||unavailable,'counseling')}</p>
-                    <small>{counselingOpen ? "80,000원" : ""}</small>
+                    <strong>{counselingOpen ? "개인상담 신청" : "개인상담 · 접수 마감"}</strong>
+                    <p>{counselingOpen ? "비대면 상담 · 60분" : notice(intake||unavailable,'counseling')}</p>
                     <ArrowIcon />
                   </button>
                   <button style={!assessmentOpen?{color:"#58554e",overflowWrap:"anywhere",opacity:1}:undefined} className={!assessmentOpen ? "isUnavailable" : ""} type="button" disabled={!assessmentOpen} onClick={() => { window.location.assign("/account?mode=login&apply=assessment") }}>
-                    <strong>{assessmentOpen ? "심리검사 신청하기" : "심리검사 · 접수 마감"}</strong>
-                    <p>{assessmentOpen ? "해석상담 · 단일 40분 / 기본 3종 및 맞춤형 80분" : notice(intake||unavailable,'assessment')}</p>
-                    <small>{assessmentOpen ? "단일 검사 · 60,000원 (TAT·로르샤흐 각 90,000원)" : ""}</small>
+                    <strong>{assessmentOpen ? "심리검사 신청" : "심리검사 · 접수 마감"}</strong>
+                    <p>{assessmentOpen ? "해석상담 · 단일 40분 / 패키지 80분" : notice(intake||unavailable,'assessment')}</p>
                     <ArrowIcon />
                   </button>
                 </div>
