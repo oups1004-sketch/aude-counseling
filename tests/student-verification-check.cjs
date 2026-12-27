@@ -1,31 +1,21 @@
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto'),ts=require('typescript');
-let authorized=true,conflict=false,publicBucket=false;const id=crypto.randomUUID();let data={adminManagedClient:true,admissionStatus:'확정',name:'테스트',clientMemo:'보존',assessments:[{id:'keep'}]};const objects=new Map();
-const json=(v,o={})=>new Response(JSON.stringify(v),{status:o.status||200,headers:o.headers});
-async function rest(route,init={}){
- const u=new URL('https://test.invalid'+route);
- if(u.pathname==='/storage/v1/bucket')return json([{id:'aude-student-private',public:publicBucket}]);
- if(u.pathname.startsWith('/storage/v1/object/')){
-  if(init.method==='DELETE'){for(const p of JSON.parse(init.body).prefixes)objects.delete(p);return json({});}
-  const key=u.pathname.replace('/storage/v1/object/authenticated/aude-student-private/','').replace('/storage/v1/object/aude-student-private/','');
-  if(init.method==='POST'){objects.set(key,init.body);return json({});}return new Response(objects.get(key));
- }
- assert.equal(u.pathname,'/rest/v1/counseling_requests');
- if(init.method==='PATCH'){if(conflict)return json([]);assert.deepEqual(JSON.parse(u.searchParams.get('data').slice(3)),data);data=JSON.parse(init.body).data;return json([{data}]);}return json([{data}]);
+// Student discounts were retired; old endpoints must never expose certificates or write records.
+const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
+const api={},prices={};
+function load(file,out){
+ new Function('exports','require','fetch',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(out,()=>{throw Error('Unexpected dependency')},()=>{throw Error('Unexpected network access')});
 }
-const cache={};function load(file){file=path.resolve(file);if(cache[file])return cache[file];const exports={};cache[file]=exports;const req=n=>n==='next/server'?{NextResponse:{json}}:n.endsWith('/tat')?{admin:async()=>authorized,privateHeaders:{'Cache-Control':'private, no-store'},validId:v=>/^[a-f0-9-]{36}$/i.test(v)}:n.endsWith('/supabase')?{supabaseAdminRequest:rest}:n.startsWith('.')?load(path.resolve(path.dirname(file),n+'.ts')):require(n);vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:req,Buffer,Date,URL,crypto,Response,Request,File,Uint8Array});return exports;}
-const api=load('app/api/admin/student-verification/route.ts'),model=load('app/lib/student-verification.ts');
-function request(kind='대학생',content='%PDF-test',updatedAt=data.studentVerification?.updatedAt||'',action=''){const f=new FormData();f.set('clientId',id);f.set('kind',kind);f.set('updatedAt',updatedAt);f.set('file',new File([content],'증명서.pdf'));if(action)f.set('action',action);return new Request('https://test.invalid',{method:'POST',body:f});}
-const get=()=>new Request('https://test.invalid?clientId='+id);
+load('app/api/admin/student-verification/route.ts',api);
+load('app/prices.ts',prices);
 (async()=>{
- authorized=false;assert.equal((await api.POST(request())).status,401);assert.equal((await api.GET(get())).status,401);assert.equal(objects.size,0);authorized=true;
- assert.equal((await api.POST(request('졸업생'))).status,400);assert.equal((await api.POST(request('대학생','<script>bad</script>'))).status,400);assert.equal(objects.size,0);
- publicBucket=true;assert.equal((await api.POST(request())).status,400);publicBucket=false;
- assert.equal((await api.POST(request())).status,200);assert.equal(data.studentVerification.kind,'대학생');assert.equal(objects.size,1);assert.equal(data.clientMemo,'보존');assert.equal(data.assessments[0].id,'keep');
- assert.equal(model.counselingFee(data.studentVerification,'개인상담'),70000);assert.equal(model.counselingFee(data.studentVerification,'해석상담'),90000);assert.equal(model.counselingFee(null,'개인상담'),80000);
- const download=await api.GET(get());assert.equal(download.status,200);assert.equal(await download.text(),'%PDF-test');assert.equal(download.headers.get('cache-control'),'private, no-store');
- assert.equal((await api.POST(request('대학원생','%PDF-new','stale'))).status,400);assert.equal(objects.size,1);
- conflict=true;assert.equal((await api.POST(request('대학원생'))).status,400);assert.equal(objects.size,1);assert.equal(data.studentVerification.kind,'대학생');conflict=false;
- assert.equal((await api.POST(request('대학원생'))).status,200);assert.equal(data.studentVerification.kind,'대학원생');assert.equal(objects.size,1);
- assert.equal((await api.POST(request('대학원생','',data.studentVerification.updatedAt,'revoke'))).status,200);assert.equal(data.studentVerification,null);assert.equal(objects.size,0);assert.equal((await api.GET(get())).status,404);
- console.log('PASS: student verification authorization, file validation, private storage, registration/replacement/revocation, stale/concurrent updates, cleanup, preserved client records and fee defaults');
-})().catch(e=>{console.error(e);process.exit(1)});
+ const f=new FormData();f.set('clientId','11111111-1111-4111-8111-111111111111');f.set('kind','대학생');f.set('file',new File(['%PDF-test'],'test.pdf'));
+ for(const headers of [{},{cookie:'aude_admin_token=test'}]){
+  const download=await api.GET(new Request('https://test.invalid?clientId=test',{headers}));
+  assert.equal(download.status,410);assert.equal(await download.text(),'');
+  const upload=await api.POST(new Request('https://test.invalid',{method:'POST',body:f,headers}));
+  assert.equal(upload.status,410);assert.equal(await upload.text(),'');
+ }
+ assert.equal(prices.selection('단일 심리검사','TCI').amount,60000);
+ assert.equal(prices.selection('심리검사 패키지','').amount,140000);
+ assert.equal(fs.existsSync('app/lib/student-verification.ts'),false);
+ console.log('PASS: retired certificate endpoint blocks all uploads/downloads; current assessment fees preserved');
+})().catch(e=>{console.error(e);process.exitCode=1});

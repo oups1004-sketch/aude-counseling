@@ -7,10 +7,20 @@ const contact={};new Function("exports",contactCode)(contact);
 const base={SOLAPI_API_KEY:"old",SOLAPI_API_SECRET:"old-secret",SOLAPI_SENDER:"01000000000",SOLAPI_PF_ID:"pf",SOLAPI_AUTH_TEMPLATE_ID:"template",AUDE_KAKAO_ENABLED:"true",AUDE_SMS_ENABLED:"true",RESEND_API_KEY:"resend",AUDE_EMAIL_FROM:"contact@example.com",AUDE_EMAIL_ENABLED:"true"};
 const ready={AUDE_RELAY_ENABLED:"true",AUDE_RELAY_TOKEN:"a".repeat(64),AUDE_RELAY_SOLAPI_API_KEY:"new",AUDE_RELAY_SOLAPI_API_SECRET:"new-secret"};
 function load(env, fail=false){
-  const calls=[],out={};
-  const mocks={"../lib/supabase":{supabaseAdminRequest:async()=>Response.json(true)},"../lib/tat":{sign:()=> "signed"},"./contact":contact};
+  const calls=[],out={},tickets=new Map();
+  const mocks={"../lib/supabase":{supabaseAdminRequest:async(path,opts)=>{
+    const data=JSON.parse(opts.body);
+    if(path.endsWith("/reserve_signup_code")){tickets.set(data.ticket,data.signature);return Response.json(true);}
+    if(path.endsWith("/check_signup_code")){
+      const match=tickets.get(data.ticket)===data.signature;
+      if(match)tickets.delete(data.ticket);
+      return Response.json(match);
+    }
+    throw Error("Unexpected database request");
+  }},"../lib/tat":{sign:value=>crypto.createHmac("sha256","test-secret").update(value).digest("hex")},"./contact":contact};
   new Function("exports","require","process","fetch",source)(out,k=>mocks[k]||require(k),{env},async(url,opts)=>{
     calls.push({url,opts});
+    if(fail==="rejected") return Response.json({groupInfo:{groupId:"id"},failedMessageList:[{statusCode:"test"}]});
     if(fail) return Response.json({}, {status:502});
     return Response.json(url.includes("resend")?{id:"email"}:{groupInfo:{groupId:"id"}});
   });
@@ -18,11 +28,20 @@ function load(env, fail=false){
 }
 (async()=>{
   let d=load(base);
-  assert.ok(await d.out.sendCode("sms","01012345678"));
+  const ticket=await d.out.sendCode("kakao","01012345678");
+  assert.ok(ticket);
+  const code=JSON.parse(d.calls[0].opts.body).messages[0].kakaoOptions.variables["#{인증번호}"];
+  const wrong=code==="000000"?"111111":"000000";
+  assert.equal(await d.out.verifyCode("kakao",ticket,"01012345678",wrong),false);
+  assert.equal(await d.out.verifyCode("kakao",ticket,"01087654321",code),false);
+  assert.equal(await d.out.verifyCode("kakao",ticket,"01012345678",code,true),false);
+  assert.equal(await d.out.verifyCode("kakao",ticket,"01012345678",code),true);
+  assert.equal(await d.out.verifyCode("kakao",ticket,"01012345678",code),false);
+  assert.equal(d.calls.length,1);
   assert.equal(d.calls[0].url,"https://api.solapi.com/messages/v4/send-many/detail");
   assert.match(d.calls[0].opts.headers.Authorization,/apiKey=old,/);
   d=load({...base,...ready});
-  for(const channel of ["sms","kakao"]) assert.ok(await d.out.sendCode(channel,"01012345678"));
+  for(const channel of ["kakao"]) assert.ok(await d.out.sendCode(channel,"01012345678"));
   for(const {url,opts} of d.calls){
     assert.equal(url,"https://relay.audecounseling.com/v1/messages");
     assert.equal(opts.headers["X-Aude-Relay-Token"],ready.AUDE_RELAY_TOKEN);
@@ -31,19 +50,26 @@ function load(env, fail=false){
     assert.ok(a);
     assert.equal(a[3],crypto.createHmac("sha256","new-secret").update(a[1]+a[2]).digest("hex"));
   }
-  const ata=JSON.parse(d.calls[1].opts.body).messages[0];
-  assert.equal(ata.kakaoOptions.disableSms,false);
-  assert.equal(ata.from,base.SOLAPI_SENDER);
-  assert.ok(ata.text.includes(ata.kakaoOptions.variables["#{인증번호}"]));
+  const ata=JSON.parse(d.calls[0].opts.body).messages[0];
+  assert.equal(ata.kakaoOptions.disableSms,true);
+  assert.equal(ata.to,"01012345678");
+  assert.equal(ata.type,"ATA");
+  assert.match(ata.kakaoOptions.variables["#{인증번호}"],/^\d{6}$/);
   d=load({...base,...ready,AUDE_KAKAO_ENABLED:"false"});
-  assert.deepEqual(d.out.channels,{sms:true,kakao:false,email:false});
+  assert.deepEqual(d.out.channels,{sms:false,kakao:true,email:false});
+  assert.equal(await d.out.sendCode("sms","01012345678"),"");
+  assert.equal(await d.out.sendCode("email","x@example.com"),"");
+  assert.equal(d.calls.length,0);
   d=load({...base,...ready,AUDE_RELAY_TOKEN:""});
   assert.equal(d.out.channels.sms,false);assert.equal(d.out.channels.kakao,false);
   assert.equal(await d.out.sendCode("sms","01012345678"),"");
   assert.equal(await d.out.sendCode("email","x@example.com"),"");
   assert.equal(d.calls.length,0);
   d=load({...base,...ready},true);
-  assert.equal(await d.out.sendCode("sms","01012345678"),"");
+  assert.equal(await d.out.sendCode("kakao","01012345678"),"");
   assert.equal(d.calls.length,1);assert.match(d.calls[0].url,/relay/);
+  d=load({...base,...ready},"rejected");
+  assert.equal(await d.out.sendCode("kakao","01012345678"),"");
+  assert.equal(d.calls.length,1);
   console.log("PASS relay routing, signing, email isolation, fail-closed and no direct fallback");
 })().catch(e=>{console.error(e);process.exitCode=1});

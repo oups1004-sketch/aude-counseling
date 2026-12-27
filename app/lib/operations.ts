@@ -48,7 +48,10 @@ export async function validateOperation(type:OperationType,input:Record<string,u
   let sessionNo=Number(input.sessionNo);
   if(input.kind==='개인상담'&&!old){
    const [c,ops]=await Promise.all([supabaseAdminRequest('/rest/v1/counseling_requests?select=sessions:data->sessions&id=eq.'+input.clientId).then(r=>r.json()),getOperations(String(input.clientId))]);
-   sessionNo=Math.max(0,...(c[0]?.sessions||[]).map((s:{sessionNo:number})=>Number(s.sessionNo)||0),...ops.filter(r=>r.data.type==='aude-appointment'&&r.data.kind==='개인상담'&&!r.data.archived&&['예약','완료'].includes(r.data.status||'')).map(r=>r.data.sessionNo||0))+1;
+   // A lost response must reuse the original assigned session number.
+   // The atomic SQL save still rejects a reused request ID with different data.
+   const retry=ops.find(r=>r.id===input.requestId&&r.data.type==='aude-appointment'&&r.data.kind==='개인상담'&&r.data.clientId===input.clientId);
+   sessionNo=retry?.data.sessionNo??(Math.max(0,...(c[0]?.sessions||[]).map((s:{sessionNo:number})=>Number(s.sessionNo)||0),...ops.filter(r=>r.data.type==='aude-appointment'&&r.data.kind==='개인상담'&&!r.data.archived&&['예약','완료'].includes(r.data.status||'')).map(r=>r.data.sessionNo||0))+1);
   }
   if(input.kind!=='개인상담')sessionNo=1;
   if(input.status==='완료'&&new Date(local+':00+09:00').getTime()>Date.now())throw Error('미래 일정은 완료 처리할 수 없습니다.');

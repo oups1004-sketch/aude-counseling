@@ -7,6 +7,8 @@ async function rest(route,init={}){
  if(u.pathname.startsWith('/storage/v1/object/')){if(failStorage)throw Error('storage unavailable');removedFiles.push(...JSON.parse(init.body).prefixes);return json({});}
  if(u.pathname.endsWith('/rpc/delete_aude_assessment')){const i=JSON.parse(init.body);return json((await db.query('select public.delete_aude_assessment($1,$2,$3,$4) as saved',[i.target_client,i.target_key,i.expected_record,i.cleanup_files])).rows[0].saved);}
  if(u.pathname.endsWith('/rpc/save_aude_appointment')){const i=JSON.parse(init.body);return json((await db.query('select public.save_aude_appointment($1,$2,$3,$4,$5,$6) as saved',[i.appointment_id,i.appointment_data,i.appointment_version,i.charge_id,i.charge_data,i.charge_version])).rows[0].saved);}
+ if(u.pathname==='/rest/v1/aude_members')return json([]);
+ if(u.pathname==='/rest/v1/aude_report_drafts'&&init.method==='DELETE')return json([]);
  assert.equal(u.pathname,'/rest/v1/counseling_requests');
  const args=[],where=[];const param=v=>{args.push(v);return '$'+args.length;};
  for(const [key,val] of q){if(['select','order','limit','offset'].includes(key))continue;
@@ -33,22 +35,24 @@ async function ok(response){const d=await response.json();assert.equal(response.
  await db.query('insert into counseling_requests(id,data) values ($1,$2)',[tat,{type:'tat-session',creationNonce:tat,creationSignature:signatures.sign('tat-room:'+tat+':'+client),clientId:client,version:0,endedAt:'2026-10-01',expiresAt:'2026-10-01',order:['1'],events:[],recordings:[]}]);
  const hub=load(path.resolve('app/api/admin/assessment-hub/route.ts')),slots=load(path.resolve('app/api/admin/assessments/route.ts')),ops=load(path.resolve('app/api/admin/operations/route.ts'));
  authorized=false;assert.equal((await hub.GET(get())).status,401);assert.equal((await hub.POST(req({}))).status,401);assert.equal((await hub.PATCH(req({}))).status,401);authorized=true;
- const stockId=crypto.randomUUID(),purchase={requestId:crypto.randomUUID(),itemId:stockId,name:'MMPI-2',format:'온라인 인증코드',kind:'purchase',quantity:10,date:'2026-10-01',note:''};await ok(await hub.POST(req(purchase)));await ok(await hub.POST(req(purchase)));
+ const stockId=crypto.randomUUID(),purchase={requestId:crypto.randomUUID(),itemId:stockId,name:'MMPI-2',format:'온라인 인증코드',kind:'purchase',quantity:10,date:'2026-10-01',note:'',method:'아우데 사업자 계좌',amount:10000};assert.equal((await hub.POST(req({...purchase,method:undefined}))).status,400);await ok(await hub.POST(req(purchase)));await ok(await hub.POST(req(purchase)));
  let overview=await ok(await hub.GET(get()));assert.equal(overview.stock[0].remaining,10);assert.equal(overview.entries.length,2);
- async function slot(name,stock=''){const f=new FormData();for(const [k,v] of Object.entries({requestId:crypto.randomUUID(),clientId:client,testName:name,date:'2026-10-01',interpretationDate:'',stockItemId:stock}))f.set(k,v);const d=await ok(await slots.POST(new Request('https://test.invalid',{method:'POST',body:f})));const retry=await ok(await slots.POST(new Request('https://test.invalid',{method:'POST',body:f})));assert.equal(retry.records.length,d.records.length);return d.records[0];}
- const mmpi=await slot('MMPI-2',stockId),tci=await slot('TCI');overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.length,4);assert.equal(overview.stock[0].remaining,9);assert.equal(overview.entries.find(e=>e.id===mmpi.id).status,'해석 대기');
+ async function slot(name,stock=''){const f=new FormData();for(const [k,v] of Object.entries({requestId:crypto.randomUUID(),clientId:client,testName:name,date:'2026-10-01',interpretationDate:'',stockItemId:stock,stage:'검사 진행 중'}))f.set(k,v);const d=await ok(await slots.POST(new Request('https://test.invalid',{method:'POST',body:f})));const retry=await ok(await slots.POST(new Request('https://test.invalid',{method:'POST',body:f})));assert.equal(retry.records.length,d.records.length);return d.records[0];}
+ const mmpi=await slot('MMPI-2',stockId),tci=await slot('TCI');overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.length,4);assert.equal(overview.stock[0].remaining,9);assert.equal(overview.entries.find(e=>e.id===mmpi.id).status,'검사 진행 중');
  const keys=['slot:'+mmpi.id,'slot:'+tci.id];const booking={type:'aude-appointment',requestId:crypto.randomUUID(),clientId:client,title:'해석상담',startAt:'2026-10-10T10:00',duration:60,kind:'해석상담',status:'예약',sessionNo:1,amount:100000,memo:'',assessmentKeys:keys};
  assert.equal((await ops.POST(req({...booking,clientId:other}))).status,400);
  let appointment=await ok(await ops.POST(req(booking)));await ok(await ops.POST(req(booking)));
- overview=await ok(await hub.GET(get(client)));for(const key of keys){const e=overview.entries.find(e=>e.key===key);assert.equal(e.status,'해석 예약');assert.equal(e.scheduledAt,'2026-10-10T01:00:00.000Z');}
+ overview=await ok(await hub.GET(get(client)));for(const key of keys){const e=overview.entries.find(e=>e.key===key);assert.equal(e.status,'해석 예정');assert.equal(e.scheduledAt,'2026-10-10T01:00:00.000Z');}
  const edit=async extra=>appointment=await ok(await ops.PATCH(req({...booking,...extra,id:appointment.id,version:appointment.data.version,action:'edit'})));
  await edit({startAt:'2026-10-12T14:00'});overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.find(e=>e.key===keys[0]).scheduledAt,'2026-10-12T05:00:00.000Z');
- await edit({status:'불참'});overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.find(e=>e.key===keys[0]).status,'해석 대기');assert.equal(overview.entries.find(e=>e.key===keys[0]).scheduledAt,'');
- await edit({status:'완료',startAt:'2026-10-12T14:00'});overview=await ok(await hub.GET(get(client)));for(const key of keys){const e=overview.entries.find(e=>e.key===key);assert.equal(e.status,'해석 완료');assert.equal(e.interpretationDate,'2026-10-12');}
+ const status=async value=>appointment=await ok(await ops.PATCH(req({id:appointment.id,version:appointment.data.version,chargeVersion:appointment.linkedCharge.data.version,action:'appointment-status',status:value})));
+ const rebook=async()=>appointment=await ok(await ops.POST(req({...booking,requestId:crypto.randomUUID(),startAt:'2026-10-12T14:00'})));
+ await status('불참');overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.find(e=>e.key===keys[0]).status,'검사 진행 중');assert.equal(overview.entries.find(e=>e.key===keys[0]).scheduledAt,'');
+ assert.equal((await ops.PATCH(req({id:appointment.id,version:appointment.data.version,chargeVersion:appointment.linkedCharge.data.version,action:'appointment-status',status:'완료'}))).status,400);
+ await rebook();await status('취소');overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.find(e=>e.key===keys[0]).status,'검사 진행 중');
+ await rebook();
  assert.equal((await ops.POST(req({...booking,requestId:crypto.randomUUID()}))).status,400);
- await edit({status:'취소'});overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.find(e=>e.key===keys[0]).status,'해석 대기');
  // Delete one of two linked tests; keep appointment, other test, fee and consumed stock.
- await edit({status:'예약'});
  const stored=(await db.query('select data from counseling_requests where id=$1',[client])).rows[0].data;stored.assessments.find(r=>r.id===mmpi.id).resultFile={path:client+'/'+mmpi.id+'/result.pdf',name:'private.pdf'};await db.query('update counseling_requests set data=$1 where id=$2',[stored,client]);
  await assert.rejects(()=>db.query('select public.delete_aude_assessment($1,$2,$3,$4)',[client,keys[0],{id:mmpi.id},[]]));
  assert.ok((await db.query('select data from counseling_requests where id=$1',[client])).rows[0].data.assessments.some(r=>r.id===mmpi.id));
@@ -65,6 +69,7 @@ async function ok(response){const d=await response.json();assert.equal(response.
  const kept=(await db.query('select data from counseling_requests where id=$1',[appointment.id])).rows[0].data;
  assert.deepEqual(kept.assessmentKeys,[keys[1]]);assert.equal(kept.amount,100000);assert.equal(kept.chargeId,oldCharge);assert.equal(kept.version,oldVersion+1);
  assert.equal((await ops.PATCH(req({...booking,id:appointment.id,version:oldVersion,action:'edit'}))).status,400);
+ appointment={...appointment,data:kept};await status('완료');overview=await ok(await hub.GET(get(client)));assert.equal(overview.entries.find(e=>e.key===keys[1]).status,'해석 완료');assert.equal(overview.entries.find(e=>e.key===keys[1]).interpretationDate,'2026-10-12');
  await ok(await hub.PATCH(req({action:'delete',clientId:client,key:keys[0]})));overview=await ok(await hub.GET(get()));assert.equal(overview.stock[0].remaining,9);
  assert.equal((await ops.POST(req({...booking,requestId:crypto.randomUUID()}))).status,400);
  // Database protection also rejects a booking which passed app validation before deletion.

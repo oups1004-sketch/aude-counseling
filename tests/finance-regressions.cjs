@@ -1,6 +1,7 @@
 const { PGlite } = require('@electric-sql/pglite');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 const ts = require('typescript');
@@ -32,6 +33,8 @@ async function rest(path, init = {}) {
       [i.appointment_id, i.appointment_data, i.appointment_version, i.charge_id, i.charge_data, i.charge_version]);
     return json(r.rows[0].saved);
   }
+  if(u.pathname==='/rest/v1/rpc/aude_first_consent')return json(true);
+  if(u.pathname==='/rest/v1/aude_members')return json([]);
   assert.equal(u.pathname, '/rest/v1/counseling_requests');
   const id = u.searchParams.get('id')?.slice(3);
   if (init.method === 'POST') {
@@ -45,14 +48,17 @@ async function rest(path, init = {}) {
       [JSON.parse(init.body).data, id, version]);
     return json(r.rows);
   }
+  if (id && u.searchParams.get('select')==='sessions:data->sessions')return json((await db.query("select data->'sessions' as sessions from counseling_requests where id=$1",[id])).rows);
   if (id) return json((await db.query('select * from counseling_requests where id=$1', [id])).rows);
   const nonce = u.searchParams.get('data->>creationNonce')?.slice(3);
   if (nonce) return json((await db.query("select * from counseling_requests where data->>'creationNonce'=$1", [nonce])).rows);
-  return json((await db.query("select * from counseling_requests where data->>'type' in ('aude-charge','aude-appointment','aude-expense') order by id")).rows);
+  const client=u.searchParams.get('data->>clientId')?.slice(3);
+  return json((await db.query("select * from counseling_requests where data->>'type' in ('aude-charge','aude-appointment','aude-expense')"+(client?" and data->>'clientId'=$1":"")+" order by id",client?[client]:[])).rows);
 }
 
 const cache = {};
 function load(file) {
+  file = path.resolve(file);
   if (cache[file]) return cache[file];
   const exports = {};
   cache[file] = exports;
@@ -60,13 +66,14 @@ function load(file) {
     if (name === 'next/server') return { NextResponse: { json: (v, o) => json(v, o?.status) } };
     if (name.endsWith('/tat')) return { admin: async () => authorized, validId: v => /^[a-f0-9-]{36}$/.test(v), error: e => e.message, privateHeaders: {} };
     if (name.endsWith('/supabase')) return { supabaseAdminRequest: rest };
-    if (name.startsWith('.')) return load('app/lib/' + name.split('/').pop() + '.ts');
+    if (name==='next/headers') return {cookies:async()=>({get:()=>({value:'test'})})};
+    if (name.startsWith('.')) return load(path.resolve(path.dirname(file),name+'.ts'));
     return require(name);
   };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText, {
-    exports, require: req, Buffer, Date, URL, console, crypto, Response, Request, Uint8Array, setTimeout,
+    exports, require: req, Buffer, Date, URL, console, crypto, Response, Request, Uint8Array, TextDecoder, TextEncoder, File, AbortSignal, setTimeout,
     process: { env: { ADMIN_PASSWORD: 'test-only', NEXT_PUBLIC_SUPABASE_URL: 'https://test.invalid', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-only' } },
     fetch: async (url, init) => rest(new URL(url).pathname, init),
   });
@@ -104,9 +111,12 @@ function load(file) {
   const beforeRetry = await snapshot();
   assert.equal((await success(await api.POST(request(input)))).id, appointment.id);
   assert.deepEqual(await snapshot(), beforeRetry);
+  const originalRPC=lastRPC;
+  assert.equal((await api.POST(request({...input,memo:'다른 요청 내용'}))).status,400);
+  assert.deepEqual(await snapshot(),beforeRetry);
   // Function executes with service-role access even without direct table INSERT privileges.
   await db.exec('set role service_role');
-  await rest('/rest/v1/rpc/save_aude_appointment', { body: JSON.stringify(lastRPC) });
+  await rest('/rest/v1/rpc/save_aude_appointment', { body: JSON.stringify(originalRPC) });
   await db.exec('reset role');
 
   charge = await success(await patch(charge, pay('receipt', 40000)));
@@ -121,7 +131,7 @@ function load(file) {
   const noReason = pay('refund', 100000); delete noReason.refundReason;
   assert.equal((await patch(charge, noReason)).status, 400);
   charge = await success(await patch(charge, pay('refund', 100000, '2026-11-01')));
-  appointment = await success(await patch(appointment, edit(appointment, { status: '취소' })));
+  appointment = await success(await patch(appointment, {action:'appointment-status',status:'취소',chargeVersion:charge.data.version}));
   charge = appointment.linkedCharge;
   assert.equal(charge.data.archived, true);
   const list = await success(await api.GET());
@@ -133,7 +143,7 @@ function load(file) {
   assert.ok(paymentsSheet.includes('항목 취소 (입출금 집계 유지)'));
   assert.ok(paymentsSheet.includes('<v>100000</v>'));
   before = await snapshot();
-  assert.equal((await patch(appointment, edit(appointment))).status, 400);
+  assert.equal((await patch(appointment, {action:'appointment-status',status:'완료',chargeVersion:charge.data.version})).status, 400);
   assert.equal((await patch(charge, { action: 'archive', archived: false })).status, 400);
   assert.deepEqual(await snapshot(), before);
   const rebook = await success(await api.POST(request({ ...input, requestId: crypto.randomUUID() })));
@@ -141,14 +151,14 @@ function load(file) {
 
   // Database failure AFTER the charge write must roll back BOTH create and edit.
   await db.exec(`create function fail_appointment_write() returns trigger language plpgsql as $$
-    begin if new.data->>'title' = 'FAIL_WRITE' then raise exception 'injected write failure'; end if; return new; end $$;
+    begin if new.data->>'memo' = 'FAIL_WRITE' then raise exception 'injected write failure'; end if; return new; end $$;
     create trigger fail_write before insert or update on counseling_requests for each row
     when (new.data->>'type' = 'aude-appointment') execute function fail_appointment_write();`);
   before = await snapshot();
   const retryId = crypto.randomUUID();
-  assert.equal((await api.POST(request({ ...input, requestId: retryId, title: 'FAIL_WRITE' }))).status, 400);
+  assert.equal((await api.POST(request({ ...input, requestId: retryId, memo: 'FAIL_WRITE' }))).status, 400);
   assert.deepEqual(await snapshot(), before);
-  assert.equal((await patch(rebook, edit(rebook, { title: 'FAIL_WRITE' }))).status, 400);
+  assert.equal((await patch(rebook, edit(rebook, { memo: 'FAIL_WRITE' }))).status, 400);
   assert.deepEqual(await snapshot(), before);
   const recovered = await success(await api.POST(request({ ...input, requestId: retryId })));
   assert.ok(recovered.linkedCharge);
@@ -162,8 +172,8 @@ function load(file) {
   assert.equal(latestA.version, 0);
   assert.equal(latestC.amount, 100000);
   assert.equal(latestC.payments[0].amount, 40000);
-  const updated = await success(await patch(rebook, edit(rebook, { title: '변경된 일정' })));
-  assert.equal(updated.linkedCharge.data.title, '변경된 일정');
+  const updated = await success(await patch(rebook, edit(rebook, { memo: '변경된 일정' })));
+  assert.equal(updated.linkedCharge.data.memo, '변경된 일정');
   before = await snapshot();
   assert.equal((await patch(rebook, edit(rebook, { title: '오래된 창' }))).status, 400);
   assert.deepEqual(await snapshot(), before);

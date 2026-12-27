@@ -1,17 +1,26 @@
 const fs=require('fs'),assert=require('node:assert/strict'),ts=require('typescript')
-const m={}
-new Function('exports',ts.transpileModule(fs.readFileSync('app/forms/model.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m)
+require.extensions['.ts']=(m,p)=>m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{target:9,module:1}}).outputText,p)
+const m=require('../app/forms/model')
 m.defaults.forEach(m.validate)
-const data=new FormData(),docs=[m.defaults[0],m.defaults[2]]
-data.set('counseling:time','오후')
-data.set('counseling:days','화')
-data.set('counseling:reason','test')
+const data=new FormData(),docs=m.defaults.filter(d=>['counseling','privacy'].includes(d.key))
+for(const d of docs)for(const field of d.fields.filter(f=>f.required)){
+ const key=d.key+':'+field.id
+ if(field.id==='familyMembers'){
+  data.set(key+'.index','0')
+  data.set(key+'.relation','형')
+  data.set(key+'.level.0','가까움')
+ }else data.set(key,({job:'회사원',goal:'아직 잘 모르겠어요.',level:'0',deliveryEmail:'test@example.org'})[field.id]||field.choices?.split('|')[0]||(field.type==='동의'?'동의':'test'))
+}
 data.set('counseling:care','있어요')
-data.set('privacy:consent','동의')
-assert.throws(()=>m.readAnswers(docs,data))
 data.set('privacy:sensitiveConsent','미동의')
-assert.ok(!m.readAnswers(docs,data)['counseling:care'])
-assert.deepEqual(m.readAnswers(docs,data)['privacy:sensitiveConsent'],['미동의'])
+assert.throws(()=>m.readAnswers(docs,data))
+data.delete('privacy:sensitiveConsent')
+assert.throws(()=>m.readAnswers(docs,data))
+data.set('privacy:sensitiveConsent','동의')
+data.set('privacy:historyConsent','미동의')
+assert.equal(m.readAnswers(docs,data)['counseling:care'],undefined)
+data.set('privacy:historyConsent','동의')
+assert.deepEqual(m.readAnswers(docs,data)['counseling:care'],['있어요'])
 data.set('privacy:consent','미동의')
 assert.throws(()=>m.readAnswers(docs,data))
 const doc={key:'feedback',title:'test',fields:[{id:'score',label:'test',type:'단일 선택',choices:'보통|기타'},{id:'conditional',when:'score',equals:'보통',label:'조건',type:'장문형',required:true}]}
