@@ -1,6 +1,13 @@
 .letterSuccess h3{scroll-margin-top:100px}.letterSuccess h3:focus-visible{outline:2px solid #80563c;outline-offset:6px}
 .letterDetails{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;padding:32px 0}.letterMeta{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:20px}.letterDetails label{display:block;min-width:0;color:#514b41;font-size:13px;font-weight:500}.letterDetails label>span{margin-left:5px;font-size:11px;color:#877f72;font-weight:400}.letterDetails input,.letterDetails select{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;border:0;border-bottom:1px solid #cfc6b8;border-radius:0;padding:9px 0;background:transparent;color:#494338;font:inherit;font-size:14px;outline:none;transition:border-color .2s}.letterDetails input:focus,.letterDetails select:focus{border-color:#9e633f;box-shadow:0 1px 0 #9e633f}.letterDetails input::placeholder{color:#938a7d}.letterEmail small{display:block;margin-top:10px;font-size:11px;font-weight:400;line-height:1.8;color:#7c7367}
-.letterSubmitRow{display:flex;justify-content:space-between;align-items:center;gap:35px;border-top:1px solid #ded5c8;padding-top:26px}.letterCheck{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.8;color:#625a4e}.letterCheck input{accent-color:#9d643e;width:15px;height:15px;flex-shrink:0;margin-top:4px}.letterCheck button,.letterFootnote button{padding:0;border:0;background:none;color:#80563c;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}.letterSubmitRow p{font-size:11px;color:#847a6e;margin:8px 0 0 25px;line-height:1.8}.letterSend{display:flex;align-items:center;justify-content:space-between;gap:45px;min-width:200px;min-height:56px;padding:17px 24px;border:1px solid #a2673f;border-radius:5px;background:#a2673f;color:#fffaf2;font:inherit;font-size:14px;cursor:pointer;transition:background .2s,transform .2s}.letterSend:hover{background:#895331;transform:translateY(-1px)}.letterSend:active{transform:translateY(0)}.letterSend svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5}.letterSend:disabled{opacity:.5;cursor:wait}.letterSend:focus-visible,.letterCheck button:focus-visible,.letterFootnote button:focus-visible{outline:2px solid #80563c;outline-offset:4px}.letterFootnote{margin:28px 0 0;font-size:11px;color:#877c6f;line-height:1.8}.letterSuccess{padding:50px 35px;border:1px solid #d9d0c2;background:#faf8f2;border-radius:8px}.letterSuccess>span{color:#9c6543;font-size:13px}.letterSuccess h3{font-size:32px;font-weight:400;margin:16px 0}.letterSuccess p{font-size:14px;line-height:1.9;color:#6b6256}
+.letterSubmitRow{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;border-top:1px solid #ded5c8;padding-top:24px}
+.letterConsents{display:grid;gap:9px}
+.letterConsents .letterCheck{display:grid;grid-template-columns:19px minmax(0,1fr);align-items:start;gap:11px;color:#51483e;font:400 15px/24px 'Noto Sans KR',sans-serif;letter-spacing:-.02em;cursor:pointer;word-break:keep-all}
+.letterConsents .letterCheck input{width:19px;height:19px;margin:3px 0 0;accent-color:#9d643e;cursor:pointer}
+.letterConsents small{display:block;font-size:13px;color:#72675b;line-height:1.7;margin-top:3px;text-wrap:pretty}
+.letterNotice{justify-self:start;margin-left:30px;font-size:14px}
+.letterSubmitRow .letterSend{justify-self:center;width:min(100%,320px);min-width:0;justify-content:center;gap:14px}
+.letterFootnote button,.letterConsents .letterNotice{padding:0;border:0;background:none;color:#80563c;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}.letterConsents .letterNotice{font-size:14px}.letterSubmitRow p{font-size:11px;color:#847a6e;margin:8px 0 0 25px;line-height:1.8}.letterSend{display:flex;align-items:center;justify-content:space-between;gap:45px;min-width:200px;min-height:56px;padding:17px 24px;border:1px solid #a2673f;border-radius:5px;background:#a2673f;color:#fffaf2;font:inherit;font-size:14px;cursor:pointer;transition:background .2s,transform .2s}.letterSend:hover{background:#895331;transform:translateY(-1px)}.letterSend:active{transform:translateY(0)}.letterSend svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5}.letterSend:disabled{opacity:.5;cursor:wait}.letterSend:focus-visible,.letterNotice:focus-visible,.letterFootnote button:focus-visible{outline:2px solid #80563c;outline-offset:4px}.letterFootnote{margin:28px 0 0;font-size:11px;color:#877c6f;line-height:1.8}.letterSuccess{padding:50px 35px;border:1px solid #d9d0c2;background:#faf8f2;border-radius:8px}.letterSuccess>span{color:#9c6543;font-size:13px}.letterSuccess h3{font-size:32px;font-weight:400;margin:16px 0}.letterSuccess p{font-size:14px;line-height:1.9;color:#6b6256}
 @media(prefers-reduced-motion:reduce){.letterWriting,.letterSend,.letterDetails input,.letterDetails select{transition:none}.letterSend:hover{transform:none}}
 #about .introBody p,#counselor .profileLead,.heroCopy .heroText{word-break:keep-all;text-wrap:pretty}
 #support{width:88%;max-width:940px;padding-inline:0}
@@ -22,7 +29,7 @@
 .letterDetails{grid-template-columns:1.55fr 1fr;gap:30px}
 .letterDetails label,.letterCheck{font-size:14px}
 .letterDetails label>span{font-size:12px;color:#706b61}
-.letterCheck input{width:19px;height:19px;margin-top:3px}
+
 .letterSend{border-radius:9px;font-size:16px}
 .letterForm>.formError:empty{display:none}
 @media(max-width:970px){
@@ -39,7 +46,9 @@
  .letterDetails input,.letterDetails select,.letterWriting textarea{font-size:16px}
  .letterMeta{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
  .letterMeta label:first-child{grid-column:1/-1}
- .letterSubmitRow{flex-direction:column;align-items:stretch;gap:20px;padding-top:22px}
+ .letterSubmitRow{gap:20px;padding-top:22px}
+ .letterSubmitRow .letterSend{width:100%}
+ .letterConsents .letterCheck{font-size:14px}
  .letterSend{width:100%;min-width:0}
 }
 #story .letterWritingHeading #story-guide{margin:12px 0 0;color:#665f57;font:400 clamp(14px,1.05vw,16px)/1.75 "Pretendard",sans-serif;letter-spacing:-.02em;word-break:keep-all;text-wrap:pretty}

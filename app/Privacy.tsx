@@ -2,6 +2,7 @@ import {contactEmail} from './office-contact'
 const notices={
  story:[
   ["수집 항목","사연 본문과 선택한 닉네임·연령대·성별·이메일"],
+  ["민감정보","사연에 포함된 건강정보는 사연 검토와 각색을 위해 접수일부터 최대 1년간 보관하며, 목적이 달성되면 지체 없이 파기합니다."],
   ["이용 목적","사연 검토와 답변, 각색 및 외삼춘 상담소의 유튜브·인스타그램 콘텐츠 제작. 이메일은 답장에만 사용합니다."],
   ["보유 기간","원문과 연락처는 접수일부터 최대 1년간 보관하며 검토·답변·제작이 끝나면 지체 없이 파기합니다. 공개 동의 기록은 접수번호·동의 시각·안내문 버전만 별도로 최대 1년 보관합니다."],
   ["공개 범위","개인을 알아볼 수 있는 정보는 빼고 각색합니다. 게시된 콘텐츠는 원문 파기 후에도 남을 수 있습니다."],
@@ -30,5 +31,6 @@ export function Privacy({scope}:{scope:Scope}){
  </div>
 }
 export function Sensitive({story=false}:{story?:boolean}){
- return <label className="sensitiveChoice"><input type="checkbox" required name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (필수)<small>{story?"사연 검토·각색을 위해 최대 1년":"신청 검토를 위해 미확정 시 최대 3개월"} · 동의하지 않으면 제출할 수 없습니다.</small></span></label>
+ if(story) return <label className="letterCheck"><input type="checkbox" required name="sensitiveConsent"/><span>민감정보 수집·이용 동의 (필수)<small>사연에 포함된 건강정보 · 검토 및 각색을 위해 최대 1년 보관</small></span></label>
+ return <label className="sensitiveChoice"><input type="checkbox" required name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (필수)<small>신청 검토를 위해 미확정 시 최대 3개월 · 동의하지 않으면 제출할 수 없습니다.</small></span></label>
 }

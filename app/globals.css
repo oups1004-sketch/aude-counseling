@@ -584,6 +584,19 @@ footer:has(> .footerBrand) { background:#111210; color:rgba(244,240,231,.65); pa
 #about h2{font-size:clamp(34px,3.55vw,62px);line-height:1.32;letter-spacing:-.052em;word-break:keep-all;margin:0 0 26px}
 #about .introBody>p:not(.sectionNumber){font-size:clamp(16px,1.16vw,19px);line-height:1.87;letter-spacing:-.024em;margin:0 0 16px;max-width:34em}
 #about .introBody>p.aboutMeaning{color:#322e29;font-weight:500}
+#about .introBody>p.aboutPromise:not(.sectionNumber){
+ margin:clamp(22px,2.3vw,34px) 0 0;
+ color:#794529;line-height:1.65;text-wrap:balance;
+ font-size:clamp(18px,1.55vw,24px)
+}
+#about .aboutPromise strong{
+ font-family:'Noto Serif KR',serif;font-weight:600;letter-spacing:-.045em;
+ background:linear-gradient(transparent 72%,rgba(224,172,98,.24) 72%,rgba(224,172,98,.24) 96%,transparent 96%);
+ box-decoration-break:clone;-webkit-box-decoration-break:clone
+}
+@media(max-width:900px){
+ #about .introBody>p.aboutPromise:not(.sectionNumber){margin:6px 0 0;font-size:clamp(17px,4.55vw,22px)}
+}
 #about .aboutMeaning em{font-style:normal;color:#925730}
 #about .introBody>p:not(.sectionNumber){word-break:keep-all;text-wrap:pretty}
 #counseling .serviceGrid h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px}

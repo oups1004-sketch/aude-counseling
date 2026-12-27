@@ -262,8 +262,9 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <p className="sectionNumber">01 / ABOUT AUDE</p>
           <h2 id="aboutTitle">새로운 선택, 그리고 용기.</h2>
           <p className="aboutMeaning">아우데(Aude)는 라틴어로 <em>‘용기를 내라’</em>는 뜻입니다.</p>
-          <p>괜찮다고 말하고 돌아선 뒤에야 내 마음이 보일 때가 있습니다. 어디서부터 시작해야 할지 모르겠다면, 요즘 자꾸 마음에 걸리는 한 장면부터 들려주세요.</p>
-          <p>아우데에서는 그때 어떤 마음이었는지, 무엇을 지키고 싶었는지 함께 살펴봅니다. 그리고 다음에는 어떻게 하고 싶은지, 당신의 속도에 맞춰 이야기합니다.</p>
+          <p>살아가다 보면 마음처럼 되지 않는 순간들이 있습니다. 나 자신을 이해하는 일도, 누군가와 관계를 맺는 일도 쉽지만은 않습니다.</p>
+          <p>아우데는 잠시 머물러 자신의 마음을 돌아보고, 앞으로의 삶을 함께 고민하는 심리상담 공간입니다.</p>
+          <p className="aboutPromise"><strong>지금의 어려움이 당신의 전부는 아닙니다.</strong></p>
         </div>
       </section>
 
@@ -360,7 +361,11 @@ export default function Home({journal}:{journal:React.ReactNode}) {
               <label className="letterEmail">이메일 <span>선택</span><input name="email" type="email" maxLength={254} autoComplete="email" placeholder="답장받을 이메일 주소" /></label>
             </div>
             <div className="letterSubmitRow">
-              <div><label className="letterCheck"><input type="checkbox" name="privacyConsent" required /><span><button type="button" onClick={() => setPrivacy("story")}>개인정보 처리 안내</button>를 확인하고 수집·이용에 동의합니다. (필수)</span></label><Sensitive story/></div>
+              <div className="letterConsents">
+                <label className="letterCheck"><input type="checkbox" name="privacyConsent" required /><span>개인정보 수집·이용 동의 (필수)</span></label>
+                <Sensitive story/>
+                <button type="button" className="letterNotice" onClick={() => setPrivacy("story")}>수집·이용 안내 보기</button>
+              </div>
               <button className="letterSend" type="submit" disabled={storyStatus === "sending"}>{storyStatus === "sending" ? "보내는 중…" : "사연 보내기"}<ArrowIcon /></button>
             </div>
             <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
@@ -412,7 +417,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
           <section className="testModal privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title">
             <button className="testModalClose" type="button" onClick={() => setPrivacy(null)} aria-label="개인정보 처리 안내 닫기">×</button>
             <p className="testModalEyebrow">PRIVACY</p>
-            <h2 id="privacy-modal-title">개인정보 처리 안내</h2>
+            <h2 id="privacy-modal-title">{privacy==="story"?"개인정보·민감정보 수집 및 이용":"개인정보 처리 안내"}</h2>
             {privacy==="all"?<>
               <h3>사연 보내기</h3><Privacy scope="story"/>
               <h3>회원가입</h3><Privacy scope="account"/>
