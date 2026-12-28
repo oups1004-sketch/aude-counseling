@@ -1,10 +1,10 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {kakaoAdmin} from '../../office-contact'
-import {ExternalLink,Send,Wallet} from 'lucide-react'
+import {Preview} from './Preview'
+import {Send,Wallet} from 'lucide-react'
 import AlertTemplates from './AlertTemplates'
 import type {Template} from './templates'
-import {ordered} from '../../lib/alert-ids'
+import {alerts,ordered} from '../../lib/alert-ids'
 import {fields,usable} from './fields'
 type Member={name:string;phone:string;case_no:string;linked_case?:string;slots:string[]}
 type Row={date:string;to:string;type:string;code:string;manual:boolean;template?:string;detail?:string;reason?:string;replacement?:boolean}
@@ -19,8 +19,8 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  const [id,I]=useState(''),[values,V]=useState<Record<string,string>>({}),[text,X]=useState(''),[fallback,F]=useState(false)
  const [cash,C]=useState('조회 중'),[rows,R]=useState<Row[]>([]),[note,N]=useState(''),[history,H]=useState(''),[busy,B]=useState(false)
  const picker=useRef<HTMLDialogElement>(null)
- const [group,G]=useState(0),[term,S]=useState('')
- const found=members.filter(m=>m.phone&&(group===1||m.linked_case)&&[m.name,m.case_no,digits(m.phone)].some(v=>v?.toLowerCase().includes(term.trim().toLowerCase().replace(/^(010)[ -]/,'$1').replace(/^(010\d{4})-/,'$1'))))
+ const [term,S]=useState('')
+ const found=members.filter(m=>m.phone&&[m.name,m.case_no,digits(m.phone)].some(v=>v?.toLowerCase().includes(term.trim().toLowerCase().replace(/^(010)[ -]/,'$1').replace(/^(010\d{4})-/,'$1'))))
  function select(m?:Member){W(m);Q(m?'':digits(term));V(m?{이름:m.name}:{});N('');picker.current?.close()}
  const lock=useRef(false)
  const list=ordered(items.filter(usable)),t=list.find(a=>a.templateId===id),keys=fields(t)
@@ -46,16 +46,18 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  B(false);lock.current=false
  }
  return <main className="audeAlerts" data-office-busy={busy}>
- <header><h1>발송 관리</h1><span><Wallet size={16}/> 솔라피 잔액 <b>{cash}</b></span><a href={kakaoAdmin} target="_blank" rel="noopener noreferrer">채널 관리자센터 <ExternalLink size={14}/></a></header>
+ <header><h1>발송 관리</h1><span><Wallet size={16}/> 솔라피 잔액 <b>{cash}</b></span></header>
  <div className="dispatchTabs">{['메시지 발송','템플릿 관리','발송 내역'].map((v,i)=><button disabled={busy} key={v} aria-pressed={tab===i} onClick={()=>T(i)}>{v}</button>)}</div>
- {tab===1?<>{error&&<p role="alert">{error}</p>}<AlertTemplates items={items} choose={choose}/></>:tab===2?<><p>{history||'솔라피 최근 50건 · 수신번호 끝 4자리'}</p>{!history&&rows.map((r,i)=><details key={i}><summary className="sendRow"><small>{new Date(r.date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</small><span>•••• {r.to}</span><span>{items.find(a=>a.templateId===r.template)?.name||r.type} · {r.manual?'직접':'기타'}</span><b>{String(r.code)==='4000'?'전달 완료':String(r.code)==='2000'?'접수': '상태 '+(r.code||'확인 중')}</b></summary><article><strong>{r.type} · {r.reason||r.code}</strong>{r.replacement&&' · 대체발송'}<p>{r.detail===undefined?'본문 조회를 위해 중계 서버 업데이트가 필요합니다.':r.detail||'인증 정보 보호 또는 본문 미제공'}</p></article></details>)}</>:<div className="compose">
+ {tab===1?<>{error&&<p role="alert">{error}</p>}<AlertTemplates items={items} choose={choose}/></>:tab===2?history?<p>{history}</p>:<History rows={rows} items={items}/>:<div className="compose">
  <fieldset disabled={busy}>
- <label>받는 사람<button type="button" className="receiver" onClick={()=>{G(0);S('');picker.current?.showModal()}}>{who?who.name+' · '+who.phone:q||'내담자 검색 또는 번호 직접 입력'} <span>⌄</span></button></label>
+ <label>받는 사람<button type="button" className="receiver" onClick={()=>{S('');picker.current?.showModal()}}>{who?who.name+' · '+who.phone:q||'회원 검색 또는 번호 직접 입력'} <span>⌄</span></button></label>
  <dialog ref={picker} className="receiverDialog" aria-label="받는 사람 선택">
  <header><strong>받는 사람 선택</strong><button aria-label="닫기" onClick={()=>picker.current?.close()}>×</button></header>
- <div className="sendModes">{['내담자','전체 회원','직접 입력'].map((v,i)=><button key={i} aria-pressed={i===group} onClick={()=>{G(i);S('')}}>{v}</button>)}</div>
- <input autoFocus inputMode={group===2?'tel':'text'} aria-label="수신자 검색 또는 직접 입력" placeholder={group===2?'010 휴대전화 번호':'이름, 사례번호, 전화번호 검색'} value={term} onChange={e=>S(e.target.value)}/>
- {group===2?<button className="sendBlue" disabled={!/^[0-9 -]+$/.test(term)||!/^010\d{8}$/.test(digits(term))} onClick={()=>select()}>번호 선택</button>:<div className="peopleChoices">{found.length?found.map((m,i)=><button key={i} onClick={()=>select(m)}><strong>{m.name}</strong><small>{m.case_no}</small><span>•••• {digits(m.phone).slice(-4)}</span></button>):<p>해당하는 {group?'회원':'연결된 내담자'}이 없습니다.</p>}</div>}
+ <input autoFocus type="search" aria-label="받는 사람 검색" placeholder="이름, 사례번호 또는 010 번호 입력" value={term} onChange={e=>S(e.target.value)}/>
+ <div className="peopleChoices">
+ {/^[0-9 -]+$/.test(term)&&/^010\d{8}$/.test(digits(term))&&<button type="button" onClick={()=>select()}><strong>{term}</strong><span>이 번호로 직접 발송 준비</span></button>}
+ {found.map((m,i)=><button key={i} onClick={()=>select(m)}><strong>{m.name}</strong><small>{m.linked_case?'내담자':'회원'} {m.case_no}</small><span>•••• {digits(m.phone).slice(-4)}</span></button>)}
+ {!found.length&&!/^010\d{8}$/.test(digits(term))&&<p>미등록 번호는 010으로 시작하는 11자리를 입력해 주세요.</p>}</div>
  </dialog>
  <div className="sendModes">{names.map((v,i)=><button key={i} aria-pressed={mode===i} onClick={()=>{M(i);N('');F(false)}}>{v}</button>)}</div>
  {!mode?<>{error&&<p role="alert">{error}</p>}<label>알림톡 템플릿<select value={id} onChange={e=>choose(e.target.value)}><option value="">승인된 템플릿 선택</option>{list.map(a=><option key={a.templateId} value={a.templateId}>{a.name}</option>)}</select></label>
@@ -67,7 +69,33 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  <small>{text.length}자 · {'070-4507-1330 · 길이에 따라 단문 또는 장문'}</small></>}
  <button className="sendBlue" disabled={!ready} onClick={send}><Send size={16}/> {busy?'접수 중…':'발송 전 확인'}</button>
  <div role="status">{note}</div></fieldset>
- <div className="sendPreview"><small>수신 화면 미리보기</small><h3>{mode===1?'070-4507-1330':'아우데심리상담센터'}</h3><div>{preview||'작성한 내용이 여기에 표시됩니다.'}{!mode&&t&&<>{t.extra&&<p>{t.extra}</p>}{t.buttons?.map((b,i)=><span key={i}>{b.buttonName}</span>)}</>}</div></div>
+ <div><Preview t={t} values={finalValues} sms={!!mode} text={text} fallback={fallback}/></div>
  </div>}
  </main>
+}
+
+function History({rows,items}:{rows:Row[],items:Template[]}){
+ const [term,search]=useState(''),[channel,filter]=useState(''),[status,setStatus]=useState('')
+ const found=rows.map(r=>{
+  const kind=['SMS','LMS','MMS'].includes(r.type)?'문자':['ATA','CTA','CTI'].includes(r.type)?'알림톡':r.type||'기타'
+  const label=items.find(a=>a.templateId===r.template)?.name
+  const code=String(r.code||'')
+  const state=code==='4000'?'완료':code==='2000'?'대기':code==='3000'?'발송 중':/^[123]\d{3}$/.test(code)?'실패':'확인 중'
+  const body=r.template===alerts.otp.id?'':r.detail||''
+  return {r,kind,label,state,body}
+ }).filter(({r,kind,label,state,body})=>(!channel||kind===channel)&&(!status||state===status)&&[label,body,r.to].join(' ').toLowerCase().includes(term.trim().toLowerCase()))
+ return <>
+ <div className="historyTools">
+ <input type="search" aria-label="발송 내역 검색" placeholder="본문, 템플릿명, 번호 끝 4자리" value={term} onChange={e=>search(e.target.value)}/>
+ <select aria-label="발송 유형" value={channel} onChange={e=>filter(e.target.value)}><option value="">전체 유형</option><option>알림톡</option><option>문자</option></select>
+ <select aria-label="발송 상태" value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option>{['완료','대기','발송 중','실패','확인 중'].map(s=><option key={s}>{s}</option>)}</select>
+ </div>
+ {!found.length&&<p>검색 결과가 없습니다.</p>}
+ {found.map(({r,kind,label,state,body},i)=><details key={[r.date,r.to,r.code,i].join('-')}>
+ <summary className="logLine"><small>{new Date(r.date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</small>
+ <em data-kind={kind}>{kind}</em><span>•••• {r.to}</span><strong>{label||body||'본문 미제공'}</strong>
+ <small>{r.replacement?'대체발송':r.manual?'직접':'—'}</small><b data-state={state}>{state}</b></summary>
+ <article><small>{r.type} · {r.reason||r.code}</small><p>{body||'인증 정보 보호 또는 본문 미제공'}</p></article>
+ </details>)}
+ </>
 }

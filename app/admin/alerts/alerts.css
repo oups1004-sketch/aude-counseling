@@ -31,7 +31,7 @@
 .audeAlerts summary b,.sendRow b{margin-left:auto;color:#496799;font-size:13px}
 .audeAlerts summary b[data-status=APPROVED]{color:#197652}
 .audeAlerts summary:after{content:'＋'}
-.audeAlerts details[open] summary:after{content:'−'}
+.audeAlerts details[open]>summary:after{content:'−'}
 .audeAlerts article,.audeAlerts [role=alert]{background:#f6f8fb;padding:20px;border-radius:12px}
 .audeAlerts article p{white-space:pre-wrap}
 .audeAlerts aside{margin:12px 0}
@@ -50,3 +50,34 @@
 .compose .receiverDialog .sendBlue{margin-top:14px}
 .compose .loadSlot{margin:-12px 0 18px;background:#f6f9fe;font-size:14px}
 .sendRow{flex-wrap:wrap}
+
+.audeAlerts .audeSamples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.audeSamples>div{border-radius:16px;padding:20px;color:#263443;min-width:0;font-size:14px}
+.audeSamples .talkSample{background:#d7e4ed}
+.audeSamples .smsSample{background:#eaeff3}
+.audeAlerts .audeSamples header{font-size:13px;color:#475d70;margin:0 0 14px;font-weight:600}
+.audeSamples section{background:white;white-space:pre-wrap;padding:17px;border-radius:4px 16px 16px;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 2px 10px #15273908}
+.talkSample section b{display:block;margin-bottom:14px;padding-left:10px;border-left:4px solid #ffd840}
+.talkSample section span{display:block;text-align:center;background:#f3f5f7;border-radius:7px;margin-top:12px;padding:9px}
+.audeSamples .smsSample section{border-radius:18px 18px 18px 5px}
+.audeSamples footer{font-size:12px;margin-top:12px;color:#536374}
+.audeAlerts .sampleActions{text-align:right}
+.audeAlerts .sampleActions button{width:auto;margin-top:16px}
+.audeAlerts article details{font-size:13px;color:#506178;line-height:1.8}
+.audeAlerts article details summary{justify-content:space-between}
+.historyTools{display:grid;grid-template-columns:1fr auto auto;gap:10px;margin-bottom:14px}
+.historyTools>*{border:1px solid #d6dfeb;background:white;color:inherit;padding:12px;border-radius:10px;font:inherit;font-size:14px;min-width:0}
+.audeAlerts summary.logLine{display:grid;grid-template-columns:145px 64px 85px minmax(0,1fr) 68px 60px 16px;font-size:14px}
+.logLine strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:500}
+.logLine em{font-size:12px;font-style:normal;background:#e6eef9;color:#31588a;padding:4px;border-radius:6px;text-align:center}
+.logLine em[data-kind="알림톡"]{background:#fff2b1;color:#644800}
+.audeAlerts .logLine b[data-state="완료"]{color:#197652}
+.audeAlerts .logLine b[data-state="실패"]{color:#ac3737}
+@media(max-width:820px){
+.historyTools{grid-template-columns:1fr 1fr}.historyTools input{grid-column:1/-1}
+.audeAlerts summary.logLine{grid-template-columns:1fr auto auto;gap:8px;font-size:13px}
+.logLine strong{grid-column:1/-2}.audeAlerts .logLine:after{display:none}
+.audeAlerts .logLine b{grid-column:3;grid-row:2}
+.audeAlerts .logLine small:last-of-type{grid-column:1/-1;font-size:12px}
+.audeAlerts article{padding:12px}.audeSamples>div{padding:14px}
+}
