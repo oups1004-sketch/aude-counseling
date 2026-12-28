@@ -13,7 +13,7 @@ import {
   UserRound,
   CalendarDays,
   Wallet,
-  Brain,
+  ChartLine,
   ArrowUpRight,
 } from "lucide-react";
 
@@ -32,7 +32,7 @@ const sections = [
     key: "assessments",
     href: "/admin/assessments",
     label: "심리검사",
-    icon: Brain,
+    icon: ChartLine,
   },
   { key: "finance", href: "/admin/finance", label: "수납·지출", icon: Wallet },
   { key:"stories",href:"/admin/stories",label:"사연 관리",icon:MailOpen },
