@@ -12,6 +12,11 @@ addition = '''    def office_request(self):
         route = {("GET","/v1/office/balance"):"/cash/v1/balance",("GET","/v1/office/history"):"/messages/v4/list?limit=50",("POST","/v1/office/send"):"/messages/v4/send-many/detail"}.get((self.command,self.path))
         if not route or not self.authorized():
             return self.reply(403,{})
+        if self.path.endswith("/history"):
+            from urllib.parse import urlencode
+            cursor = self.headers.get("X-Aude-Cursor")
+            if cursor:
+                route += "&" + urlencode({"startKey":cursor})
         auth = self.headers.get("Authorization","")
         if not auth.startswith("HMAC-SHA256 ") or len(auth)>1024:
             return self.reply(400,{})
@@ -44,7 +49,7 @@ addition = '''    def office_request(self):
             data=json.loads(res.read(2097152))
             if self.path.endswith("/history"):
                 rows=data.get("messageList",{})
-                data={"rows":[dict(detail=(None if ("인증" in str(m.get("text")) or "KA01TP221027002252645FPwAcO9SguY" in str(m) or "OTP" in str(m.get("text")).upper()) else m.get("text")),reason=m.get("reason"),replacement=m.get("replacement"),to=str(m.get("to",""))[-4:],type=m.get("type"),date=m.get("dateCreated"),code=m.get("statusCode"),manual=(m.get("customFields") or {}).get("source")=="office",template=(m.get("kakaoOptions") or {}).get("templateId")) for m in (rows.values() if isinstance(rows,dict) else rows)]}
+                data={"nextKey":data.get("nextKey") or None,"rows":[dict(detail=(None if ("인증" in str(m.get("text")) or "KA01TP221027002252645FPwAcO9SguY" in str(m) or "OTP" in str(m.get("text")).upper()) else m.get("text")),reason=m.get("reason"),replacement=m.get("replacement"),to=str(m.get("to",""))[-4:],type=m.get("type"),date=m.get("dateCreated"),code=m.get("statusCode"),manual=(m.get("customFields") or {}).get("source")=="office",template=(m.get("kakaoOptions") or {}).get("templateId")) for m in (rows.values() if isinstance(rows,dict) else rows)]}
             return self.reply(200,data)
         except (OSError,ValueError,KeyError,TypeError,AttributeError,http.client.HTTPException):
             return self.reply(502,{})

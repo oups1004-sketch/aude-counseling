@@ -27,13 +27,35 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  const to=digits(who?.phone||q),valid=!!(who||/^[0-9 -]+$/.test(q))&&/^010\d{8}$/.test(to)
  const finalValues=Object.fromEntries(Object.entries(values).map(([k,v])=>[k, /일시/.test(k)?v.replace(/^(\d+)-(\d+)-(\d+)T/,'$1년 $2월 $3일 '):v]))
  const preview=mode?text:t?.content?.replace(/#\{([^}]+)\}/g,(x,k)=>finalValues[k]?.trim()||x)||''
+ const long=Array.from(text).reduce((n,ch)=>n+(ch.charCodeAt(0)<128?1:2),0)>90
  const ready=valid&&(mode?!!text.trim()&&text.length<=(1000):!!t&&keys.every(k=>values[k]?.trim()))
  function balance(){request('balance').then(d=>C(typeof d.balance==='number'?d.balance.toLocaleString('ko-KR')+'원':d.error||'조회 불가'))}
  useEffect(()=>{balance();request('members').then(d=>{if(Array.isArray(d.members))L(d.members);else N('회원 조회 실패 · 번호를 직접 입력해 주세요.')})},[])
  useEffect(()=>{if(tab!==2)return
  let live=true
+ R([])
  H('조회 중')
- request('history').then(d=>{if(live){R(d.rows||[]);H(d.error||(!d.rows?.length?'발송 내역이 없습니다.':''))}})
+ async function load(){
+  let cursor=''
+  const seen=new Set<string>()
+  while(live){
+   const d=await request('history&cursor='+encodeURIComponent(cursor))
+   if(!live)return
+   if(!Array.isArray(d.rows)||seen.has(d.nextKey)){
+    H(cursor?'이전 내역 조회가 중단되어 불러온 내역만 검색합니다.':d.error||'조회 실패')
+    return
+   }
+   R(prev=>prev.concat(d.rows))
+   if(!d.nextKey){
+    H(d.nextKey===undefined&&d.rows.length>=50?'중계 서버 업데이트 전까지 최근 50건만 검색됩니다.':'')
+    return
+   }
+   H('이전 내역을 불러오는 중…')
+   cursor=d.nextKey
+   seen.add(cursor)
+  }
+ }
+ void load()
  return ()=>{live=false}
  },[tab])
  function choose(key:string){I(key);M(0);T(0);F(false);V(who?{이름:who.name}:{});N('')}
@@ -45,10 +67,11 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  else N(d.error||'발송 내역을 확인해 주세요.')
  B(false);lock.current=false
  }
+ const tabs=<div className="dispatchTabs">{['메시지 발송','템플릿 관리','발송 내역'].map((v,i)=><button disabled={busy} key={v} aria-pressed={tab===i} onClick={()=>T(i)}>{v}</button>)}</div>
  return <main className="audeAlerts" data-office-busy={busy}>
  <header><h1>발송 관리</h1><span><Wallet size={16}/> 솔라피 잔액 <b>{cash}</b></span></header>
- <div className="dispatchTabs">{['메시지 발송','템플릿 관리','발송 내역'].map((v,i)=><button disabled={busy} key={v} aria-pressed={tab===i} onClick={()=>T(i)}>{v}</button>)}</div>
- {tab===1?<>{error&&<p role="alert">{error}</p>}<AlertTemplates items={items} choose={choose}/></>:tab===2?history?<p>{history}</p>:<History rows={rows} items={items}/>:<div className="compose">
+ {tab!==2&&tabs}
+ {tab===1?<>{error&&<p role="alert">{error}</p>}<AlertTemplates items={items} choose={choose}/></>:tab===2?<History tabs={tabs} notice={history} rows={rows} items={items}/>:<div className="compose">
  <fieldset disabled={busy}>
  <label>받는 사람<button type="button" className="receiver" onClick={()=>{S('');picker.current?.showModal()}}>{who?who.name+' · '+who.phone:q||'회원 검색 또는 번호 직접 입력'} <span>⌄</span></button></label>
  <dialog ref={picker} className="receiverDialog" aria-label="받는 사람 선택">
@@ -66,7 +89,7 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  {/일시/.test(k)&&!!who?.slots?.length&&<select className="loadSlot" aria-label={k+' 예약 불러오기'} value="" onChange={e=>V({...values,[k]:e.target.value})}><option value="">등록된 예약에서 불러오기</option>{who.slots.map((slot,i)=><option key={i} value={slot}>{slot.replace('T',' ')}</option>)}</select>}</div>)}
  <label><input type="checkbox" checked={fallback} onChange={e=>F(e.target.checked)}/> 실패 시 문자 대체발송</label></>:<>
  <label>내용<textarea rows={7} maxLength={1000} placeholder="안내할 내용을 입력해 주세요." value={text} onChange={e=>X(e.target.value)}/></label>
- <small>{text.length}자 · {'070-4507-1330 · 길이에 따라 단문 또는 장문'}</small></>}
+ <small><span role="status" className="smsKind" data-long={long}>{long?'장문 LMS':'단문 SMS'}</span> {text.length}자 · 070-4507-1330</small></>}
  <button className="sendBlue" disabled={!ready} onClick={send}><Send size={16}/> {busy?'접수 중…':'발송 전 확인'}</button>
  <div role="status">{note}</div></fieldset>
  <div><Preview t={t} values={finalValues} sms={!!mode} text={text} fallback={fallback}/></div>
@@ -74,8 +97,10 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  </main>
 }
 
-function History({rows,items}:{rows:Row[],items:Template[]}){
+function History({tabs,notice,rows,items}:{tabs:React.ReactNode;notice:string;rows:Row[],items:Template[]}){
  const [term,search]=useState(''),[channel,filter]=useState(''),[status,setStatus]=useState('')
+ const [page,setPage]=useState(0)
+ const bar=useRef<HTMLDivElement>(null)
  const found=rows.map(r=>{
   const kind=['SMS','LMS','MMS'].includes(r.type)?'문자':['ATA','CTA','CTI'].includes(r.type)?'알림톡':r.type||'기타'
   const label=items.find(a=>a.templateId===r.template)?.name
@@ -84,18 +109,31 @@ function History({rows,items}:{rows:Row[],items:Template[]}){
   const body=r.template===alerts.otp.id?'':r.detail||''
   return {r,kind,label,state,body}
  }).filter(({r,kind,label,state,body})=>(!channel||kind===channel)&&(!status||state===status)&&[label,body,r.to].join(' ').toLowerCase().includes(term.trim().toLowerCase()))
- return <>
- <div className="historyTools">
+ const pages=Math.ceil(found.length/50)
+ function move(n:number){
+  setPage(n)
+  bar.current?.parentElement?.scrollIntoView({block:'start'})
+ }
+ return <section className="historyPanel">
+ <div className="historyBar" ref={bar}>{tabs}
+ <div className="historyTools" onChange={()=>setPage(0)}>
  <input type="search" aria-label="발송 내역 검색" placeholder="본문, 템플릿명, 번호 끝 4자리" value={term} onChange={e=>search(e.target.value)}/>
  <select aria-label="발송 유형" value={channel} onChange={e=>filter(e.target.value)}><option value="">전체 유형</option><option>알림톡</option><option>문자</option></select>
  <select aria-label="발송 상태" value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option>{['완료','대기','발송 중','실패','확인 중'].map(s=><option key={s}>{s}</option>)}</select>
  </div>
- {!found.length&&<p>검색 결과가 없습니다.</p>}
- {found.map(({r,kind,label,state,body},i)=><details key={[r.date,r.to,r.code,i].join('-')}>
+ {notice&&<small role="status">{notice}</small>}
+ </div>
+ {!notice&&!found.length&&<p>{rows.length?'검색 결과가 없습니다.':'발송 내역이 없습니다.'}</p>}
+ {found.slice(page*50,page*50+50).map(({r,kind,label,state,body},i)=><details key={[page,r.date,r.to,r.code,i].join('-')}>
  <summary className="logLine"><small>{new Date(r.date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</small>
  <em data-kind={kind}>{kind}</em><span>•••• {r.to}</span><strong>{label||body||'본문 미제공'}</strong>
  <small>{r.replacement?'대체발송':r.manual?'직접':'—'}</small><b data-state={state}>{state}</b></summary>
  <article><small>{r.type} · {r.reason||r.code}</small><p>{body||'인증 정보 보호 또는 본문 미제공'}</p></article>
  </details>)}
- </>
+ {pages>1&&<div className="logPages">
+ <button disabled={!page} onClick={()=>move(page-1)}>이전</button>
+ <span>{page+1} / {pages}</span>
+ <button disabled={page+1>=pages} onClick={()=>move(page+1)}>다음</button>
+ </div>}
+ </section>
 }

@@ -67,7 +67,7 @@
 .audeAlerts article details summary{justify-content:space-between}
 .historyTools{display:grid;grid-template-columns:1fr auto auto;gap:10px;margin-bottom:14px}
 .historyTools>*{border:1px solid #d6dfeb;background:white;color:inherit;padding:12px;border-radius:10px;font:inherit;font-size:14px;min-width:0}
-.audeAlerts summary.logLine{display:grid;grid-template-columns:145px 64px 85px minmax(0,1fr) 68px 60px 16px;font-size:14px}
+.audeAlerts summary.logLine{display:grid;grid-template-columns:112px 56px 82px minmax(0,1fr) 56px 50px 16px;font-size:14px}
 .logLine strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:500}
 .logLine em{font-size:12px;font-style:normal;background:#e6eef9;color:#31588a;padding:4px;border-radius:6px;text-align:center}
 .logLine em[data-kind="알림톡"]{background:#fff2b1;color:#644800}
@@ -75,9 +75,31 @@
 .audeAlerts .logLine b[data-state="실패"]{color:#ac3737}
 @media(max-width:820px){
 .historyTools{grid-template-columns:1fr 1fr}.historyTools input{grid-column:1/-1}
-.audeAlerts summary.logLine{grid-template-columns:1fr auto auto;gap:8px;font-size:13px}
+.audeAlerts summary.logLine{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;font-size:13px}
 .logLine strong{grid-column:1/-2}.audeAlerts .logLine:after{display:none}
 .audeAlerts .logLine b{grid-column:3;grid-row:2}
-.audeAlerts .logLine small:last-of-type{grid-column:1/-1;font-size:12px}
+.audeAlerts .logLine small:last-of-type{grid-column:2;grid-row:2;font-size:12px}
+.audeAlerts .logLine strong{grid-column:1;grid-row:2}
 .audeAlerts article{padding:12px}.audeSamples>div{padding:14px}
+}
+
+.audeAlerts .smsKind{display:inline-block;padding:4px 9px;margin-right:5px;border-radius:7px;background:#eff3f7;color:#52667b;font-weight:600}
+.audeAlerts .smsKind[data-long=true]{background:#e6efff;color:#2157b1}
+.historyBar{position:sticky;top:0;background:white;z-index:3;padding:1px 0 12px;border-bottom:1px solid #dee6ee}
+.historyBar .dispatchTabs{margin:0 0 14px}
+.historyBar .historyTools{margin:0}
+.historyBar small{display:block;margin-top:10px}
+.historyPanel{margin-top:28px;container-type:inline-size}
+.logLine{font-variant-numeric:tabular-nums}
+.logLine>*:not(strong){white-space:nowrap;text-align:center}
+.logLine small:first-child{text-align:left}
+.logPages{display:flex;justify-content:center;gap:18px;align-items:center;margin:22px 0;font-size:14px}
+.audeAlerts .logPages button{padding:9px 16px;border-radius:9px;background:#edf3fb;color:#265699}
+.logPages button:disabled{opacity:.4}
+@container (max-width:670px){
+.audeAlerts summary.logLine{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;font-size:13px;padding-inline:4px}
+.audeAlerts .logLine:after{display:none}
+.audeAlerts .logLine b{grid-column:3;grid-row:2}
+.audeAlerts .logLine small:last-of-type{grid-column:2;grid-row:2;font-size:12px}
+.audeAlerts .logLine strong{grid-column:1;grid-row:2}
 }
