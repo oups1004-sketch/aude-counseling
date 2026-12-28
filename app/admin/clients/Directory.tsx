@@ -201,7 +201,7 @@ export default function Directory(ctx:Context) {
                 </span>
                 <span className="journeyTrack" aria-label="진행 내역">
                   {steps.map((step,i)=><span className="journeyPoint" key={i} aria-current={i===steps.length-1?'step':undefined}>
-                    <span><b>{step.label}</b><small title={stamp(step.date,true)}>{stamp(step.date)|| (i===steps.length-1?'현재':'')}</small></span>
+                    <span><b>{step.label}</b><small title={stamp(step.date,true)}>{stamp(step.date)}</small></span>
                   </span>)}
                 </span>
               </button>
@@ -275,7 +275,7 @@ function CaseHistory({client,signature}:{client:Client;signature?:string}){
       }}>
       <div className="journeyTrack" role="list">
         {steps.map((step,i)=><span role="listitem" className="journeyPoint" key={i} aria-current={i===steps.length-1?'step':undefined}>
-          <span style={{textAlign:'center'}}><b>{step.label}</b><small>{stamp(step.date,true)||'현재'}</small></span>
+          <span style={{textAlign:'center'}}><b>{step.label}</b><small>{stamp(step.date,true)}</small></span>
         </span>)}
       </div>
     </div>
