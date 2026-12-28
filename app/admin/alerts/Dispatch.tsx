@@ -4,6 +4,7 @@ import {kakaoAdmin} from '../../office-contact'
 import {ExternalLink,Send,Wallet} from 'lucide-react'
 import AlertTemplates from './AlertTemplates'
 import type {Template} from './templates'
+import {ordered} from '../../lib/alert-ids'
 import {fields,usable} from './fields'
 type Member={name:string;phone:string;case_no:string;linked_case?:string;slots:string[]}
 type Row={date:string;to:string;type:string;code:string;manual:boolean;template?:string;detail?:string;reason?:string;replacement?:boolean}
@@ -22,7 +23,7 @@ export default function Dispatch({items,error}:{items:Template[],error:string}){
  const found=members.filter(m=>m.phone&&(group===1||m.linked_case)&&[m.name,m.case_no,digits(m.phone)].some(v=>v?.toLowerCase().includes(term.trim().toLowerCase().replace(/^(010)[ -]/,'$1').replace(/^(010\d{4})-/,'$1'))))
  function select(m?:Member){W(m);Q(m?'':digits(term));V(m?{이름:m.name}:{});N('');picker.current?.close()}
  const lock=useRef(false)
- const list=items.filter(usable),t=list.find(a=>a.templateId===id),keys=fields(t)
+ const list=ordered(items.filter(usable)),t=list.find(a=>a.templateId===id),keys=fields(t)
  const to=digits(who?.phone||q),valid=!!(who||/^[0-9 -]+$/.test(q))&&/^010\d{8}$/.test(to)
  const finalValues=Object.fromEntries(Object.entries(values).map(([k,v])=>[k, /일시/.test(k)?v.replace(/^(\d+)-(\d+)-(\d+)T/,'$1년 $2월 $3일 '):v]))
  const preview=mode?text:t?.content?.replace(/#\{([^}]+)\}/g,(x,k)=>finalValues[k]?.trim()||x)||''

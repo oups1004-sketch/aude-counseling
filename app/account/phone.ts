@@ -1,3 +1,4 @@
+import {alerts} from '../lib/alert-ids'
 import {createHmac,randomUUID,randomInt} from "node:crypto";
 import {supabaseAdminRequest} from "../lib/supabase";
 import {sign} from "../lib/tat";
@@ -13,7 +14,7 @@ const sendUrl=relayEnabled?"https://relay.audecounseling.com/v1/messages":"https
 import { contactValue, type Channel } from "./contact";
 
 const pfId="KA01PF261222015125790vWiYm6JMt6A";
-const templateId="KA01TP221027002252645FPwAcO9SguY";
+const templateId=alerts.otp.id;
 export const channels={kakao:providerReady,email:false,sms:false};
 // Existing site entry points use this flag for the guest/registration switch.
 export const smsReady=channels.kakao || channels.sms;
