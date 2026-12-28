@@ -4,11 +4,13 @@ const crypto=require("node:crypto");
 const source=ts.transpileModule(fs.readFileSync("app/account/phone.ts","utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const contactCode=ts.transpileModule(fs.readFileSync("app/account/contact.ts","utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const contact={};new Function("exports",contactCode)(contact);
+const ids={};
+new Function("exports",ts.transpileModule(fs.readFileSync("app/lib/alert-ids.ts","utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText)(ids);
 const base={SOLAPI_API_KEY:"old",SOLAPI_API_SECRET:"old-secret",SOLAPI_SENDER:"01000000000",SOLAPI_PF_ID:"pf",SOLAPI_AUTH_TEMPLATE_ID:"template",AUDE_KAKAO_ENABLED:"true",AUDE_SMS_ENABLED:"true",RESEND_API_KEY:"resend",AUDE_EMAIL_FROM:"contact@example.com",AUDE_EMAIL_ENABLED:"true"};
 const ready={AUDE_RELAY_ENABLED:"true",AUDE_RELAY_TOKEN:"a".repeat(64),AUDE_RELAY_SOLAPI_API_KEY:"new",AUDE_RELAY_SOLAPI_API_SECRET:"new-secret"};
 function load(env, fail=false){
   const calls=[],out={},tickets=new Map();
-  const mocks={"../lib/supabase":{supabaseAdminRequest:async(path,opts)=>{
+  const mocks={"../lib/alert-ids":ids,"../lib/supabase":{supabaseAdminRequest:async(path,opts)=>{
     const data=JSON.parse(opts.body);
     if(path.endsWith("/reserve_signup_code")){tickets.set(data.ticket,data.signature);return Response.json(true);}
     if(path.endsWith("/check_signup_code")){
@@ -54,6 +56,7 @@ function load(env, fail=false){
   assert.equal(ata.kakaoOptions.disableSms,true);
   assert.equal(ata.to,"01012345678");
   assert.equal(ata.type,"ATA");
+  assert.equal(ata.kakaoOptions.templateId,ids.alerts.otp.id);
   assert.match(ata.kakaoOptions.variables["#{인증번호}"],/^\d{6}$/);
   d=load({...base,...ready,AUDE_KAKAO_ENABLED:"false"});
   assert.deepEqual(d.out.channels,{sms:false,kakao:true,email:false});

@@ -1,9 +1,7 @@
-import Queue from './Queue'
 import List from './List'
 import Link from 'next/link'
 import {ChevronRight} from 'lucide-react'
 import Profile,{ageLabel} from "./Profile";
-import Admit from "./Admit";
 
 import { redirect } from "next/navigation";
 import { admin,validId } from "../../lib/tat";
@@ -26,7 +24,6 @@ export default async function Members({searchParams}:{searchParams:Promise<{requ
     const applications=new Map([...requests].reverse().map(r=>[r.client_id,r]))
     for(const r of requests.filter(x=>x.state==='신규').reverse())applications.set(r.client_id,r)
     for(const m of list){m.stage=status[0]?.stage;m.application=applications.get(m.id)}
-    const wanted=({new:'신규',pending:'확인',hold:'보류'} as Record<string,string>)[query.tab||'']
     members=list
   }catch{}
   const selected = members?.find(m=>m.id===query.member);

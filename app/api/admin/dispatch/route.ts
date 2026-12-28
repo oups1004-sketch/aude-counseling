@@ -16,12 +16,22 @@ export async function GET(req:Request){
  if(!await admin())return fail('로그인이 필요합니다.',401)
  try{
  const path=new URL(req.url).searchParams.get('view')
+ if(path==='templates'){
+  const {rows,error}=await templates()
+  return json({items:Array.from(rows.values()),error})
+ }
  if(path==='members'){
- const res=await supabaseAdminRequest('/rest/v1/aude_members?select=name,phone,case_no,linked_case&withdrawn_at=is.null&preview=eq.false&order=created_at.desc&limit=1000')
+ const [res,slots]=await Promise.all([supabaseAdminRequest('/rest/v1/aude_members?select=name,phone,case_no,linked_case,preview&withdrawn_at=is.null&order=created_at.desc&limit=1000'),getOperations(undefined,true).catch(()=>[])])
  if(!res.ok)throw Error()
  const members=await res.json()
- const slots=await getOperations(undefined,true).catch(()=>[])
- return json({members:members.map((m:{linked_case?:string})=>({...m,slots:m.linked_case?slots.filter(r=>r.data.clientId===m.linked_case&&r.data.type==='aude-appointment'&&!r.data.archived&&r.data.status==='예약').map(r=>r.data.startAt).filter(Boolean).sort():[]}))})
+ const schedule=new Map<string,string[]>()
+ for(const {data} of slots){
+  if(data.type!=='aude-appointment'||data.archived||data.status!=='예약'||!data.startAt||!data.clientId)continue
+  const times=schedule.get(data.clientId)||[]
+  times.push(data.startAt)
+  schedule.set(data.clientId,times)
+ }
+ return json({members:members.map((m:{linked_case?:string})=>({...m,slots:m.linked_case?schedule.get(m.linked_case)?.sort()||[]:[]}))})
  }
  if(path!=='balance'&&path!=='history')return fail('잘못된 요청')
  const cursor=new URL(req.url).searchParams.get('cursor')||''

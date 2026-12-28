@@ -4,8 +4,8 @@ import { officeFetch } from "./officeData";
 import dynamic from 'next/dynamic'
 const Registration=dynamic(()=>import('./assessments/Registration'))
 import Link from 'next/link';
-import { FormEvent,useCallback,useEffect,useRef,useState } from 'react';
-import { seoulLocal,seoulDate } from '../lib/operations-model';
+import { FormEvent,useCallback,useEffect,useState } from 'react';
+import { seoulDate } from '../lib/operations-model';
 import {interpretationMinutes,type AssessmentEntry,type StockItem} from '../lib/assessment-hub-model';
 import './assessment-hub.css';
 import './exam-work.css'

@@ -16,7 +16,6 @@ import {supabaseAdminRequest as db} from '../../lib/supabase'
 import {admin,validId} from '../../lib/tat'
 import {isConfirmedClient} from '../../lib/client-eligibility'
 import {redirect} from 'next/navigation'
-import Admit from './Admit'
 import './member-panel.css'
 
 import {getOperations} from '../../lib/operations'
@@ -49,7 +48,7 @@ async function match(id:string,old:string,data:FormData){
  if(!res||!(await res.json()).length)redirect(back+'&error=link')
  redirect(back)
 }
-export default async function Profile({m,tab,error,saved,embedded}:{embedded?:boolean;m:Member,tab?:string,error?:string,saved?:string}){
+export default async function Profile({m,tab,error,embedded}:{embedded?:boolean;m:Member,tab?:string,error?:string,saved?:string}){
  const base='/admin/members?member='+m.id
  if(tab==='papers'&&m.linked_case)redirect('/admin/clients?client='+m.linked_case+'&tab=papers')
  const active=tab==='history'||tab==='link'?tab:'info'

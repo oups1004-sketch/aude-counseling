@@ -17,7 +17,7 @@ const sections = [
 
 ] as const;
 
-export default function SiteHeader({ showSignup, signedIn }: { showSignup: boolean; signedIn:boolean }) {
+export default function SiteHeader({ signedIn }: { signedIn:boolean }) {
   const pathname = usePathname();
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/test-room" || pathname === "/rorschach-room";
   const [menuOpen, setMenuOpen] = useState(false);

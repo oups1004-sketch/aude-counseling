@@ -8,7 +8,7 @@ import './member-panel.css'
 import styles from './directory.module.css'
 import Link from 'next/link'
 type Item={withdrawn?:boolean;gender?:string;birth?:string;id:string;name:string;phone:string;joined:string;code:string;age:string;region:string;preview:boolean;action:React.ReactNode}
-export default function List({items,tab,openAction}:{openAction:(id:string)=>Promise<React.ReactNode>;tab?:string;items:Item[]|null}){
+export default function List({items,openAction}:{openAction:(id:string)=>Promise<React.ReactNode>;tab?:string;items:Item[]|null}){
  const {query,change,box}=usePeople('members')
  const [stats,setStats]=useState(false)
  const dialog=useRef<HTMLDialogElement>(null)

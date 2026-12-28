@@ -3,9 +3,9 @@ import {supabaseAdminRequest as db} from '../lib/supabase'
 import {admin,digest,validId} from '../lib/tat'
 import {access,items} from '../account/desk-data'
 import {currentMember} from '../account/actions'
-import {defaults,linked,validate,readAnswers,type Doc,type Answers,type Receipt} from './model'
+import {defaults,linked,readAnswers,type Doc,type Answers,type Receipt} from './model'
 import {redirect} from 'next/navigation'
-const base='/rest/v1/aude_form_',versions=base+'versions',packets=base+'packets'
+const base='/rest/v1/aude_form_',packets=base+'packets'
 export async function catalog(){return defaults}
 export type Packet={delivery?:string;id:string,client_id:string,created_at:string,titles:string,signed_at:string|null,docs:Doc[],receipt:Receipt|null}
 export async function listPackets(id?:string):Promise<Packet[]>{

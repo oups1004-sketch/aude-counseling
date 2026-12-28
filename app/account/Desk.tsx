@@ -3,7 +3,7 @@ import IntakeSummary from '../admin/IntakeSummary'
 import type {Receipt} from '../forms/model'
 import Preference from '../forms/Preference'
 import {trustedOperation} from '../lib/operations'
-import {chargeTotals,chargeStatus} from '../lib/operations-model'
+import {chargeTotals} from '../lib/operations-model'
 import type {OperationRow} from '../lib/operations-model'
 import Attachment from '../Attachment'
 import {maskedContact} from "./contact";

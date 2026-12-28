@@ -3,7 +3,7 @@ import OfficeSegments from '../OfficeSegments'
 import { officeFetch } from "../officeData";
 import { useCallback,useMemo,useEffect,useRef,useState } from 'react';
 import { rorschachCards,recordsCsv,responseQuestions } from '../../lib/rorschach-records';
-import type { RorschachDraft,RorschachResponse,RorschachRow,RorschachRoom,RorschachPoint } from '../../lib/rorschach-records';
+import type { RorschachDraft,RorschachResponse,RorschachRow,RorschachRoom } from '../../lib/rorschach-records';
 import RorschachAssetUpload from './RorschachAssetUpload';
 import type { DrawingCommand } from '../../rorschach-room/RorschachViewport';
 import RorschachViewport from '../../rorschach-room/RorschachViewport';

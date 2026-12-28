@@ -10,7 +10,7 @@ import { interpretationMinutes,bookingGroup,type AssessmentEntry } from '../lib/
 
 import Link from 'next/link';
 import { FormEvent,useMemo,useEffect,useRef,useState } from 'react';
-import { OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,chargeStatus,overlaps } from '../lib/operations-model';
+import { OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,overlaps } from '../lib/operations-model';
 import {Download} from 'lucide-react'
 import './operations.css';
 
@@ -139,7 +139,7 @@ function OperationForm({examOrder,bookingKey="",type,row,start,clients,defaultCl
 }
 import ReceiptPanel from "./ReceiptPanel"
 export function OperationDetail({row,initialRefund=false,data,busy,onClose,onEdit,onAction,onUpdated}:{row:OperationRow;initialRefund?:boolean;data:Operations;busy:boolean;onClose:()=>void;onEdit:()=>void;onAction:(action:string,fields?:object)=>Promise<void>;onUpdated:(r:OperationRow)=>void}){
- const linked=data.charges.find(c=>c.id===row.data.chargeId); const d=row.data;const [payment,setPayment]=useState<'receipt'|'refund'|null>(null);const [uploadBusy,setUploadBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');const t=chargeTotals(d);
+ const linked=data.charges.find(c=>c.id===row.data.chargeId); const d=row.data;const [payment,setPayment]=useState<'receipt'|'refund'|null>(null);const [uploadBusy,setUploadBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
  function close(){if(!busy&&!uploadBusy&&(!(payment||document.querySelector(".receiptBox form,.decision form:has(input:checked),.decision form:has(input[name=amount])"))||confirm('작성 중인 입출금 입력을 버리고 닫을까요?')))onClose();}
  async function act(action:string,fields:object={}){setError('');try{await onAction(action,fields);if(action==='cancel-receipt'){setPayment(null);setNotice('수납을 취소하고 미수납으로 되돌렸습니다.');}if(action==='archive'){setPayment(null);setNotice(fields&&'archived' in fields&&fields.archived?'수납 항목을 취소했습니다.':'기록을 복원했습니다.');}}catch(e){setError((e as Error).message);if(action==='appointment-status')throw e;}}
  async function upload(file:File){if(uploadBusy)return;setUploadBusy(true);setError('');try{if(file.size>4194304)throw new Error('영수증은 4MB 이하로 첨부해 주세요.');const f=new FormData();f.set('id',row.id);f.set('file',file);const r=await officeFetch('/api/admin/receipts',{method:'POST',body:f}),result=await r.json();if(!r.ok)throw new Error(result.error);onUpdated(result);setNotice('영수증을 첨부했습니다.');}catch(e){setError((e as Error).message);}finally{setUploadBusy(false);}}

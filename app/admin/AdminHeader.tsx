@@ -1,13 +1,12 @@
 "use client";
 import { usePathname,useRouter } from "next/navigation";
-import {kakaoAdmin} from '../office-contact'
 import {Count} from './members/Tabs'
 import {forgetPeople} from "./PeopleSearch";
 import { useEffect, useRef, useState } from "react";
 import { clearJournalDrafts, clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  Send, NotebookPen, MailOpen, House, MessagesSquare,
+  Send, NotebookPen, MailOpen, House,
   Users,
   ClipboardList,
   UserRound,
@@ -107,9 +106,6 @@ export default function AdminHeader() {
             {label}{key==="applications"&&<Count key={pathname}/>}
           </Link>
         ))}
-        <a href={kakaoAdmin} target="_blank" rel="noopener noreferrer" aria-label="카카오톡 채널 관리자센터 (새 창)">
-          <MessagesSquare size={19} strokeWidth={1.7}/>채널 관리자 <ArrowUpRight size={14}/>
-        </a>
       </nav>
     </header>
   );
