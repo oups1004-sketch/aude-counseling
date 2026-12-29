@@ -1,3 +1,4 @@
+import {Progress,Done,type Intake} from './Progress'
 import History,{Cancel} from './History'
 import {sessions,payment,stamp} from './session-history'
 import {getApplicationStatus} from '../lib/counseling-status'
@@ -30,27 +31,32 @@ const href=(v:string)=>v==='home'?'/account':'/account?view='+v
 const date=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short',year:'numeric'})
 const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
 type RoomProps={member:Member;view?:string;intent?:string;saved?:string;error?:string}
-async function Choices({intent}:{intent?:string}){
+async function Choices({intent,active}:{intent?:string;active:Intake[]}){
  const status=await intakeForRequest()
  if(!status.counselingOpen&&!status.assessmentOpen)return <div className="arBlock"><h2>{status===unavailable?'접수 상태 확인':'신규 신청 마감'}</h2><p>{notice(status,'both')}</p></div>
  return <div className="arChoices">{([['counseling','개인상담',MessagesSquare],['assessment','심리검사',ClipboardList]] as const).map(([type,label,Icon])=>
-  !status[type==='counseling'?'counselingOpen':'assessmentOpen']?<div key={type} aria-disabled="true" style={{padding:20,borderRadius:18,background:'#efeee9',color:'#605e56',wordBreak:'keep-all',overflowWrap:'anywhere'}}><strong>{label} · 접수 마감</strong><p style={{fontSize:14,lineHeight:1.65}}>{notice(status,type)}</p></div>:<Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청<small>{type==='counseling'?'상담을 신청하고 일정을 조율해요.':'나를 더 깊이 이해하는 시간을 가져요.'}</small></span><ArrowUpRight size={18}/></Link>)}</div>
+  active.some(r=>r.service===type)?<Link key={type} href={href('requests')}><Icon size={22}/><span>{label} 신청 내역<small>이미 접수된 신청이 있어요.</small></span><ArrowUpRight size={18}/></Link>:!status[type==='counseling'?'counselingOpen':'assessmentOpen']?<div key={type} aria-disabled="true" style={{padding:20,borderRadius:18,background:'#efeee9',color:'#605e56',wordBreak:'keep-all',overflowWrap:'anywhere'}}><strong>{label} · 접수 마감</strong><p style={{fontSize:14,lineHeight:1.65}}>{notice(status,type)}</p></div>:<Link prefetch={false} key={type} data-chosen={intent===type} href={'/account?view=apply&apply='+type}><Icon size={22}/><span>{label} 신청<small>{type==='counseling'?'상담을 신청하고 일정을 조율해요.':'나를 더 깊이 이해하는 시간을 가져요.'}</small></span><ArrowUpRight size={18}/></Link>)}</div>
 }
 const read=async(path:string)=>(await supabaseAdminRequest('/rest/v1/'+path)).json()
 // Only share data within one authenticated render. Never cache across members.
 const previewEntries=cache(async(id:string):Promise<Entry[]>=>{
- const rows=await read('member_preview_items?select=id,kind,body,start:details->>start,link:details->>link&kind=in.(request,booking)&order=sent_at.desc&client_id=eq.'+id)
+ const rows=await read('member_preview_items?select=id,kind,body,start:details->>start,link:details->>link&kind=eq.booking&order=sent_at.desc&client_id=eq.'+id)
  return rows.map((r:Entry&{start?:string;link?:string})=>({...r,details:{start:r.start,link:r.link}}))
 })
-export default function MemberRoom(props:RoomProps){
+export default async function MemberRoom(props:RoomProps){
  const {member:m,view,intent,error,saved}=props
+ const receipt=/^(received|submitted)-([0-9a-f-]{36})$/.exec(saved||'')
+ if(receipt){
+  const [row]=await read('aude_request_queue?select=body,state&id=eq.'+receipt[2]+'&client_id=eq.'+m.id)
+  if(row&&!['취소','거절'].includes(row.state))return <div className="arDesk"><Done service={row.body.startsWith('개인상담')?'개인상담':'심리검사'} auto={receipt[1]==='received'}/></div>
+ }
  const screen=[...tabs,...profile].some(t=>t[0]===view)||view==='apply'&&intent?view!:'home'
  const shared=tabs.some(([v])=>screen===v)
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
  return <RoomTabs key={m.id} screen={screen}>
  <Panel view={screen}>
- {error&&<p role="alert">{error==='cancel'?'상태가 변경됐거나 취소를 처리하지 못했어요. 내역을 확인하고 다시 시도해 주세요.':error==='capacity'?'접수가 마감되어 신청서가 제출되지 않았어요.':error==='status'?'접수 상태를 확인하지 못해 제출되지 않았어요. 잠시 후 다시 시도해 주세요.':error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'거주지역을 확인해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
- {saved&&<p role="status">{saved==='cancelled'?'신청을 취소했어요.':saved==='request'?'신청서를 접수했어요. 카카오톡 채널에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
+ {error&&<p role="alert">{error==='duplicate'?'이미 진행 중인 신청이 있어요. 아래에서 상태를 확인해 주세요.':error==='cancel'?'상태가 변경됐거나 취소를 처리하지 못했어요. 내역을 확인하고 다시 시도해 주세요.':error==='capacity'?'접수가 마감되어 신청서가 제출되지 않았어요.':error==='status'?'접수 상태를 확인하지 못해 제출되지 않았어요. 잠시 후 다시 시도해 주세요.':error==='password'?'현재 비밀번호를 확인해 주세요.':error==='region'?'거주지역을 확인해 주세요.':error==='code'?'새 번호 인증을 다시 진행해 주세요.':error==='changed'?'양식이 변경됐어요. 새 신청서를 열어 주세요.':'저장하지 못했어요. 입력 내용을 확인해 주세요.'}</p>}
+ {saved&&!receipt&&<p role="status">{saved==='cancelPending'?'취소 요청을 접수했어요. 센터 확인 후 취소가 확정됩니다.':saved==='cancelled'?'신청을 취소했어요.':saved==='request'?'신청서를 접수했어요. 카카오톡 채널에서 일정을 조율해 주세요.':'저장했어요.'}</p>}
  </Panel>
  {shared&&<>
  <Panel view="home"><RoomWelcome name={m.name} today={today}/></Panel>
@@ -70,12 +76,15 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const needOps=needBookings||screen==='payments'||history
  const kinds=screen==='papers'?'file':'request'
 
- const [rows,ops,packets]:[Entry[],OperationRow[],Awaited<ReturnType<typeof listPackets>>]=await Promise.all([
+ const [rows,ops,packets,active,tickets,closed]:[Entry[],OperationRow[],Awaited<ReturnType<typeof listPackets>>,Intake[],{target_id:string}[],{id:string}[]]=await Promise.all([
    home?previewEntries(id):screen==='papers'?read('member_preview_items?select=id,kind,sent_at,body'+(screen==='papers'?',start:details->>start,link:details->>link,category:details->>category':'')+'&kind=in.('+kinds+')&order=sent_at.desc&client_id=eq.'+id).then(list=>list.map((r:Entry&{start?:string;link?:string;category?:string})=>({...r,details:{start:r.start,link:r.link,category:r.category}}))):[],
    needOps&&caseId?read('counseling_requests?select=id,data,created_at&data->>type='+(home||history?'in.(aude-appointment,aude-charge)':'eq.aude-charge')+'&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
-   home?read('aude_form_packets?select=id&cancelled_at=is.null&signed_at=is.null&client_id=eq.'+id):screen==='papers'?listPackets(id):[]
+   home?read('aude_form_packets?select=id,titles,created_at,signed_at&cancelled_at=is.null&order=created_at.desc&client_id=eq.'+id):screen==='papers'?listPackets(id):[],
+   home||apply?read('aude_active_intake?select=id,state,body,sent_at,service&order=sent_at.desc&client_id=eq.'+id):[],
+   home?read('aude_cancel_inbox?select=target_id&resolved_at=is.null&member_id=eq.'+id):[],
+   history?read('member_preview_items?select=id&intake_closed_at=not.is.null&client_id=eq.'+id):[]
  ])
- const requests=rows.filter(r=>r.kind==='request')
+
  const appointments=ops.filter(r=>r.data.type==='aude-appointment')
  const now=Date.now()
  const timeline=sessions(ops,now)
@@ -94,20 +103,27 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0
  const title=profile.find(p=>p[0]===screen)?.[1]
  if(apply){
+  if(active.some(r=>r.service===intent))return <section className="arBlock"><h1>이미 진행 중인 신청이 있어요.</h1><Link className="arLine" href="/account">아우데룸에서 상태 확인하기 →</Link></section>
   const state=await intakeForRequest()
   const type=intent==='assessment'?'assessment':'counseling'
   if(!state[type==='assessment'?'assessmentOpen':'counselingOpen'])return <div className="arBlock"><h1>{state===unavailable?'접수 상태 확인':(type==='assessment'?'심리검사':'개인상담')+' 접수 마감'}</h1><p>{notice(state,!state.counselingOpen&&!state.assessmentOpen?'both':type)}</p><Link className="arLine" href="/account">아우데 룸으로 돌아가기</Link><a className="arLine" href={kakaoChat} target="_blank" rel="noopener noreferrer">카카오톡 문의하기 ↗</a></div>
  }
- const choices=<Choices intent={intent}/>
+ const choices=<Choices intent={intent} active={active}/>
+ const waiting=tickets.map(t=>t.target_id)
+ const paper=packets.find(p=>p.titles.includes('개인심리상담 동의서'))
+ const bookings=upcoming.filter(e=>appointments.some(a=>a.id===e.id)&&Date.parse(e.start)>now)
+ const tracks=active.map(row=><Progress key={row.id} row={row} waiting={waiting} paper={paper&&Date.parse(paper.created_at)>=Date.parse(row.sent_at)?paper:undefined}/>)
+ const schedule=bookings.map(booking=><Progress key={booking.id} booking={booking} waiting={waiting}/>)
  return <>
  {home&&<>
- <SharedCalendar today={today} requested={!!requests.length} rows={calendarRows}/>
+
  <Panel view="home">
- {(unsigned>0||due>0)&&<div className="arBlock"><h2>확인이 필요해요</h2>
+ {(unsigned>0||due>0||tracks.length>0||schedule.length>0)&&<div className="arBlock"><h2>확인이 필요해요</h2>{tracks}{schedule}
  {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
  {due>0&&<Link className="arLine" href={href('payments')}><WalletCards size={19}/>결제 예정 {won(due)}<ChevronRight size={17}/></Link>}</div>}
- {choices}
  </Panel>
+ <SharedCalendar today={today} requested={!!active.length} rows={calendarRows}/>
+ <Panel view="home">{choices}</Panel>
 
  </>}
  {apply&&<div className="application arBlock">
@@ -125,11 +141,12 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {history&&<History key={saved||'history'} initial={error==='cancel'} applications={<>
  {!applications.length&&<div className="roomEmpty"><ClipboardList aria-hidden="true" size={34} strokeWidth={1.4}/><p>아직 신청 내역이 없어요.</p></div>}
  {applications.map(r=>{
- const accepted=['등록','접수'].includes(r.state)
+ const cancelled=closed.some(c=>c.id===r.id)
+ const accepted=!cancelled&&['등록','접수','확정'].includes(r.state)
  const pending=['신규','확인','보류'].includes(r.state)
  return <section key={r.id}>
  <a className="arLine" href={'/forms?app=1&id='+r.id+'&member='+id}><strong>{r.body}</strong><ChevronRight size={17}/></a>
- <small>{date(r.sent_at)} · {accepted?'접수 완료':r.state==='취소'?'신청 취소':r.state==='거절'?'접수 종료':'검토 중'}</small>
+ <small>{date(r.sent_at)} · {cancelled?'신청 취소 완료':accepted?'접수 완료':r.state==='취소'?'신청 취소':r.state==='거절'?'접수 종료':'검토 중'}</small>
  {pending&&<Cancel id={r.id}/>}
  {accepted&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">일정 조율 및 접수 취소 문의 →</a>}
  </section>})}</>} visits={<>

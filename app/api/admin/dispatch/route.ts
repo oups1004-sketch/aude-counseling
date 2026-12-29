@@ -3,15 +3,9 @@ import {admin} from '../../../lib/tat'
 import {supabaseAdminRequest} from '../../../lib/supabase'
 import {templates} from '../../../admin/alerts/templates'
 import {usable,fields} from '../../../admin/alerts/fields'
-import {createHmac,randomUUID} from 'node:crypto'
+import {relay} from '../../../lib/office-relay'
 const json=(v:unknown,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}})
 const fail=(error:string,status=400)=>json({error},status)
-async function relay(path:string,body?:unknown,cursor=""){
- const e=process.env,key=e.AUDE_RELAY_SOLAPI_API_KEY?.trim(),secret=e.AUDE_RELAY_SOLAPI_API_SECRET?.trim(),token=e.AUDE_RELAY_TOKEN?.trim()
- if(!key||!secret||!token)throw Error()
- const date=new Date().toISOString(),salt=randomUUID(),sig=createHmac('sha256',secret).update(date+salt).digest('hex')
- return fetch('https://relay.audecounseling.com/v1/office/'+path,{method:body?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000),headers:{...(cursor?{'X-Aude-Cursor':cursor}:{}),'Content-Type':'application/json','X-Aude-Relay-Token':token,Authorization:'HMAC-SHA256 apiKey='+key+', date='+date+', salt='+salt+', signature='+sig},body:body?JSON.stringify(body):undefined})
-}
 export async function GET(req:Request){
  if(!await admin())return fail('로그인이 필요합니다.',401)
  try{

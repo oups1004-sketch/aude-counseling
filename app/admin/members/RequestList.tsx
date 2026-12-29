@@ -70,7 +70,7 @@ export default function Inbox({rows,initial,mode,back,detailAction,reviewAction,
  <button className="qOpen" aria-pressed={editing?checked.includes(r.id):undefined} onClick={()=>editing?check(checked.includes(r.id)?checked.filter(x=>x!==r.id):checked.concat(r.id)):open(r)}>
  <span><strong>{r.name}</strong>{!seen.includes(r.id)&&r.state==='신규'&&<i aria-label="신규" title="신규"/>}<small>{r.case_no}</small></span>
  <span>{r.gender||'—'}</span><span>{r.age}</span><span>{r.region||'—'}</span>
- <span>{r.body}</span><span><em>가입 </em>{day(r.joined)}</span><span><em>신청 </em>{day(r.sent_at)}</span></button>
+ <span>{r.body}{r.state==='취소'&&<small>내담자 취소</small>}</span><span><em>가입 </em>{day(r.joined)}</span><span><em>신청 </em>{day(r.sent_at)}</span></button>
  {state&&!editing&&<button disabled={busy} onClick={()=>erase([r.id],state)}>삭제</button>}</div>)}
  {!list.length&&<p>표시할 신청이 없어요.</p>}</div></ScrollList>
  <dialog ref={dialog} className="requestSheet" aria-label="신청 상세" onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(!busy&&e.clientX<e.currentTarget.getBoundingClientRect().left)close()}}>

@@ -1,3 +1,5 @@
+import {relay} from '../lib/office-relay'
+import {alerts} from '../lib/alert-ids'
 import {getApplicationStatus} from '../lib/counseling-status'
 import {forService} from '../forms/model'
 import {selection} from "../prices"
@@ -54,8 +56,16 @@ export async function save(id:string, office:boolean, key:string, data:FormData)
     if(!(get('service')==='개인상담 · 60분'?status.counselingOpen:status.assessmentOpen))redirect(back+'&error=capacity')
   }
   try {
-    await supabaseAdminRequest(items+"?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates"},body:JSON.stringify({...entry,...payload})});
-  } catch {redirect(back+"&error=save");}
+    const result=await supabaseAdminRequest(items+"?select=id&on_conflict=id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({...entry,...payload})});
+    if(!(await result.json()).length)throw Error('aude_intake_open')
+  } catch(e) {
+    redirect(back+"&error="+(e instanceof Error&&e.message.includes('aude_intake_open')?'duplicate':'save'))
+  }
+  if(kind==='request'){
+    const label=get("service")==="개인상담 · 60분"?"개인상담":"심리검사"
+    const sent=await receiptNotice(id,label).catch(()=>false)
+    redirect('/account?saved='+(sent?'received-':'submitted-')+key)
+  }
   redirect(back+"&saved="+kind);
 }
 
@@ -67,3 +77,17 @@ export async function markReviewed(id:string, ids:string[]) {
   redirect("/admin/members?member="+id);
 }
 
+
+
+async function receiptNotice(id:string,label:string){
+ const [m]=await (await supabaseAdminRequest('/rest/v1/aude_members?select=name,phone&id=eq.'+id+'&preview=is.false&withdrawn_at=is.null&phone_verified_at=not.is.null')).json()
+ if(!m||!/^010[0-9]{8}$/.test(m.phone)||!m.name||/[\r\n]/.test(m.name))return false
+ const message={type:'ATA',to:m.phone,from:'07045071330',customFields:{source:'office'},kakaoOptions:{
+  pfId:'KA01PF261222015125790vWiYm6JMt6A',templateId:alerts.received.id,disableSms:true,
+  variables:{'#{이름}':m.name,'#{신청항목}':label}
+ }}
+ const response=await relay('send',{messages:[message]})
+ if(!response.ok)return false
+ const result=await response.json()
+ return !!result.groupInfo?.groupId&&!result.failedMessageList?.length
+}

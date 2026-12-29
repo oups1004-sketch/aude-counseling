@@ -1,4 +1,5 @@
 "use client";
+import QuickText from "../QuickText"
 import OfficeSegments from '../OfficeSegments'
 import ScrollList from '../ScrollList'
 
@@ -345,6 +346,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     <div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
     {tab==="기본정보"&&<CaseHistory client={client} signature={ctx.signature}/>}
     <div className="caseActions">{statuses.filter(v=>v!==status).map(v=><button key={v} data-state={v} disabled={busy} onClick={()=>transition(v)}>{v==='진행'?'상담 재개':v}</button>)}<button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
+    <QuickText key={client.id} name={client.name} phone={client.contact}/>
     {ctx.filesAction&&<details className="caseShared" open={files} onToggle={e=>setFiles(e.currentTarget.open)}><summary>공유 파일</summary><CasePapers active={files} loadAction={ctx.filesAction}/></details>}
     </div>
     <div hidden={tab!=="신청서"}>{ctx.papersAction?<CasePapers active={tab==="신청서"} loadAction={ctx.papersAction}/>:<p>연결된 회원 신청서가 없습니다.</p>}</div>
@@ -370,8 +372,3 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
 }
 
 function formatDateTime(value: string | null) { if (!value) return "미정"; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString("ko-KR", { timeZone:"Asia/Seoul",month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" }); }
-
-
-
-
-

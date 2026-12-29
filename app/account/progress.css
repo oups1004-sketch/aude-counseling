@@ -1,0 +1,26 @@
+.memberPreview .arDesk .auDone{max-width:590px;margin:7vh auto;text-align:center;line-height:1.75;word-break:keep-all;padding:clamp(22px,5vw,48px)}
+.auDone svg{display:block;box-sizing:content-box;margin:0 auto 18px;background:#edf1e6;color:#516644;border-radius:50%;padding:15px}
+@media(prefers-reduced-motion:no-preference){.auDone svg{animation:auAppear .32s ease-out}@keyframes auAppear{from{transform:scale(.84);opacity:.2}}}
+.arDesk .auDone h1{font-size:clamp(20px,4vw,26px);letter-spacing:-.05em}
+.arDesk .auDone p{margin:18px 0;color:#625c52;font-size:15px}
+.auDone strong{color:#394f34}
+.arDesk .auDone a{display:block;font-size:14px;padding:14px}
+.arDesk .auDone a:first-of-type{background:#ffeb84;color:#3c3319;border-radius:14px;font-size:16px;font-weight:650;margin:28px 0 4px}
+.arDesk .auProgress{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;padding:21px 0;border-bottom:1px solid #ede9e0;font-size:15px}
+.auProgress>div:first-child{grid-column:1/-1}
+.auProgress ol{display:flex;list-style:none;align-items:flex-start;margin:10px 0;padding:0;min-width:0}
+.auProgress li{flex:1;display:grid;text-align:center;position:relative;gap:4px;font-size:13px;color:#716c61;word-break:keep-all}
+.auProgress li:before{content:'';margin:4px auto 8px;border:2px solid #90a587;background:white;width:10px;height:10px;border-radius:50%;box-sizing:border-box;z-index:1}
+.auProgress li:not(:last-child):after{content:'';position:absolute;top:8px;left:50%;width:100%;height:2px;background:#c9d6bf}
+.auProgress li[aria-current]{font-weight:700;color:#405b32}
+.auProgress li[aria-current]:before{background:#597649;box-shadow:0 0 0 2px white,0 0 0 4px #d8e4cf;border-color:#597649}
+.auProgress small{color:#746f66;font-size:12px;font-weight:400}
+.auContact{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.arDesk .auContact :is(summary,a,button){display:block;list-style:none;cursor:pointer;border:0;border-radius:11px;padding:11px 13px;background:#f6f4f0;color:#60594f;font:inherit;line-height:1.45;font-size:14px}
+.arDesk .auContact a{color:#405638;background:#edf1e9}
+.auContact form{display:grid;gap:10px;margin:12px 0;max-width:260px}
+.auContact details[open]{width:100%}
+.auContact label{display:grid;gap:8px}
+.auContact :is(select,textarea){width:100%;padding:8px;border:1px solid #deddd6;border-radius:8px}
+.auProgress:has(details[open]) .auContact{grid-column:1/-1}
+@media(max-width:800px){.arDesk .auProgress{grid-template-columns:1fr}.auProgress ol{margin-inline:-10px}.auProgress li{font-size:12px}.auContact{justify-content:flex-end}}

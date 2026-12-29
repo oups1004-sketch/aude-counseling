@@ -52,8 +52,9 @@ export default function RoomTabs({screen,children}:{screen:string;children:React
    }
   }
   refresh()
+  const timer=setInterval(refresh,45000)
   document.addEventListener('visibilitychange',refresh)
-  return ()=>document.removeEventListener('visibilitychange',refresh)
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
  },[active,shared,router])
  return <Active.Provider value={active}>
  <div className="memberDesk arDesk" data-view={active} onClickCapture={e=>{
