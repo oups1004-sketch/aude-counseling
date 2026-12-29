@@ -58,6 +58,11 @@ export default function PhoneField({phoneOnly,channels,reset,preview,initialValu
     const start=Date.now();
     const proof=await confirmPhone(channel,value,ticket,code,reset,legacy).catch(()=>"");
     check(false);
+    if(proof==="duplicate"){
+      setTicket("");setCode("");until(0);
+      setNote("이미 가입된 휴대전화 번호예요. 로그인해 주세요.");
+      return;
+    }
     if(proof){approve(proof);until(start+180000);setCode("");}
     else {setNote("인증번호를 확인해 주세요. 계속 실패하면 새 번호를 받아 주세요.");otp.current?.select();}
   }

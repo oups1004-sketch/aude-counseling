@@ -1,4 +1,4 @@
-.hasDesk .application .applyFlow{scroll-margin-top:110px;outline:none;min-width:0}
+.hasDesk .application .applyFlow{scroll-margin-top:20px;outline:none;min-width:0}
 .hasDesk .application .applyFlow [hidden]{display:none!important}
 .hasDesk .application .applyFlow article{margin:0;padding:16px 0;border:none}
 .hasDesk .application .applyFlow article h2{font-size:14px;color:#756553;margin:0 0 14px}
@@ -39,3 +39,13 @@
  .hasDesk .memberDesk .application .applyFlow .historyAnswers label{margin:0}
  .hasDesk .memberDesk .application .applyFlow .historyAnswers label:last-child{grid-column:1/-1}
 }
+
+.application .counselStart{max-width:540px;margin:clamp(12px,4vw,40px) auto;word-break:keep-all;line-height:1.7;color:#443e36}
+.memberPreview .arDesk .application .counselStart h1.arService,.application .counselStart h1.arService{margin:0;padding:0;border:0;font-size:28px;letter-spacing:-.05em}
+.application .counselStart p{margin:16px 0;display:flex;align-items:flex-start;gap:12px;font-size:16px}
+.application .counselStart svg{flex:none;margin-top:4px;color:#657354}
+.application .counselStart .counselPrice{margin:2px 0 22px;font-size:19px;font-weight:600}
+.application .counselStart .counselBenefit{padding:16px 18px;background:#f0f3eb;color:#435238;border-radius:14px;font-weight:650;margin-bottom:24px}
+.application .counselStart a{color:#435238;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+.application .counselStart button{width:100%;margin-top:20px;padding:16px;border:none;background:#4b5b40;color:white;font-size:17px;font-weight:650;border-radius:14px;cursor:pointer}
+.application .counselStart button:hover{background:#394931}

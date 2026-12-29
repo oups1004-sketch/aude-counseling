@@ -20,7 +20,13 @@ export async function requestCode(channel:Channel,value:string,reset=false,legac
 
 
 export async function confirmPhone(channel:Channel,value:string,ticket:string,code:string,reset=false,legacy=false){
-  return exchangeCode(channel,value,ticket,code,legacy===true?"convert":reset===true).catch(()=>"");
+  const grant=await exchangeCode(channel,value,ticket,code,legacy===true?"convert":reset===true).catch(()=>"");
+  if(grant && legacy!==true && reset!==true){
+    const phone=contactValue(channel,value);
+    const found=await supabaseAdminRequest(base+"?select=id&email=is.null&withdrawn_at=is.null&phone=eq."+encodeURIComponent(phone)+"&limit=1");
+    if((await found.json()).length)return "duplicate";
+  }
+  return grant;
 }
 
 // Only explicitly enabled test members can sign in outside Office.
