@@ -7,7 +7,7 @@ import {Suspense,cache} from 'react'
 import RoomWelcome from './RoomWelcome'
 import RoomTabs,{Panel,SharedCalendar} from './RoomTabs'
 import Link from 'next/link'
-import {ChevronLeft,FileSignature,Mail,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
+import {ChevronLeft,FileSignature,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
 import {randomUUID} from 'node:crypto'
 import {supabaseAdminRequest} from '../lib/supabase'
 import {trustedOperation} from '../lib/operations'
@@ -17,7 +17,7 @@ import {listPackets} from '../forms/server'
 import {Exit,Profile} from './RoomControls'
 import {channels} from './phone'
 import {save} from './desk-data'
-import {contactEmail,kakaoChat} from '../office-contact'
+import {kakaoChat} from '../office-contact'
 import ServicePicker from './ServicePicker'
 import './member-room.css'
 
@@ -107,7 +107,6 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
  {due>0&&<Link className="arLine" href={href('payments')}><WalletCards size={19}/>결제 예정 {won(due)}<ChevronRight size={17}/></Link>}</div>}
  {choices}
- <div className="arFoot"><div className="arHelp"><a href={'mailto:'+contactEmail}><span><Mail size={18} aria-hidden="true"/></span>이메일 문의</a></div></div>
  </Panel>
 
  </>}

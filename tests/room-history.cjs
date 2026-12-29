@@ -16,6 +16,8 @@ const k=d.key+':'+field.id
 if(field.id==='familyMembers')f.set(k+'.skip','yes')
 else f.set(k,({job:'회사원',goal:'아직 잘 모르겠어요.',level:'0',deliveryEmail:'test@example.org'})[field.id]||field.choices?.split('|')[0]||(field.type==='동의'?'동의':'test'))
 }
+f.set('province','충북')
+f.set('city','청주시')
 f.set('counseling:past','있어요')
 assert.throws(()=>readAnswers(docs,f),/가족 구성원/)
 f.delete('counseling:familyMembers.skip')

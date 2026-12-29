@@ -11,6 +11,12 @@ for(const d of docs)for(const field of d.fields.filter(f=>f.required)){
   data.set(key+'.level.0','가까움')
  }else data.set(key,({job:'회사원',goal:'아직 잘 모르겠어요.',level:'0',deliveryEmail:'test@example.org'})[field.id]||field.choices?.split('|')[0]||(field.type==='동의'?'동의':'test'))
 }
+assert.throws(()=>m.readAnswers(docs,data),/거주지역/)
+data.set('province','충북')
+data.set('city','수원시')
+assert.throws(()=>m.readAnswers(docs,data),/거주지역/)
+data.set('city','청주시')
+assert.deepEqual(m.readAnswers(docs,data)['counseling:region'],['충북 청주시'])
 data.set('counseling:care','있어요')
 data.set('privacy:sensitiveConsent','미동의')
 assert.throws(()=>m.readAnswers(docs,data))

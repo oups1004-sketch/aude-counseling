@@ -16,9 +16,9 @@ const notices={
   ["동의 거부","동의하지 않으면 회원가입이 어렵습니다."]
  ],
  application:[
-  ["수집 항목","이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정 및 직접 작성한 신청 내용(거주지역(선택), 결혼 상태(답변 유보 가능), 가족관계와 친밀도 포함)"],
-  ["이용 목적","지역별 상담 안내, 상담·심리검사 접수, 일정 조율, 신청 내용 확인 및 연락, 심리검사 결과지 및 상담 자료 발송"],
-  ["보유 기간","미확정 신청서는 접수일부터 최대 3개월 보관하며 목적이 끝나면 지체 없이 파기합니다. 확정 후 상담·검사 기록은 별도 기준으로 관리합니다."],
+  ["수집 항목","이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정 및 직접 작성한 신청 내용(거주지역(필수, 시·도 및 시·군·구), 결혼 상태(답변 유보 가능), 가족관계와 친밀도 포함)"],
+  ["이용 목적","지역별 상담 안내, 대면상담 장소 협의, 필요 시 지역 지원기관 안내, 상담·심리검사 접수, 일정 조율, 신청 내용 확인 및 연락, 심리검사 결과지 및 상담 자료 발송"],
+  ["보유 기간","미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 예약이 확정되면 상담·검사 기록으로 관리할 항목과 보유기간을 별도로 안내하고 동의를 받습니다."],
   ["동의 거부","동의하지 않으면 신청이 어렵습니다."]
  ]
 };
@@ -32,5 +32,5 @@ export function Privacy({scope}:{scope:Scope}){
 }
 export function Sensitive({story=false}:{story?:boolean}){
  if(story) return <label className="letterCheck"><input type="checkbox" required name="sensitiveConsent"/><span>민감정보 수집·이용 동의 (필수)<small>사연에 포함된 건강정보 · 검토 및 각색을 위해 최대 1년 보관</small></span></label>
- return <label className="sensitiveChoice"><input type="checkbox" required name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (필수)<small>신청 검토를 위해 미확정 시 최대 3개월 · 동의하지 않으면 제출할 수 없습니다.</small></span></label>
+ return <label className="sensitiveChoice"><input type="checkbox" required name="sensitiveConsent"/><span>건강정보 수집·이용 동의 (필수)<small>신청 사유와 심리 상태에 포함된 건강정보를 신청 검토 및 상담·검사 준비에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 예약이 확정되면 상담·검사 기록으로 관리할 항목과 보유기간을 별도로 안내하고 동의를 받습니다. · 동의하지 않으면 제출할 수 없습니다.</small></span></label>
 }
