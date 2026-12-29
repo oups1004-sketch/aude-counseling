@@ -9,6 +9,14 @@ import {useState,useRef,useEffect} from 'react'
 import {type Doc,type Answers,type Receipt,visible,fieldKey,options} from './model'
 import './forms.css'
 import {prose} from './Prose'
+function refundText(value:string){
+ return value.split(/(2시간|20분|100%|70%|50%|증빙자료|전액 환불)/g).map((part,i)=>i%2?<mark key={i}>{part}</mark>:part)
+}
+function RefundTable({label}:{label:string}){
+ const [head,...rows]=label.split('\n').map(row=>row.split(' | '))
+ return <table className="auRefund"><thead><tr>{head.map(cell=><th scope="col" key={cell}>{cell}</th>)}</tr></thead>
+ <tbody>{rows.map(([reason,amount])=><tr key={reason}><td>{refundText(reason)}</td><td>{refundText(amount)}</td></tr>)}</tbody></table>
+}
 export function upload(file:File|undefined,cb:(s:string)=>void,img=false){
  cb('')
  if(!file)return
@@ -87,7 +95,7 @@ export function Fields({region,docs,record,preview=false,flow=false,email,summar
   const group=sets[2].fields,index=group.findIndex(item=>item.optionalHistory)
   group.splice(index<0?group.length:index,0,{id:'historyToggle',type:'안내문',label:''})
  }
- return <article key={d.key} hidden={wizard&&(d.key==='privacy'?step!==0:step===0)}><h2>{d.title}</h2>
+ return <article className={d.key==='session'&&d.rev===2026123001?'auSession':undefined} key={d.key} hidden={wizard&&(d.key==='privacy'?step!==0:step===0)}><h2>{d.title}</h2>
  {sets.map(group=>!group.fields.length?null:<div className={wizard?'flowStep':undefined} key={group.index} hidden={wizard&&group.index!==step}>{group.fields.map(f=>{
  const k=fieldKey(d,f),values=a[k]||[],choice=f.type.includes('선택')||f.type==='동의'
  const title=<span style={{fontWeight:f.bold?750:undefined,textDecoration:f.underline?'underline':undefined}}>{f.id==='level'&&f.sensitive&&!record?'요즘 느끼는 어려움의 정도':f.label}</span>
@@ -103,6 +111,11 @@ export function Fields({region,docs,record,preview=false,flow=false,email,summar
    }}/>{docs[0].fields.find(x=>x.id==='historyConsent')?.label}</label></div>
    <details><summary>수집 항목·이용 목적·보관 기간 보기</summary><p>{docs[0].fields.find(x=>x.id==='historyInfo')?.label}</p></details>
   </div>
+ }
+ if(d.key==='session'&&d.rev===2026123001){
+  if(f.id==='brand')return <small key={k} className="auBrand">{f.label}</small>
+  if(f.id==='refundTable')return <RefundTable key={k} label={f.label}/>
+  if(f.id.startsWith('list-'))return <ul key={k}>{f.label.split('\n').map(line=><li key={line}>{f.id==='list-refund'?refundText(line):line}</li>)}</ul>
  }
  if(f.rich&&['제목','안내문'].includes(f.type))return <div key={k} className="paperBody">{prose(f.rich)}</div>
  if(wizard&&d.key!=='privacy'&&f.type==='제목')return null

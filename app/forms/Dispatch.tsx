@@ -10,7 +10,7 @@ export default function Dispatch({preferred,docs,ready,action,name,retry}:{docs:
  return <details ref={ref} className={retry?'notifyAgain':undefined}><summary>{retry?<><Bell size={16} aria-hidden="true"/> 알림 다시 보내기</>:'＋ 서류 요청'}</summary>
  <form action={action} className="dispatch">
  {retry?<input name="retry" value={retry} type="hidden"/>:<><strong>서류 선택</strong>{docs.map(d=><label key={d.key}><input type="checkbox" name="forms" value={d.key} onChange={e=>tally(count+(e.target.checked?1:-1))}/>{d.title}{d.sign?' · 서명':''}</label>)}
- <label><input type="checkbox" defaultChecked name="video"/> 화상상담 안내 포함</label></>}
+ </>}
  <strong>알림 방법</strong>{!retry&&<label><input type="radio" name="mode" value="room" checked={mode==='room'} onChange={()=>set('room')}/>서류함에만 등록</label>}<div className="bar">{[['kakao','카카오 알림톡'],['sms','문자'],['email','이메일']].map(([key,label])=><label key={key}><input type="radio" name="mode" checked={mode===key} value={key} onChange={()=>set(key)}/>{label}</label>)}</div>
  {mode==='email'&&<textarea aria-label="이메일 안내 문구" name="message" maxLength={900} rows={4} value={message} onChange={e=>write(e.target.value)}/>}
  {mode!=='room'&&<><small>{mode==='kakao'?'알림톡 예시 · 승인 템플릿에 따라 달라질 수 있습니다.':mode==='sms'?'문자 미리보기':'이메일 미리보기'}</small>

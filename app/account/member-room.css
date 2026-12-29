@@ -216,7 +216,7 @@ body:has(.memberPreview .arDesk) .siteHeader{position:relative;top:auto}
 .memberPreview .arDesk .arTop{
  position:sticky;top:0;z-index:32;align-self:start;
  padding:10px 0;border-bottom:1px solid #57473217;
- background:#f7f5f0ec;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)
+ background:#f7f5f0;box-shadow:0 -12px #f7f5f0,0 3px 8px #473d2d06
 }
 .memberPreview .arDesk .arTop nav a:not([aria-current]){background:transparent;box-shadow:none}
 .memberPreview .arDesk .arTop nav a[aria-current]{background:#e4e9dc}
