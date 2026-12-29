@@ -18,9 +18,23 @@
 .auContact{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .arDesk .auContact :is(summary,a,button){display:block;list-style:none;cursor:pointer;border:0;border-radius:11px;padding:11px 13px;background:#f6f4f0;color:#60594f;font:inherit;line-height:1.45;font-size:14px}
 .arDesk .auContact a{color:#405638;background:#edf1e9}
-.auContact form{display:grid;gap:10px;margin:12px 0;max-width:260px}
-.auContact details[open]{width:100%}
-.auContact label{display:grid;gap:8px}
-.auContact :is(select,textarea){width:100%;padding:8px;border:1px solid #deddd6;border-radius:8px}
-.auProgress:has(details[open]) .auContact{grid-column:1/-1}
 @media(max-width:800px){.arDesk .auProgress{grid-template-columns:1fr}.auProgress ol{margin-inline:-10px}.auProgress li{font-size:12px}.auContact{justify-content:flex-end}}
+
+.arDesk .auWaiting{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;background:#f8efdb;color:#795316;border-radius:22px;font-size:13px;font-weight:600}
+.arDesk .auCancelOpen{cursor:pointer;color:#62584c;background:#f6f4f0;border:none;border-radius:11px;padding:12px;font-size:14px}
+.arDesk dialog.auCancelModal{position:fixed;inset:0;margin:auto;width:min(400px,91vw);max-height:88dvh;box-sizing:border-box;background:#fffefa;color:#3b352e;padding:24px;border:0;border-radius:22px;box-shadow:0 18px 70px #33251524;text-align:left}
+.auCancelModal::backdrop{background:#27251e63}
+.arDesk .auCancelModal form{display:grid;gap:14px;max-width:none;margin:0;padding:0}
+.arDesk .auCancelModal h2{font-size:20px;letter-spacing:-.04em}
+.arDesk .auCancelModal p{font-size:14px;color:#766d61;margin:0}
+.arDesk .auCancelModal label{display:grid;gap:8px;font-size:14px}
+.arDesk .auCancelModal textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #d9d8cf;border-radius:12px;font:inherit;font-size:16px;resize:vertical;background:white;color:#393c32}
+.arDesk .auCancelModal footer{display:flex;gap:10px;margin:4px 0 0;padding:0;border:0}
+.arDesk .auCancelModal footer button{flex:1;border:0;padding:13px 4px;background:#f1efe9;color:#534f45;border-radius:12px;font-size:15px;cursor:pointer}
+.arDesk .auCancelModal footer button[type=submit]{background:#50634a;color:white}
+body:has(.auCancelModal[open]){overflow:hidden}
+.memberPreview .arDesk .auPaperNudge{display:flex;align-items:center;gap:16px;background:#eff3e9;border:1px solid #d6e0cc;padding:18px clamp(16px,3vw,26px);border-radius:18px;color:#40583a}
+.auPaperNudge>span{display:grid;place-items:center;width:44px;height:44px;flex:none;background:#dfe9d7;border-radius:15px}
+.auPaperNudge>div{flex:1;min-width:0;display:grid;gap:4px;font-size:17px}
+.auPaperNudge small{font-size:14px;color:#586851}
+@media(prefers-reduced-motion:no-preference){.auPaperNudge>span{animation:auPaperGlow 2.4s ease-out 3}@keyframes auPaperGlow{0%{box-shadow:0 0 0 0 #79976347}75%,100%{box-shadow:0 0 0 10px #79976300}}}

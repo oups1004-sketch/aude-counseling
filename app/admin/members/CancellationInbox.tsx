@@ -9,7 +9,7 @@ async function resolve(id:string,data:FormData){
  const ok=await db('/rest/v1/rpc/aude_resolve_cancel',{method:'POST',body:JSON.stringify({ticket:id,accept:data.get('result')==='accept'})}).then(r=>r.json())
  redirect(ok===true?'/admin/applications':'/admin/applications?error=decision')
 }
-type Ticket={id:string;member_id:string;target_type:string;target_id:string;requested_at:string}
+type Ticket={reason?:string;id:string;member_id:string;target_type:string;target_id:string;requested_at:string}
 export default async function CancellationInbox(){
  if(!await admin())return null
  const tickets:Ticket[]=await db('/rest/v1/aude_cancel_inbox?select=*&resolved_at=is.null&order=requested_at.asc&limit=50').then(r=>r.json())
@@ -28,6 +28,7 @@ export default async function CancellationInbox(){
  const row=(booking?bookings:requests).find((x:{id:string})=>x.id===t.target_id)
  const open=booking&&row?.state==='예약'&&row.archived!=='true'
  return <details key={t.id} style={{paddingBlock:10}}><summary style={{cursor:'pointer'}}>{m?.name} · {m?.case_no} · {booking?row?.kind+' 예약':row?.body+' 신청'} · {new Date(t.requested_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</summary>
+ <p style={{overflowWrap:"anywhere"}}>취소 사유 · {t.reason||"미입력"}</p>
  {booking&&row?.start&&<p>{new Date(row.start).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} · {row.state}</p>}
  <p>{booking?'일정관리에서 예약과 환불 여부를 확인한 뒤 처리해 주세요.':'신청 종료 시 기존 예약·결제·상담기록은 유지됩니다.'}</p>
  <form action={resolve.bind(null,t.id)} style={{display:'flex',gap:16,alignItems:'center',flexWrap:'wrap'}}>

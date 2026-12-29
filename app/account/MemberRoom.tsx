@@ -8,7 +8,7 @@ import {Suspense,cache} from 'react'
 import RoomWelcome from './RoomWelcome'
 import RoomTabs,{Panel,SharedCalendar} from './RoomTabs'
 import Link from 'next/link'
-import {ChevronLeft,FileSignature,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
+import {ChevronLeft,FileSignature,FilePenLine,CalendarDays,House,MessagesSquare,UserRound,ArrowUpRight,ChevronRight,FileText,WalletCards,ClipboardList} from 'lucide-react'
 import {randomUUID} from 'node:crypto'
 import {supabaseAdminRequest} from '../lib/supabase'
 import {trustedOperation} from '../lib/operations'
@@ -97,7 +97,8 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const calendarRows=[...upcoming,...past.map(r=>({...r,status:r.status==='예약'?'지난 일정':r.status,link:undefined}))].filter(r=>Number.isFinite(Date.parse(r.start))).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const charges=ops.filter(({data:d})=>d.type==='aude-charge'&&!d.archived&&!!d.amount).sort((a,b)=>b.created_at.localeCompare(a.created_at))
  const due=charges.reduce((sum,r)=>sum+chargeTotals(r.data).due,0)
- const unsigned=packets.filter(p=>!p.signed_at).length
+ const pendingDocs=packets.filter(p=>!p.signed_at)
+ const unsigned=pendingDocs.length
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
  const birth=m.birth_date
  const age=birth?Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5)):0
@@ -118,8 +119,8 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {home&&<>
 
  <Panel view="home">
- {(unsigned>0||due>0||tracks.length>0||schedule.length>0)&&<div className="arBlock"><h2>확인이 필요해요</h2>{tracks}{schedule}
- {unsigned>0&&<Link className="arLine" href={href('papers')}><FileText size={19}/>작성할 서류 {unsigned}건<ChevronRight size={17}/></Link>}
+ {unsigned>0&&<Link className="auPaperNudge" href={unsigned===1?'/forms?id='+pendingDocs[0].id+'&member='+id:href('papers')}><span><FilePenLine size={22}/></span><div><strong>작성할 서류 {unsigned}건</strong><small>{pendingDocs[0].titles}{unsigned>1?' 외 '+(unsigned-1)+'건':''}</small></div><ChevronRight size={20}/></Link>}
+ {(due>0||tracks.length>0||schedule.length>0)&&<div className="arBlock">{tracks}{schedule}
  {due>0&&<Link className="arLine" href={href('payments')}><WalletCards size={19}/>결제 예정 {won(due)}<ChevronRight size={17}/></Link>}</div>}
  </Panel>
  <SharedCalendar today={today} requested={!!active.length} rows={calendarRows}/>

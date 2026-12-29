@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import {Check} from 'lucide-react'
+import {Check,Clock3} from 'lucide-react'
 import {Cancel} from './History'
-import {requestCancel} from './cancel'
+
 import {kakaoChat} from '../office-contact'
 import './progress.css'
 
@@ -34,15 +34,14 @@ export function Progress({row,booking,paper,waiting}:{row?:Intake;booking?:Booki
  if(booking)steps.push(['예약 확정',day(booking.start)])
  const target=booking?.id||row!.id
  const asked=waiting.includes(target)
- const label=booking?'예약':'신청'
+
  if(asked)steps.push(['취소 요청',''])
  return <section className="auProgress">
  <div><strong>{booking?.kind||(row?.service==='assessment'?'심리검사':'개인상담')}</strong>
  {booking&&<small>　{new Date(booking.start).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>}</div>
  {steps.length>1?<ol>{steps.map(([title,date],i)=><li key={i} aria-current={i===steps.length-1?'step':undefined}><span>{title}</span><small>{date}</small></li>)}</ol>:<strong style={{alignSelf:'center',color:'#4b643e'}}>예약 확정</strong>}
  <div className="auContact">
- {asked?<span>센터 확인 중</span>:pending&&!booking?<Cancel id={target}/>:<details><summary>{label} 취소 요청</summary>
- <form action={requestCancel.bind(null,booking?'appointment':'application',target)}><small>센터 확인 후 취소가 확정됩니다. 결제한 경우 환불 기준이 적용됩니다.</small><button type="submit">취소 요청 보내기</button></form></details>}
+ {asked?<span className="auWaiting"><Clock3 size={15}/>취소 요청 검토 중</span>:<Cancel id={target} type={booking?'appointment':pending?undefined:'application'}/>}
  <a href={kakaoChat} target="_blank" rel="noreferrer">상담자 연락 ↗</a></div>
  </section>
 }

@@ -8,8 +8,7 @@ export async function cancel(id:string,form:FormData){
  const m=await currentMember()
  if(!m||!validId(id))redirect('/account')
  const back='/account?view=requests'
- const choice=String(form.get('reason')||'')
- const reason=choice==='기타'?String(form.get('other')||'').trim().slice(0,300):choice.slice(0,60)
+ const reason=String(form.get('other')||form.get('reason')||'').trim().slice(0,300)
  let ok=false
  try{
   ok=await (await db('/rest/v1/rpc/aude_cancel_application',{method:'POST',body:JSON.stringify({member_key:m.id,request_key:id,reason})})).json()===true
@@ -18,7 +17,7 @@ export async function cancel(id:string,form:FormData){
 }
 
 
-export async function requestCancel(type:'appointment'|'application',target:string){
+export async function requestCancel(type:'appointment'|'application',target:string,form:FormData){
  const member=await currentMember()
  if(!member||!validId(target)||!['appointment','application'].includes(type))redirect('/account')
  let ok=false
@@ -31,7 +30,7 @@ export async function requestCancel(type:'appointment'|'application',target:stri
    const [row]=await (await db('/rest/v1/aude_active_intake?select=state&id=eq.'+target+'&client_id=eq.'+member.id)).json()
    if(!row||!['등록','접수','확정'].includes(row.state))throw Error()
   }
-  await db('/rest/v1/aude_cancel_inbox',{method:'POST',body:JSON.stringify({target_type:type,target_id:target,member_id:member.id})})
+  await db('/rest/v1/aude_cancel_inbox',{method:'POST',body:JSON.stringify({reason:String(form?.get('reason')||'').trim().slice(0,300),target_type:type,target_id:target,member_id:member.id})})
   ok=true
  }catch{}
  redirect(ok?'/account?saved=cancelPending':'/account?error=cancel')
