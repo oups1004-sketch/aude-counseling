@@ -10,7 +10,7 @@ function counselingFee(kind:string){return kind==='개인상담'?80000:90000}
 import { interpretationMinutes,bookingGroup,type AssessmentEntry } from '../lib/assessment-hub-model';
 
 import Link from 'next/link';
-import { FormEvent,useMemo,useEffect,useRef,useState } from 'react';
+import { FormEvent,memo,useCallback,useMemo,useEffect,useRef,useState } from 'react';
 import { OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
 import {visibleName,firstVisits,cardLabel} from "./calendarCards"
 import {Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
@@ -44,14 +44,15 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  },[mode,year]);
  useEffect(()=>{
  if(!ready||busy||editing||detail)return
- let active=true
- const refresh=async()=>{if(document.hidden)return
+ let active=true,refreshing=false
+ const refresh=async()=>{if(document.hidden||refreshing)return
+ refreshing=true
  try{
  const [operations,r]=await Promise.all([api('GET',undefined,mode==='calendar'),officeFetch('/api/admin/clients?view=schedule',{cache:'no-store'})])
  if(!r.ok)throw Error()
  const list=await r.json()
  if(active){setData(operations);setClients(list)}
- }catch{if(active)setError('일정과 수납 정보를 갱신하지 못했습니다.')}}
+ }catch{if(active)setError('일정과 수납 정보를 갱신하지 못했습니다.')}finally{refreshing=false}}
  const timer=setInterval(refresh,60000)
  window.addEventListener('focus',refresh)
  return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh)}
@@ -70,12 +71,13 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  }
  return index
  },[data.appointments,mode])
- const holidayName=(date:string)=>holidays.find(h=>h.date===date)?.name;const isWeekend=(date:string)=>[0,6].includes(new Date(date+"T00:00:00Z").getUTCDay());
+ const holidayIndex=useMemo(()=>new Map(holidays.map(h=>[h.date,h.name] as const)),[holidays])
+ const holidayName=(date:string)=>holidayIndex.get(date)
 
  const weekdays=['일','월','화','수','목','금','토'];const first=new Date(month+'-01T00:00:00Z'),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate(),offset=first.getUTCDay();const cells=Array.from({length:Math.ceil((offset+last)/7)*7},(_,n)=>n-offset+1).map(n=>n>0&&n<=last?month+'-'+String(n).padStart(2,'0'):null);
  function moveMonth(n:number){direction.current=n;const d=new Date(month+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);setMonth(d.toISOString().slice(0,7));setDay(d.toISOString().slice(0,10));}
  const weekStart=new Date(day+'T00:00:00Z');weekStart.setUTCDate(weekStart.getUTCDate()-(weekStart.getUTCDay()+6)%7);const weekDays=Array.from({length:7},(_,n)=>{const d=new Date(weekStart);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);});function movePeriod(n:number){if(mode!=='calendar'||calendarView==='month'){moveMonth(n);return}const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n*7);const next=d.toISOString().slice(0,10);setDay(next);setMonth(next.slice(0,7))}
- const weekEvents=weekDays.flatMap(date=>byDay.get(date)||[])
+ const weekEvents=calendarView==='week'?weekDays.flatMap(date=>byDay.get(date)||[]):[]
  const minutes=(r:OperationRow)=>{const [h,m]=seoulLocal(r.data.startAt!).slice(11).split(':').map(Number);return h*60+m}
  const firstHour=Math.min(8,...weekEvents.map(r=>Math.floor(minutes(r)/60))),lastHour=Math.min(24,Math.max(22,...weekEvents.map(r=>Math.ceil((minutes(r)+(r.data.duration||60))/60))))
  const hours=Array.from({length:lastHour-firstHour},(_,i)=>firstHour+i)
@@ -92,10 +94,16 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
   mask(!masked)
  }
  const nameOf=(r:OperationRow)=>visibleName(r.data.clientName,masked)
- function showAll(date:string){
+ const createVisit=useCallback((date:string)=>{
+   if(!ready||busy||loading)return
+   setDay(date)
+   setMonth(date.slice(0,7))
+   setEditing({type:'aude-appointment',start:date+'T19:00'})
+ },[ready,busy,loading])
+ const showAll=useCallback((date:string)=>{
   setDay(date)
   requestAnimationFrame(()=>agenda.current?.scrollIntoView({block:'nearest'}))
- }
+ },[])
  const touch=useRef<{x:number;y:number}|null>(null)
  const swipeAt=useRef(0)
  const direction=useRef(1)
@@ -132,17 +140,11 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
   const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y
   if(Math.abs(dx)>54&&Math.abs(dx)>1.7*Math.abs(dy)){swipeAt.current=Date.now();movePeriod(dx<0?1:-1)}
  }}
- onClickCapture={e=>{if(e.detail&&Date.now()-swipeAt.current<320){e.stopPropagation();e.preventDefault()}}}>{weekdays.map((w,n)=><div key={w} className={'opsWeekday '+(n===0||n===6?'weekend':'')}>{w}</div>)}{cells.map((date,n)=><div onClick={e=>{if(date&&!(e.target as Element).closest('button')){setDay(date)}}} key={date||'blank'+n} className={'opsDay '+(date===day?'selected ':'')+(date===seoulDate()?'today ':'')+(date&&(isWeekend(date)||holidayName(date))?'holiday ':'')}>
- {date&&<><button className="opsDayNumber" title={holidayName(date)} aria-label={date+' 일정 '+appointmentsForDay(date).length+'건'} aria-pressed={day===date} onClick={()=>setDay(date)}>{Number(date.slice(-2))}</button>{holidayName(date)&&<small className="opsHolidayName">{holidayName(date)}</small>}{firstVisits(appointmentsForDay(date)).map(r=>{
- const time=seoulLocal(r.data.startAt!).slice(11)
- const label=cardLabel(r)
- const description=[time,nameOf(r),r.data.kind,label,r.data.status].join(' · ')
- return <button key={r.id} className="opsCalendarEvent visitCard" data-kind={r.data.kind} data-status={r.data.status} title={description} aria-label={description}
- onClick={()=>{setDay(date);setDetail(r)}}>
- <time>{time}</time><b>{nameOf(r)}</b><em>{label}</em></button>
- })}
- {appointmentsForDay(date).length>3&&<button className="moreVisits" onClick={()=>showAll(date)}>외 {appointmentsForDay(date).length-3}건</button>}</>}
- </div>)}</div>:<div className="opsWeekScroll"><div className="opsWeekGrid" style={{'--week-hours':hours.length} as React.CSSProperties}><div className="opsWeekCorner">시간</div>{weekDays.map(date=><div key={date} className="opsWeekHead" data-today={date===today}><span>{weekdays[new Date(date+'T00:00:00Z').getUTCDay()]}</span><strong>{Number(date.slice(-2))}</strong>{holidayName(date)&&<small>{holidayName(date)}</small>}</div>)}<div className="opsWeekTimes">{hours.map(h=><div key={h}>{clock(h*60)}</div>)}</div>{weekDays.map(date=>{
+ onClickCapture={e=>{if(e.detail&&Date.now()-swipeAt.current<320){e.stopPropagation();e.preventDefault()}}}>{weekdays.map((w,n)=><div key={w} className={'opsWeekday '+(n===0||n===6?'weekend':'')}>{w}</div>)}{cells.map((date,n)=>date?
+ <MonthDay key={date} date={date} selected={day===date} today={date===today} holiday={holidayName(date)}
+   weekend={n%7===0||n%7===6} rows={byDay.get(date)} masked={masked} setDay={setDay}
+   setDetail={setDetail} showAll={showAll} create={createVisit}/>:
+ <div key={'blank'+n} className="opsDay" aria-hidden="true"/>)}</div>:<div className="opsWeekScroll"><div className="opsWeekGrid" style={{'--week-hours':hours.length} as React.CSSProperties}><div className="opsWeekCorner">시간</div>{weekDays.map(date=><div key={date} className="opsWeekHead" onDoubleClick={()=>createVisit(date)} title="더블클릭하여 일정 등록" data-today={date===today}><span>{weekdays[new Date(date+'T00:00:00Z').getUTCDay()]}</span><strong>{Number(date.slice(-2))}</strong>{holidayName(date)&&<small>{holidayName(date)}</small>}</div>)}<div className="opsWeekTimes">{hours.map(h=><div key={h}>{clock(h*60)}</div>)}</div>{weekDays.map(date=>{
  const rows=appointmentsForDay(date)
  const lanes:number[]=[]
  const positioned=rows.map(row=>{const start=minutes(row),end=start+(row.data.duration||60);let lane=lanes.findIndex(v=>v<=start);if(lane<0)lane=lanes.length;lanes[lane]=end;return {row,start,end,lane}})
@@ -259,3 +261,26 @@ function AppointmentActions({row,charge,busy,act}:{row:OperationRow;charge?:Oper
 }
 
 
+
+
+const MonthDay=memo(function MonthDay({date,selected,today,holiday,weekend,rows=[],masked,setDay,setDetail,showAll,create}:{
+ date:string;selected:boolean;today:boolean;holiday?:string;weekend:boolean;rows?:OperationRow[];masked:boolean
+ setDay:(date:string)=>void;setDetail:(row:OperationRow)=>void;showAll:(date:string)=>void;create:(date:string)=>void
+}){
+ return <div className={'opsDay '+(selected?'selected ':'')+(today?'today ':'')+(weekend||holiday?'holiday':'')}
+   onClick={e=>{if(!(e.target as Element).closest('button'))setDay(date)}}
+   onDoubleClick={e=>{
+     const button=(e.target as Element).closest('button')
+     if(!button||button.classList.contains('opsDayNumber'))create(date)
+   }}>
+ <button className="opsDayNumber" title={holiday} aria-label={date+' 일정 '+rows.length+'건'} aria-pressed={selected} onClick={()=>setDay(date)}>{Number(date.slice(-2))}</button>{holiday&&<small className="opsHolidayName">{holiday}</small>}{firstVisits(rows).map(r=>{
+ const time=seoulLocal(r.data.startAt!).slice(11)
+ const label=cardLabel(r)
+ const description=[time,visibleName(r.data.clientName,masked),r.data.kind,label,r.data.status].join(' · ')
+ return <button key={r.id} className="opsCalendarEvent visitCard" data-kind={r.data.kind} data-status={r.data.status} title={description} aria-label={description}
+ onClick={()=>{setDay(date);setDetail(r)}}>
+ <time>{time}</time><b>{visibleName(r.data.clientName,masked)}</b><em>{label}</em></button>
+ })}
+ {rows.length>3&&<button className="moreVisits" onClick={()=>showAll(date)}>외 {rows.length-3}건</button>}
+ </div>
+})
