@@ -14,6 +14,7 @@ import {ChevronLeft,FileSignature,FilePenLine,CalendarDays,House,MessagesSquare,
 import {randomUUID} from 'node:crypto'
 import {supabaseAdminRequest} from '../lib/supabase'
 import {trustedOperation} from '../lib/operations'
+import {memberPaymentLinks} from '../lib/payapp'
 import {chargeTotals,chargeStatus,type OperationRow} from '../lib/operations-model'
 import {linked,defaults} from '../forms/model'
 import {listPackets} from '../forms/server'
@@ -26,7 +27,7 @@ import './member-room.css'
 
 type Member={id:string;name:string;phone:string;email?:string;delivery_email?:string;linked_case?:string;gender?:string;birth_date?:string;region?:string}
 type Entry={id:string;kind:string;sent_at:string;body:string;details?:{start?:string;link?:string;category?:string}}
-type EventRow={sessionNo?:number;id:string;kind:string;start:string;duration:number;link?:string;status:string}
+type EventRow={paymentPending?:boolean;sessionNo?:number;id:string;kind:string;start:string;duration:number;link?:string;status:string}
 const tabs=[['home','홈',House],['schedule','내 일정',CalendarDays],['profile','마이페이지',UserRound]] as const
 const profile=[['profile','마이페이지'],['requests','상담 내역'],['papers','서류함'],['payments','결제 내역']] as const
 const href=(v:string)=>v==='home'?'/account':'/account?view='+v
@@ -93,12 +94,14 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const timeline=sessions(ops,now)
  const applications:{id:string;body:string;state:string;sent_at:string}[]=history?
    await read('aude_request_queue?select=id,body,state,sent_at&client_id=eq.'+id+'&order=sent_at.desc'):[]
- const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:(id.startsWith('preview-')?'[가상] ':'')+(d.kind||'상담'),start:d.startAt!,duration:d.duration||60,sessionNo:timeline.numbers.get(id)??(['취소','불참'].includes(d.status||'')?d.sessionNo:undefined),link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
+ const confirmed=(chargeId?:string)=>{if(!chargeId)return true;const d=ops.find(r=>r.id===chargeId&&r.data.type==='aude-charge')?.data;return !!d&&!d.archived&&!chargeTotals(d).refunded&&chargeTotals(d).due===0}
+ const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:(id.startsWith('preview-')?'[가상] ':'')+(d.kind||'상담'),start:d.startAt!,duration:d.duration||60,sessionNo:timeline.numbers.get(id)??(['취소','불참'].includes(d.status||'')?d.sessionNo:undefined),link:confirmed(d.chargeId)?d.meet:undefined,status:d.status!,paymentPending:!confirmed(d.chargeId)})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
  const upcoming=events.filter(e=>e.status==='예약'&&Date.parse(e.start)+e.duration*60000>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const booked=new Set(upcoming)
  const past=events.filter(e=>!booked.has(e)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))
  const calendarRows=[...upcoming,...past.map(r=>({...r,status:r.status==='예약'?'지난 일정':r.status,link:undefined}))].filter(r=>Number.isFinite(Date.parse(r.start))).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const charges=ops.filter(({data:d})=>d.type==='aude-charge'&&(!d.archived||chargeTotals(d).received>0)&&!!d.amount).sort((a,b)=>b.created_at.localeCompare(a.created_at))
+ const links=screen==='payments'&&charges.some(r=>r.data.payapp?.state==='requested')?await memberPaymentLinks(id):new Map<string,string>()
  const due=charges.reduce((sum,r)=>sum+chargeTotals(r.data).due,0)
  const pendingDocs=packets.filter(p=>!p.signed_at)
  const unsigned=pendingDocs.length
@@ -174,8 +177,9 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {screen==='papers'&&<>{!packets.length&&<div className="roomEmpty"><FileSignature aria-hidden="true" size={34} strokeWidth={1.4}/><p>아직 받은 서류가 없어요.</p></div>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?(p.titles.includes('개인심리상담')?'서명 완료':'작성 완료'):'작성 대기'}</small><ChevronRight size={17}/></a>)}
  <Link className="roomMore" href={href('requests')}>신청서와 동의 내역 보기<ChevronRight size={17}/></Link>
  {rows.filter(r=>r.kind==='file'&&!['학생 인증 완료','재학증명서'].includes(r.details?.category||'')).map(r=><a className="arLine" key={r.id} href={'/account/file?member='+id+'&file='+r.id}>{r.body}<ChevronRight size={17}/></a>)}</>}
- {screen==='payments'&&<>{!charges.length&&<div className="roomEmpty"><WalletCards aria-hidden="true" size={34} strokeWidth={1.4}/><p>결제 내역이 없어요.</p></div>}{charges.map(({id,data:d})=><section key={id}><div className="arLine"><span>{d.title}{d.sessionNo&&d.title==='개인상담'?' · '+d.sessionNo+'회기':''}<br/><small>{d.date}{d.archived?' · 취소':chargeTotals(d).refunded?'':' · '+chargeStatus(d)}</small></span>{!chargeTotals(d).refunded&&<strong>{won(d.amount||0)}</strong>}</div><RefundSummary charge={d}/></section>)}{due>0&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">결제 방법 문의하기 ↗</a>}</>}
+ {screen==='payments'&&<>{!charges.length&&<div className="roomEmpty"><WalletCards aria-hidden="true" size={34} strokeWidth={1.4}/><p>결제 내역이 없어요.</p></div>}{charges.map(({id,data:d})=><section key={id}><div className="arLine"><span>{d.title}{d.sessionNo&&d.title==='개인상담'?' · '+d.sessionNo+'회기':''}<br/><small>{d.date}{d.archived?' · 취소':chargeTotals(d).refunded?'':' · '+chargeStatus(d)}</small></span>{!chargeTotals(d).refunded&&<strong>{won(d.amount||0)}</strong>}</div><RefundSummary charge={d}/>{d.payapp?.state==='requested'&&links.has(id)&&chargeTotals(d).due>0&&!d.archived&&<a className="arMeet" href={links.get(id)} target="_blank" rel="noopener noreferrer"><WalletCards size={18}/> 결제하기 <ArrowUpRight size={16}/></a>}{d.payapp&&['sending','unknown','review'].includes(d.payapp.state)&&<small>결제 확인 중 · 센터에 문의해 주세요.</small>}</section>)}{due>0&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">결제 방법 문의하기 ↗</a>}</>}
  </div>}
  </>
 }
+
 

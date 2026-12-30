@@ -44,7 +44,7 @@ export default function RoomTabs({screen,children}:{screen:string;children:React
  },[active])
  const last=useRef(Date.now())
  useEffect(()=>{
-  if(!shared)return
+  if(!shared&&active!=='payments'&&active!=='requests')return
   const refresh=()=>{
    if(!document.hidden&&Date.now()-last.current>30000){
     last.current=Date.now()
@@ -53,8 +53,10 @@ export default function RoomTabs({screen,children}:{screen:string;children:React
   }
   refresh()
   const timer=setInterval(refresh,45000)
+  const focus=()=>{if(active==='payments'){last.current=Date.now();router.refresh()}else refresh()}
+  window.addEventListener('focus',focus)
   document.addEventListener('visibilitychange',refresh)
-  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
+  return ()=>{clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',refresh)}
  },[active,shared,router])
  return <Active.Provider value={active}>
  <div className="memberDesk arDesk" data-view={active} onClickCapture={e=>{
@@ -76,3 +78,4 @@ export default function RoomTabs({screen,children}:{screen:string;children:React
  </a>
  </div></Active.Provider>
 }
+

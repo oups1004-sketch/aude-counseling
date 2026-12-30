@@ -1,6 +1,7 @@
 import {useState,useRef,useMemo,type ReactNode} from 'react'
 import {balances,allocate,corrections,chargeTotals,chargeStatus,seoulDate,paymentMethods,paymentLabel,won,type OperationRow as Row,type Operations} from '../lib/operations-model'
 import './receipt.css'
+import PayAppPanel from './PayAppPanel'
 
 type Props={row:Row;data:Operations;busy:boolean;lock:(b:boolean)=>void;onEdit:()=>void;action:(a:string,f?:object)=>Promise<void>;update:(r:Row)=>void;patch:(method:string,input:object)=>Promise<Row>;initialRefund:boolean;receive:(done:(r?:Row)=>void)=>ReactNode}
 export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,patch,initialRefund,receive}:Props){
@@ -15,7 +16,7 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
   const a=visits.get(r.id)
   return [a?.startAt?seoulDate(a.startAt):r.data.date,a?.kind||r.data.title,a?.sessionNo?a.sessionNo+'회기':''].filter(Boolean).join(' · ')
  }
- const options=useMemo(()=>data.charges.filter(r=>!r.data.archived&&(d.clientId?r.data.clientId===d.clientId:r.id===row.id))
+ const options=useMemo(()=>data.charges.filter(r=>!r.data.payapp&&!r.data.archived&&(d.clientId?r.data.clientId===d.clientId:r.id===row.id))
   .flatMap(r=>balances(r.data).filter(b=>b.left>0).map(b=>({...b,r,key:r.id+'/'+b.p.id}))).sort((a,b)=>b.p.date.localeCompare(a.p.date)),[data.charges,d.clientId,row.id])
  const selected=options.filter(o=>keys.includes(o.key))
  const total=selected.reduce((n,o)=>n+o.left,0)
@@ -58,12 +59,13 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  {p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
  {d.memo&&<aside>{d.memo}</aside>}
  {d.payments?.some(p=>p.voided)&&<button onClick={()=>go('history')}>취소 이력 보기</button>}
- <div className="receiptActions">{!!t.due&&<button className="main" disabled={busy} onClick={()=>go('receipt')}>수납 처리</button>}
- {!d.archived&&t.net>0&&<button className="main" disabled={busy} onClick={()=>{select(options.filter(o=>o.r.id===row.id).map(o=>o.key));setMode('전액');go('refund')}}>환불 기록</button>}</div></>}
+ <PayAppPanel row={row} busy={busy} lock={lock} update={update}/>
+ <div className="receiptActions">{!d.payapp&&!!t.due&&<button className="main" disabled={busy} onClick={()=>go('receipt')}>수납 처리</button>}
+ {!d.payapp&&!d.archived&&t.net>0&&<button className="main" disabled={busy} onClick={()=>{select(options.filter(o=>o.r.id===row.id).map(o=>o.key));setMode('전액');go('refund')}}>환불 기록</button>}</div></>}
  {view==='receipt'&&receive(r=>{go();if(r)say('입금을 기록했습니다.')})}
- {view==='more'&&<nav>{back}<button onClick={onEdit}>항목 수정</button><button onClick={()=>go('memo')}>메모 수정</button><button onClick={()=>go('history')}>변경 이력</button>
- {!t.net&&d.archiveSource!=='appointment'&&<button disabled={busy} onClick={()=>{if(confirm(d.archived?'청구를 복원할까요?':'청구를 취소할까요? 기존 입출금 이력은 유지됩니다.'))void save('archive',{archived:!d.archived})}}>{d.archived?'청구 복원':'청구 취소'}</button>}
- {!visits.has(row.id)&&!d.examOrder&&<button disabled={busy} className="danger" onClick={()=>{if(confirm(d.clientName+' · '+won(d.amount||0)+' 및 연결된 모든 입출금 기록이 영구 삭제됩니다. 복구할 수 없고 실제 환불은 진행되지 않습니다. 삭제할까요?'))void save('delete')}}>기록 영구 삭제</button>}</nav>}
+ {view==='more'&&<nav>{back}{!d.payapp&&<button onClick={onEdit}>항목 수정</button>}<button onClick={()=>go('memo')}>메모 수정</button><button onClick={()=>go('history')}>변경 이력</button>
+ {!d.payapp&&!t.net&&d.archiveSource!=='appointment'&&<button disabled={busy} onClick={()=>{if(confirm(d.archived?'청구를 복원할까요?':'청구를 취소할까요? 기존 입출금 이력은 유지됩니다.'))void save('archive',{archived:!d.archived})}}>{d.archived?'청구 복원':'청구 취소'}</button>}
+ {!d.payapp&&!visits.has(row.id)&&!d.examOrder&&<button disabled={busy} className="danger" onClick={()=>{if(confirm(d.clientName+' · '+won(d.amount||0)+' 및 연결된 모든 입출금 기록이 영구 삭제됩니다. 복구할 수 없고 실제 환불은 진행되지 않습니다. 삭제할까요?'))void save('delete')}}>기록 영구 삭제</button>}</nav>}
  {view==='history'&&<>{back}<h3>변경 이력</h3>
  {!d.payments?.length&&!d.memoHistory?.length&&<small>변경 이력이 없습니다.</small>}
  {d.payments?.map(p=><article key={p.id}>{p.date} · {p.direction==='refund'?'환불':'입금'} · {won(p.amount)} · {paymentLabel(p)}
@@ -105,3 +107,4 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  </form>)}
  </section>
 }
+

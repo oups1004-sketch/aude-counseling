@@ -6,7 +6,7 @@ import {kakaoChat} from '../office-contact'
 import './progress.css'
 
 export type Intake={id:string;state:string;sent_at:string;service:string;body:string}
-type Booking={id:string;kind:string;start:string}
+type Booking={id:string;kind:string;start:string;paymentPending?:boolean}
 type Paper={created_at:string;signed_at:string|null}
 const day=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'})
 export function Done({service,auto}:{service:string;auto:boolean}){
@@ -31,7 +31,7 @@ export function Progress({row,booking,paper,waiting}:{row?:Intake;booking?:Booki
    steps.push([paper.signed_at?'서명 완료':'서명 대기',paper.signed_at?day(paper.signed_at):''])
   }
  }
- if(booking)steps.push(['예약 확정',day(booking.start)])
+ if(booking)steps.push([booking.paymentPending?'결제 대기':'예약 확정',day(booking.start)])
  const target=booking?.id||row!.id
  const asked=waiting.includes(target)
 
@@ -39,9 +39,10 @@ export function Progress({row,booking,paper,waiting}:{row?:Intake;booking?:Booki
  return <section className="auProgress">
  <div><strong>{booking?.kind||(row?.service==='assessment'?'심리검사':'개인상담')}</strong>
  {booking&&<small>　{new Date(booking.start).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>}</div>
- {steps.length>1?<ol>{steps.map(([title,date],i)=><li key={i} aria-current={i===steps.length-1?'step':undefined}><span>{title}</span><small>{date}</small></li>)}</ol>:<strong style={{alignSelf:'center',color:'#4b643e'}}>예약 확정</strong>}
+ {steps.length>1?<ol>{steps.map(([title,date],i)=><li key={i} aria-current={i===steps.length-1?'step':undefined}><span>{title}</span><small>{date}</small></li>)}</ol>:<strong style={{alignSelf:'center',color:'#4b643e'}}>{booking?.paymentPending?'결제 대기':'예약 확정'}</strong>}
  <div className="auContact">
  {asked?<span className="auWaiting"><Clock3 size={15}/>취소 요청 검토 중</span>:<Cancel id={target} type={booking?'appointment':pending?undefined:'application'}/>}
  <a href={kakaoChat} target="_blank" rel="noreferrer">상담자 연락 ↗</a></div>
  </section>
 }
+

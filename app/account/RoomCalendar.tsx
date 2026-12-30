@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {ArrowRight,CalendarDays,ChevronLeft,ChevronRight,Clock3,MessagesSquare,Video} from 'lucide-react'
 import {useState} from 'react'
 import {useSearchParams} from 'next/navigation'
-type Row={id:string;kind:string;start:string;duration:number;link?:string;status:string;sessionNo?:number}
+type Row={paymentPending?:boolean;id:string;kind:string;start:string;duration:number;link?:string;status:string;sessionNo?:number}
 const weekdays='일월화수목금토'.split('')
 const day=(ms:number)=>new Date(ms).toISOString().slice(0,10)
 const local=(r:Row)=>Date.parse(r.start)+32400000
@@ -22,12 +22,12 @@ export function calendarDays(cursor:string){
  return Array.from({length:last.getUTCDate()+offset},(_,i)=>i<offset?'':day(first+(i-offset)*86400000))
 }
 function Facts({r,mini=false}:{r:Row;mini?:boolean}){
- const meet=r.status==='예약'&&r.link?.startsWith('https://meet.google.com/')
+ const meet=r.status==='예약'&&!r.paymentPending&&r.link?.startsWith('https://meet.google.com/')
  return <div className="arFacts">
- <div><Clock3/>{hour(r)}{!mini&&<small>{r.status}</small>}</div>
+ <div><Clock3/>{hour(r)}{!mini&&<small>{r.status==='예약'&&r.paymentPending?'결제 대기':r.status}</small>}</div>
  <div><MessagesSquare/>{title(r)}</div>
  {!mini&&<><div>상담자 이성민{meet?' · 비대면':''}</div>
- {meet?<a className="arMeet" href={r.link} target="_blank" rel="noreferrer"><Video/>Google Meet 입장 <ArrowRight/></a>:r.status==='예약'?<small>등록된 입장 링크가 없어요.</small>:null}</>}
+ {meet?<a className="arMeet" href={r.link} target="_blank" rel="noreferrer"><Video/>Google Meet 입장 <ArrowRight/></a>:r.status==='예약'?r.paymentPending?<Link href="/account?view=payments">결제 안내 보기 ↗</Link>:<small>등록된 입장 링크가 없어요.</small>:null}</>}
  </div>
 }
 export default function RoomCalendar({today,rows,mini=false,requested=false}:{today:string;rows:Row[];mini?:boolean;requested?:boolean}){
@@ -77,7 +77,8 @@ export default function RoomCalendar({today,rows,mini=false,requested=false}:{to
  {!mini&&<section className="arLedger"><h2>전체 일정 내역</h2>
  <div>{['전체','개인상담','심리검사'].map(t=><button key={t} type="button" aria-pressed={filter===t} onClick={()=>setFilter(t)}>{t}</button>)}</div>
  {!history.length&&<p>등록된 일정이 없어요.</p>}
- {history.map(r=><details key={r.id}><summary><time>{dayOf(r).replaceAll('-','.')}</time><strong>{title(r)}</strong><small data-status={r.status}>{r.status}</small><ChevronRight size={14}/></summary><Facts r={r}/></details>)}
+ {history.map(r=><details key={r.id}><summary><time>{dayOf(r).replaceAll('-','.')}</time><strong>{title(r)}</strong><small data-status={r.status}>{r.status==='예약'&&r.paymentPending?'결제 대기':r.status}</small><ChevronRight size={14}/></summary><Facts r={r}/></details>)}
  </section>}
  </>
 }
+

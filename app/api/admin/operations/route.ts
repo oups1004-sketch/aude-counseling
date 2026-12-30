@@ -19,6 +19,7 @@ export async function GET(request:Request){if(!await admin())return NextResponse
 export async function POST(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json();if(!validId(i.requestId))throw new Error('저장 요청을 확인해 주세요.');const type=i.type as OperationType;if(type==='aude-appointment')i.status='예약';const fields=await validateOperation(type,i);return NextResponse.json(type==='aude-appointment'?await saveAppointment(fields,i.requestId,undefined,i.prepayment):await insertOperation(type,fields,i.requestId),{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
 export async function PATCH(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json(),row=await getOperation(i.id);if(i.action==='refund-set'&&validId(i.batchId)&&row.data.payments?.some(p=>p.batchId===i.batchId))return NextResponse.json(row,{headers:privateHeaders});
  if(i.action==='payment'&&row.data.payments?.some(p=>p.id===i.paymentId))return NextResponse.json(row,{headers:privateHeaders});if(i.version!==row.data.version)throw new Error('다른 변경사항이 저장되었습니다. 기록을 다시 열고 시도해 주세요.');let data=row.data;
+ if(data.payapp&&['payment','refund-set','cancel-receipt','evidence','edit'].includes(i.action))throw Error('페이앱 결제는 결제 승인 내역을 통해 처리해 주세요.');
  if(i.action==='appointment-status'){
   if(data.type!=='aude-appointment'||!['완료','취소','불참'].includes(i.status)||data.status!=='예약')throw Error('예약 상태의 일정만 처리할 수 있습니다.');
   const linked=data.chargeId?await getOperation(data.chargeId):undefined;
@@ -86,6 +87,7 @@ export async function DELETE(request:Request){
   filter='data->>type=eq.aude-test-stock&data->movement->>itemId=eq.'+stock
  }else{
   const row=await getOperation(id),d=row.data
+  if(d.payapp)throw Error('페이앱 거래 이력은 삭제할 수 없습니다.');
   if(d.version!==version||d.type==='aude-appointment')throw Error('내역을 다시 확인해 주세요.')
   if(d.attachments?.length)throw Error('영수증이 첨부된 내역은 취소로 처리해 주세요.')
   const ops=await getOperations()
@@ -104,4 +106,5 @@ export async function DELETE(request:Request){
  return Response.json({ok:true})
  }catch(e){return Response.json({error:error(e)},{status:400})}
 }
+
 

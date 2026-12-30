@@ -3,7 +3,7 @@ import {defaults} from '../forms/model'
 import { createHash } from 'node:crypto';
 import { supabaseAdminRequest } from './supabase';
 import { addPayment, getOperation, newOperation, trustedOperation } from './operations';
-import { Operation, OperationRow, chargeTotals, seoulDate } from './operations-model';
+import { Operation, OperationRow, chargeTotals, payappPending, seoulDate } from './operations-model';
 
 // Stable across retries without collapsing UUIDs that differ only in their last digit.
 function chargeIdFor(id: string) {
@@ -16,6 +16,8 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   if (charge && (charge.data.type !== 'aude-charge' || charge.data.clientId !== fields.clientId)) {
     throw new Error('연결된 수납 항목을 확인해 주세요.');
   }
+  if(charge?.data.payapp&&(fields.amount!==charge.data.amount||settlement?.refund))throw Error('페이앱 결제는 페이앱에서 금액 및 환불을 확인해 주세요.');
+  if(payappPending(charge?.data)&&['취소','불참','완료'].includes(fields.status||''))throw Error('페이앱 결제 상태를 먼저 확인해 주세요.');
   const cancelling=old?.data.status==='예약' && ['취소','불참'].includes(fields.status||'')
   if(settlement){
     if(!charge||charge.data.version!==settlement.version)throw Error('수납 내역이 변경되었습니다. 다시 확인해 주세요.')
@@ -90,7 +92,7 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
     }catch{consentWarning=true}
   }
   let notice=''
-  if(saved.appointment.data.status==='예약'&&(!old||old.data.startAt!==fields.startAt||old.data.status!=='예약')){
+  if(saved.appointment.data.status==='예약'&&!saved.charge.data.archived&&chargeTotals(saved.charge.data).due===0&&(!old||old.data.startAt!==fields.startAt||old.data.status!=='예약')){
     try{
       const [m]=await (await supabaseAdminRequest('/rest/v1/aude_members?select=id&linked_case=eq.'+fields.clientId)).json()
       if(m)notice=await notify(m.id,'BOOKING',id+'-'+saved.appointment.data.version)?'예약 알림 접수':'외부 알림 미발송'
@@ -98,5 +100,6 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   }
   return { ...saved.appointment, linkedCharge: saved.charge,consentWarning,notice };
 }
+
 
 
