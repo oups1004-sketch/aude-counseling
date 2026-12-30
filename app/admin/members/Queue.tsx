@@ -5,6 +5,7 @@ import OfficeSegments from '../OfficeSegments'
 import Link from 'next/link'
 import {redirect} from 'next/navigation'
 import {defaults} from '../../forms/model'
+import {notifyConsent} from '../../forms/delivery'
 import {admin,validId} from '../../lib/tat'
 import {supabaseAdminRequest as db} from '../../lib/supabase'
 import IntakeSummary from '../IntakeSummary'
@@ -31,6 +32,7 @@ async function review(id:string,member:string,form:FormData){
  const args={member_key:member,request_key:id,decision}
  const response=await db('/rest/v1/rpc/'+(issue?'aude_review_with_session':'aude_review_request'),{method:'POST',body:JSON.stringify(issue?{...args,template:defaults.find(d=>d.key==='session')}:args)})
  key=await response.json()
+ if(issue&&key&&validId(key))await notifyConsent(member).catch(()=>false)
  }catch{redirect('/admin/applications?request='+id+'&error=decision')}
  if(decision==='등록'&&key&&validId(key))redirect('/admin/clients?client='+key)
  redirect('/admin/applications?tab='+(decision==='보류'?'hold':'rejected'))

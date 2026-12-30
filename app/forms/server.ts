@@ -1,4 +1,4 @@
-import {recipient,deliver} from "./delivery"
+import {recipient,deliver,notifyConsent} from "./delivery"
 import {supabaseAdminRequest as db} from '../lib/supabase'
 import {admin,digest,validId} from '../lib/tat'
 import {access,items} from '../account/desk-data'
@@ -18,25 +18,32 @@ export async function send(id:string,data:FormData){
  const [linkedMember]=await (await db('/rest/v1/aude_members?select=linked_case&id=eq.'+id+'&linked_case=not.is.null')).json()
  if(!linkedMember)redirect('/admin/members?member='+id)
  const back='/admin/clients?client='+linkedMember.linked_case+'&tab=papers'
- const mode=String(data.get('mode')),message=String(data.get('message')||'').trim()
+ const requested=String(data.get('mode')),message=String(data.get('message')||'').trim()
  const m=await recipient(id)
+ const mode=requested==='auto'?(m.ready.kakao?'kakao':'room'):requested
  if(!['room','email','kakao','sms'].includes(mode)||mode==='sms'&&!m.ready.sms||mode==='email'&&(!m.ready.email||!message||message.length>900)||mode==='kakao'&&!m.ready.kakao)redirect(back+'&error=input')
  const retry=String(data.get('retry')||'')
  let ref=retry
+ let session=false
  if(retry){
  const p=await packet(retry,id,true)
  if(!p||p.signed_at||mode==='room')redirect(back+'&error=input')
+ session=p.docs.some(d=>d.key==='session')
  }else{
  const chosen=data.getAll('forms')
  const docs=(await catalog()).filter(d=>!linked.includes(d.key)&&chosen.includes(d.key)).map(d=>({...d,fields:d.fields.filter(f=>!f.video||data.has('video'))}))
  if(!docs.length||docs.some(d=>!d.fields.length))redirect(back+'&error=input')
  ref=crypto.randomUUID()
- if(docs.length===1&&docs[0].key==='session'){
+ session=docs.length===1&&docs[0].key==='session'
+ if(session){
  const issued=await (await db('/rest/v1/rpc/aude_issue_session',{method:'POST',body:JSON.stringify({member_key:id,packet_key:ref,template:docs[0]})})).json()
  if(!issued)redirect(back+'&error=duplicate')
  }else await db(packets,{method:'POST',body:JSON.stringify({id:ref,client_id:id,docs,titles:docs.map(d=>d.title).join(' · ')})})
  }
- if(mode!=='room'){
+ if(session&&(mode==='kakao'||mode==='sms')){
+ const status=await notifyConsent(id,ref,mode,!!retry).catch(()=> 'unknown' as const)
+ if(status==='unavailable'||status==='unknown')redirect(back+'&error=delivery#papers')
+ }else if(mode!=='room'){
  const ok=await deliver(m,mode,message,retry?crypto.randomUUID():ref).catch(()=>false)
  const delivery=(mode==='email'?'이메일':mode==='sms'?'문자':'알림톡')+(ok?' 발송 접수':' 발송 미확인 · 내 상담실 등록됨')
  await db(packets+'?client_id=eq.'+id+'&id=eq.'+ref+'&signed_at=is.null',{method:'PATCH',body:JSON.stringify({delivery})})

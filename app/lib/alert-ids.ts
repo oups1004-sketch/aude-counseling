@@ -7,6 +7,7 @@ export const alerts = {
   testsSent: { name: '심리검사 발송 완료 안내', id: 'KA01TP261227061716683M6XEJTVcfNF' },
   welcome: { name: '회원가입 환영', id: 'KA01TP261227061429292QdQWrrT9nvu' },
   cancelled: { name: '예약 취소 안내', id: 'KA01TP261227055901855eutoABjyQYS' },
+  consent: { name: '첫 회기 상담 동의서 작성요청', id: 'KA01TP261229234721143ZHAJskppE5w' },
   otp: { name: '인증번호', id: 'KA01TP221027002252645FPwAcO9SguY' },
 } as const
 

@@ -1,4 +1,4 @@
-import {notify} from '../forms/delivery'
+import {notify,notifyConsent} from '../forms/delivery'
 import {defaults} from '../forms/model'
 import { createHash } from 'node:crypto';
 import { supabaseAdminRequest } from './supabase';
@@ -81,7 +81,12 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   let consentWarning=false
   if(saved.appointment.data.kind==='개인상담'&&saved.appointment.data.status==='예약'){
     try{
-      await supabaseAdminRequest('/rest/v1/rpc/aude_first_consent',{method:'POST',body:JSON.stringify({case_id:fields.clientId,doc:defaults.find(d=>d.key==='session')})})
+      const response=await supabaseAdminRequest('/rest/v1/rpc/aude_first_consent',{method:'POST',body:JSON.stringify({case_id:fields.clientId,doc:defaults.find(d=>d.key==='session')})})
+      const packetId=await response.json()
+      if(typeof packetId==='string'){
+        const [m]=await (await supabaseAdminRequest('/rest/v1/aude_members?select=id&linked_case=eq.'+fields.clientId+'&withdrawn_at=is.null')).json()
+        if(m)await notifyConsent(m.id,packetId).catch(()=>false)
+      }
     }catch{consentWarning=true}
   }
   let notice=''
