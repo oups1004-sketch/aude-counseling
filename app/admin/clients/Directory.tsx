@@ -275,8 +275,7 @@ function CaseHistory({client,signature}:{client:Client;signature?:string}){
       }}
       onPointerUp={()=>{drag.current=null}}
       onPointerCancel={()=>{drag.current=null}}
-      onPointerLeave={()=>{if(!rail.current?.hasPointerCapture(drag.current?.id??0))drag.current=null}}
-      }}
+      onPointerLeave={()=>{const start=drag.current;if(start&&!rail.current?.hasPointerCapture(start.id))drag.current=null}}
       onPointerMove={e=>{
         const start=drag.current
         if(start&&start.id===e.pointerId&&Math.abs(start.x-e.clientX)>4){
