@@ -5,6 +5,7 @@ const cache = new QueryClient({
 });
 // A read started before a save must never repopulate the next view.
 let revision = 0;
+export function officeRevision(){return revision}
 const shared = new Set([
   "/api/admin/submissions?view=home","/api/admin/submissions?view=inbox","/api/admin/submissions?view=stories",
   "/api/admin/member-applications","/api/admin/home-counts","/api/admin/member-applications?count=1",

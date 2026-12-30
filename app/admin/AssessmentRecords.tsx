@@ -23,7 +23,7 @@ const ReportEditor=dynamic(()=>import('./ReportEditor'))
 export type AssessmentRecord={reportSentDate?:string;sharedPath?:string;usage?:string;fee?:string;price?:number;chargeId?:string;performedDate?:string;completedDate?:string;scheduledDate?:string;id:string;testName:string;date:string;status:string;scores:string;note:string;deliveryText?:string;interpretationDate:string;reaction:string;updatedAt:string;stockItemId?:string;deletedAt?:string;resultFile?:{name:string};summaryFile?:{name:string}};
 const suggestions=['MMPI-2','MMPI-A','TCI 성인용','JTCI 청소년용','SCT','HTP','KFD','TAT','Rorschach','로르샤흐','MBTI','STRONG','NEO'];
 const directTest=(name:string)=>/^(HTP|KFD|TAT|Rorschach|로르샤흐|로샤|BGT|SCT)(?:[\s(·-]|$)/i.test(name.trim());
-export default function AssessmentRecords({orderId,focusKey,clientId,clientName,initial,onRecordsChange,onDirty}:{orderId?:string;focusKey?:string;clientId:string;clientName:string;initial:AssessmentRecord[];onRecordsChange?:(records:AssessmentRecord[])=>void;onDirty?:(dirty:boolean)=>void}){
+export default function AssessmentRecords({tabVisible=true,orderId,focusKey,clientId,clientName,initial,onRecordsChange,onDirty}:{tabVisible?:boolean;orderId?:string;focusKey?:string;clientId:string;clientName:string;initial:AssessmentRecord[];onRecordsChange?:(records:AssessmentRecord[])=>void;onDirty?:(dirty:boolean)=>void}){
  const [register,setRegister]=useState(false)
  const [requestId,setRequestId]=useState(()=>crypto.randomUUID());
  const [records,setRecords]=useState(initial),[entries,setEntries]=useState<AssessmentEntry[]>([]),[stock,setStock]=useState<StockItem[]>([]),[editing,setEditing]=useState<AssessmentRecord|null|undefined>(undefined),[projective,setProjective]=useState<AssessmentEntry|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[dirty,setDirty]=useState(false),[loaded,setLoaded]=useState(false);
@@ -34,8 +34,8 @@ export default function AssessmentRecords({orderId,focusKey,clientId,clientName,
  useEffect(()=>{if(editing===undefined)return;let live=true
  officeFetch('/api/admin/assessment-hub').then(r=>r.json()).then(d=>{if(live&&d.stock)setStock(d.stock)}).catch(()=>{})
  return ()=>{live=false}},[editing])
- useEffect(()=>{reload().catch(e=>setMessage(e.message));},[reload]);
- useEffect(()=>{const refresh=()=>{if(!dirty&&!busy)void reload().catch(e=>setMessage(e.message));};window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh);},[dirty,busy,reload]);
+ useEffect(()=>{if(!tabVisible||dirty||busy)return;reload().catch(e=>setMessage(e.message));},[reload,tabVisible]);
+ useEffect(()=>{if(!tabVisible)return;const refresh=()=>{if(!dirty&&!busy)void reload().catch(e=>setMessage(e.message));};window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh);},[dirty,busy,reload,tabVisible]);
  useEffect(()=>{onDirty?.(dirty||busy);},[dirty,busy,onDirty]);
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  function start(r:AssessmentRecord|null){if(busy||(dirty&&!confirm('저장하지 않은 검사 내용을 버릴까요?')))return;setRequestId(crypto.randomUUID());setEditing(r);setTestName(r?.testName||'');setStage(!r||r.status==='발송 전'?'발송 전':r.status==='해석 완료'?'해석 완료':'검사 진행 중');setProjective(null);setExpanded(r?'slot:'+r.id:'new');setDirty(false);setMessage('');}
@@ -120,4 +120,3 @@ export default function AssessmentRecords({orderId,focusKey,clientId,clientName,
  </div>}
  </section>;
 }
-

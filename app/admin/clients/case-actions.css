@@ -65,3 +65,13 @@
 .casePage.caseDetail .caseRecordFields>label{display:grid;gap:8px;color:#35465e;font-size:14px;font-weight:600;min-width:0}
 .casePage.caseDetail .caseRecordFields>label>textarea{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #dbe2ed;border-radius:10px;background:#fff;color:#24384e;font-family:inherit;font-size:14px;font-weight:400;line-height:1.6;resize:vertical}
 .casePage.caseDetail .caseRecordFields>label>textarea:focus{outline:2px solid #b8d0f3;outline-offset:1px;border-color:#7b9fd8}
+
+@media (prefers-reduced-motion:no-preference){
+  .caseDetail .caseSheet>div:not([hidden]){
+    animation:caseTabEnter 150ms ease-out;
+  }
+  @keyframes caseTabEnter{
+    from{opacity:.72;transform:translateY(3px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+}

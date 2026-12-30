@@ -119,10 +119,11 @@ export async function GET(request: Request) {
     const detail=request?.url?new URL(request.url).searchParams.get("client")||"":""
     if(detail&&!/^[0-9a-f-]{36}$/i.test(detail))return NextResponse.json([],{status:400})
     const timeline=request?.url&&new URL(request.url).searchParams.get("view")==="timeline"&&!detail
-    const [forms,profiles,rows, operations, requests] = await Promise.all([detail?caseForms(detail).catch(()=>null):[],timeline?timelineProfiles().catch(()=>null):null,getRows(detail), getOperations(detail||undefined),
-      supabaseAdminRequest('/rest/v1/aude_request_queue?select=linked_case,sent_at,body&state=in.('+encodeURIComponent('등록,접수,확정')+')&linked_case='+(detail?'eq.'+detail:'not.is.null')+'&limit=1000').then(r=>r.json()).catch(()=>[])
+    const [forms,profiles,rows, operations, requests, visits] = await Promise.all([detail?caseForms(detail).catch(()=>null):[],timeline?timelineProfiles().catch(()=>null):null,getRows(detail), getOperations(detail||undefined),
+      supabaseAdminRequest('/rest/v1/aude_request_queue?select=linked_case,sent_at,body&state=in.('+encodeURIComponent('등록,접수,확정')+')&linked_case='+(detail?'eq.'+detail:'not.is.null')+'&limit=1000').then(r=>r.json()).catch(()=>[]),
+      previewVisits(detail||undefined)
     ]);
-    operations.push(...await previewVisits(detail||undefined))
+    operations.push(...visits)
     const applied=new Map<string,string>()
     if(Array.isArray(requests))for(const r of requests)if(r.sent_at&&r.linked_case&&/^(개인상담|심리검사|맞춤형 검사)/.test(r.body)&&(!applied.has(r.linked_case)||applied.get(r.linked_case)!<r.sent_at))applied.set(r.linked_case,r.sent_at)
     const requestTypes=new Map<string,Set<string>>()
@@ -309,8 +310,3 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "내담자 정보를 저장하지 못했습니다." }, { status: 500 });
   }
 }
-
-
-
-
-
