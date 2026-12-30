@@ -12,7 +12,8 @@ import { interpretationMinutes,bookingGroup,type AssessmentEntry } from '../lib/
 import Link from 'next/link';
 import { FormEvent,useMemo,useEffect,useRef,useState } from 'react';
 import { OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,overlaps } from '../lib/operations-model';
-import {Download,ChevronLeft,ChevronRight} from 'lucide-react'
+import {visibleName,firstVisits,cardLabel} from "./calendarCards"
+import {Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
 import './operations.css';
 import './warm-calendar.css'
 import VisitNotes from './VisitNotes'
@@ -83,14 +84,26 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  
  const [pickYear,pick]=useState<number|null>(null)
  const weekly=calendarView==='week'
+ const [masked,mask]=useState(true)
+ const agenda=useRef<HTMLElement>(null)
+ useEffect(()=>{try{mask(localStorage.getItem('aude-mask-calendar')==='1')}catch{}},[])
+ function toggleMask(){
+  try{localStorage.setItem('aude-mask-calendar',masked?'0':'1')}catch{}
+  mask(!masked)
+ }
+ const nameOf=(r:OperationRow)=>visibleName(r.data.clientName,masked)
+ function showAll(date:string){
+  setDay(date)
+  requestAnimationFrame(()=>agenda.current?.scrollIntoView({block:'nearest'}))
+ }
  const touch=useRef<{x:number;y:number}|null>(null)
  const swipeAt=useRef(0)
  const direction=useRef(1)
  const appointmentsForDay=(date:string)=>byDay.get(date)??[];
- return <main className={'adminShell adminDesign opsWorkspace '+(mode==='finance'?'financePage':'')}>
+ return <main className={'adminShell adminDesign opsWorkspace '+(mode==='finance'?'financePage':'audeCalendar')}>
  <section className="adminDashboard workspacePage"><div className="opsHeading"><div><h1>{mode==='calendar'?'일정 관리':'수납·지출'}</h1></div>{mode==='calendar'?<button className="opsPrimary" disabled={loading||busy||!ready} onClick={()=>setEditing({type:'aude-appointment',start:day+'T19:00'})}>+ 일정 등록</button>:<button className="opsPrimary" disabled={loading||busy||!ready} onClick={()=>setEditing({type:'aude-expense',start:day+'T19:00'})}>+ 지출 등록</button>}</div>
  {error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p className="opsNotice" role="status">{notice}</p>}{loading?<OfficeLoading />:!ready?<div className="opsEmpty"><Link href="/admin">접수 화면에서 관리자 로그인하기 ↗</Link><button onClick={()=>load().then(()=>setError('')).catch(e=>setError(e.message))}>다시 불러오기</button></div>:<>
- {mode==='calendar'&&data.appointments.filter(r=>r.cancelRequest).map(r=><button className="opsNotice" key={r.id} style={{display:'block',width:'100%',textAlign:'left',cursor:'pointer',padding:12,borderRadius:12}} onClick={()=>setDetail(r)}>취소 요청　{r.data.clientName} · {seoulLocal(r.data.startAt!).replace('T',' ')}　확인하기 →</button>)}
+ {mode==='calendar'&&data.appointments.filter(r=>r.cancelRequest).map(r=><button className="opsNotice" key={r.id} style={{display:'block',width:'100%',textAlign:'left',cursor:'pointer',padding:12,borderRadius:12}} onClick={()=>setDetail(r)}>취소 요청　{nameOf(r)} · {seoulLocal(r.data.startAt!).replace('T',' ')}　확인하기 →</button>)}
  {mode==='finance'?( <div className="opsToolbar slimTools"><div className="opsMonth"><button aria-label={'이전 달'} onClick={()=>movePeriod(-1)}>←</button><input type="month" aria-label="기준 월" value={month} min="2000-01" max="2100-12" onChange={e=>{if(e.target.value){setMonth(e.target.value);setDay(e.target.value+'-01');}}}/><button aria-label={'다음 달'} onClick={()=>movePeriod(1)}>→</button><button onClick={()=>{setMonth(seoulDate().slice(0,7));setDay(seoulDate());}}>오늘</button></div><select aria-label="내담자 필터" value={clientFilter} onChange={e=>setClientFilter(e.target.value)}><option value="">전체 내담자</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}</select>{mode==='finance'&&<select aria-label="계좌 필터" value={account} onChange={e=>setAccount(e.target.value as AccountFilter)}>{(['all','aude','counselor','unknown'] as const).map(a=><option key={a} value={a}>{accountLabel(a)}</option>)}</select>}<button title="엑셀 내려받기" aria-label="엑셀 내려받기" onClick={()=>import('../lib/operations-export').then(m=>m.downloadOperations(data,month,mode==='finance'?account:'all')).catch(()=>setError('엑셀 파일을 만들지 못했습니다.'))}><Download size={17}/></button></div>):<div className="audeDates">
  <div className="periodTitle">
  <button aria-label={weekly?'이전 주':'이전 달'} onClick={()=>movePeriod(-1)}><ChevronLeft size={21}/></button>
@@ -100,7 +113,7 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  <button aria-label={weekly?'다음 주':'다음 달'} onClick={()=>movePeriod(1)}><ChevronRight size={21}/></button>
  </div>
  <div className="calendarTools"><button onClick={()=>{setMonth(today.slice(0,7));setDay(today)}}>오늘</button>
- <OfficeSegments className="opsTabs" aria-label="일정 보기">{(['month','week'] as const).map(v=><button key={v} aria-pressed={calendarView===v} className={calendarView===v?'active':''} onClick={()=>setCalendarView(v)}>{v==='month'?'월간':'주간'}</button>)}</OfficeSegments><button title="엑셀 내려받기" aria-label="엑셀 내려받기" onClick={()=>import('../lib/operations-export').then(m=>m.downloadOperations(data,month,'all')).catch(()=>setError('엑셀 파일을 만들지 못했습니다.'))}><Download size={17}/></button>
+ <OfficeSegments className="opsTabs" aria-label="일정 보기">{(['month','week'] as const).map(v=><button key={v} aria-pressed={calendarView===v} className={calendarView===v?'active':''} onClick={()=>setCalendarView(v)}>{v==='month'?'월간':'주간'}</button>)}</OfficeSegments><div className="calendarIcons"><button onClick={toggleMask} aria-label="내담자 이름 가리기" aria-pressed={masked} title={masked?'이름 표시':'이름 가리기'}>{masked?<EyeOff size={18}/>:<Eye size={18}/>}</button><button title="엑셀 내려받기" aria-label="엑셀 내려받기" onClick={()=>import('../lib/operations-export').then(m=>m.downloadOperations(data,month,'all')).catch(()=>setError('엑셀 파일을 만들지 못했습니다.'))}><Download size={17}/></button></div>
  </div>
  {pickYear!==null&&<Dialog title="연월 선택" onClose={()=>pick(null)}>
  <div className="yearChoice"><select aria-label="연도" value={pickYear} onChange={e=>pick(Number(e.target.value))}>{Array.from({length:101},(_,i)=><option key={i} value={2000+i}>{2000+i}년</option>)}</select>
@@ -120,14 +133,22 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
   if(Math.abs(dx)>54&&Math.abs(dx)>1.7*Math.abs(dy)){swipeAt.current=Date.now();movePeriod(dx<0?1:-1)}
  }}
  onClickCapture={e=>{if(e.detail&&Date.now()-swipeAt.current<320){e.stopPropagation();e.preventDefault()}}}>{weekdays.map((w,n)=><div key={w} className={'opsWeekday '+(n===0||n===6?'weekend':'')}>{w}</div>)}{cells.map((date,n)=><div onClick={e=>{if(date&&!(e.target as Element).closest('button')){setDay(date)}}} key={date||'blank'+n} className={'opsDay '+(date===day?'selected ':'')+(date===seoulDate()?'today ':'')+(date&&(isWeekend(date)||holidayName(date))?'holiday ':'')}>
- {date&&<><button className="opsDayNumber" title={holidayName(date)} aria-label={date+' 일정 '+appointmentsForDay(date).length+'건'} aria-pressed={day===date} onClick={()=>setDay(date)}>{Number(date.slice(-2))}</button>{holidayName(date)&&<small className="opsHolidayName">{holidayName(date)}</small>}{!!appointmentsForDay(date).length&&<span className="visitCount">{appointmentsForDay(date).length}건</span>}{appointmentsForDay(date).map(r=><button data-status={r.data.status} key={r.id} data-kind={r.data.kind} className={'opsCalendarEvent '+(r.data.status==='취소'?'cancelled':'')} onClick={()=>setDetail(r)}><small>{seoulLocal(r.data.startAt!).slice(11)} · {r.data.status}</small><b>{r.data.clientName}{r.data.sessionNo?` · ${r.data.sessionNo}회기`:''}</b><span>{r.data.kind}</span></button>)}</>}
+ {date&&<><button className="opsDayNumber" title={holidayName(date)} aria-label={date+' 일정 '+appointmentsForDay(date).length+'건'} aria-pressed={day===date} onClick={()=>setDay(date)}>{Number(date.slice(-2))}</button>{holidayName(date)&&<small className="opsHolidayName">{holidayName(date)}</small>}{firstVisits(appointmentsForDay(date)).map(r=>{
+ const time=seoulLocal(r.data.startAt!).slice(11)
+ const label=cardLabel(r)
+ const description=[time,nameOf(r),r.data.kind,label,r.data.status].join(' · ')
+ return <button key={r.id} className="opsCalendarEvent visitCard" data-kind={r.data.kind} data-status={r.data.status} title={description} aria-label={description}
+ onClick={()=>{setDay(date);setDetail(r)}}>
+ <time>{time}</time><b>{nameOf(r)}</b><em>{label}</em></button>
+ })}
+ {appointmentsForDay(date).length>3&&<button className="moreVisits" onClick={()=>showAll(date)}>외 {appointmentsForDay(date).length-3}건</button>}</>}
  </div>)}</div>:<div className="opsWeekScroll"><div className="opsWeekGrid" style={{'--week-hours':hours.length} as React.CSSProperties}><div className="opsWeekCorner">시간</div>{weekDays.map(date=><div key={date} className="opsWeekHead" data-today={date===today}><span>{weekdays[new Date(date+'T00:00:00Z').getUTCDay()]}</span><strong>{Number(date.slice(-2))}</strong>{holidayName(date)&&<small>{holidayName(date)}</small>}</div>)}<div className="opsWeekTimes">{hours.map(h=><div key={h}>{clock(h*60)}</div>)}</div>{weekDays.map(date=>{
  const rows=appointmentsForDay(date)
  const lanes:number[]=[]
  const positioned=rows.map(row=>{const start=minutes(row),end=start+(row.data.duration||60);let lane=lanes.findIndex(v=>v<=start);if(lane<0)lane=lanes.length;lanes[lane]=end;return {row,start,end,lane}})
- return <div key={date} className="opsWeekColumn" data-today={date===today}>{hours.map(h=><button className="opsWeekBlank" key={h} title={date+' '+clock(h*60)+' 일정 등록'} aria-label={date+' '+clock(h*60)+' 일정 등록'} onClick={()=>{setDay(date);setMonth(date.slice(0,7));setEditing({type:'aude-appointment',start:date+'T'+clock(h*60)})}}/>)}{positioned.map(({row,start,end,lane})=><button key={row.id} data-status={row.data.status} className={'opsWeekEvent '+(row.data.status==='취소'?'cancelled':'')} data-kind={row.data.kind} title={clock(start)+' · '+row.data.clientName+' · '+row.data.kind} style={{top:(start-firstHour*60)/60*52,height:Math.max(20,(Math.min(end,lastHour*60)-start)/60*52-2),left:`calc(${lane/lanes.length*100}% + 2px)`,width:`calc(${100/lanes.length}% - 4px)`}} onClick={()=>setDetail(row)}><small>{clock(start)}</small><b>{row.data.clientName}</b><span>{row.data.kind}</span></button>)}</div>})}</div></div>}
+ return <div key={date} className="opsWeekColumn" data-today={date===today}>{hours.map(h=><button className="opsWeekBlank" key={h} title={date+' '+clock(h*60)+' 일정 등록'} aria-label={date+' '+clock(h*60)+' 일정 등록'} onClick={()=>{setDay(date);setMonth(date.slice(0,7));setEditing({type:'aude-appointment',start:date+'T'+clock(h*60)})}}/>)}{positioned.map(({row,start,end,lane})=><button key={row.id} data-status={row.data.status} className={'opsWeekEvent '+(row.data.status==='취소'?'cancelled':'')} data-kind={row.data.kind} title={clock(start)+' · '+nameOf(row)+' · '+row.data.kind} style={{top:(start-firstHour*60)/60*52,height:Math.max(20,(Math.min(end,lastHour*60)-start)/60*52-2),left:`calc(${lane/lanes.length*100}% + 2px)`,width:`calc(${100/lanes.length}% - 4px)`}} onClick={()=>setDetail(row)}><small>{clock(start)}</small><b>{nameOf(row)}</b><span>{row.data.kind}</span></button>)}</div>})}</div></div>}
 
- {calendarView==='month'&&<section className="opsSelectedDay warmAgenda"><header><h2>{Number(day.slice(5,7))}월 {Number(day.slice(-2))}일 · {appointmentsForDay(day).length}건</h2><button onClick={()=>setEditing({type:'aude-appointment',start:day+'T19:00'})}>+ 일정 등록</button></header>{appointmentsForDay(day).map(r=><button className="opsAgendaItem" data-status={r.data.status} key={r.id} onClick={()=>setDetail(r)}><strong>{seoulLocal(r.data.startAt!).slice(11)}</strong><span>{r.data.clientName} · {r.data.kind}{r.data.kind==='개인상담'&&r.data.sessionNo?' '+r.data.sessionNo+'회기':''}<small>{r.data.duration}분 · {r.data.status}</small></span></button>)}</section>}</>:<Ledger data={data} account={account} client={clientFilter} month={month} onOpen={(row,refund)=>{setRefundView(refund);setDetail(row)}}/>}
+ {calendarView==='month'&&<section ref={agenda} className="opsSelectedDay warmAgenda"><header><h2>{Number(day.slice(5,7))}월 {Number(day.slice(-2))}일 · {appointmentsForDay(day).length}건</h2><button onClick={()=>setEditing({type:'aude-appointment',start:day+'T19:00'})}>+ 일정 등록</button></header>{appointmentsForDay(day).map(r=><button className="opsAgendaItem" data-kind={r.data.kind} data-status={r.data.status} key={r.id} onClick={()=>setDetail(r)}><strong>{seoulLocal(r.data.startAt!).slice(11)}</strong><span>{r.id.startsWith("preview-")?"[가상] ":""}{nameOf(r)} · {r.data.kind}{r.data.kind==='개인상담'&&r.data.sessionNo?' '+r.data.sessionNo+'회기':''}<small>{r.data.duration}분 · {r.data.status}</small></span></button>)}</section>}</>:<Ledger data={data} account={account} client={clientFilter} month={month} onOpen={(row,refund)=>{setRefundView(refund);setDetail(row)}}/>}
  </>}
  </section>
  {editing&&<OperationForm examOrder={editing.examOrder||editing.row?.data.examOrder} bookingKey={editing.interpret} key={editing.row?.id||editing.type+editing.start} defaultAccount={account} type={editing.type} row={editing.row} start={editing.start} clients={clients} defaultClient={clientFilter} data={data} onClose={()=>setEditing(null)} onSaved={r=>{replace(r);setRefundView(false);setEditing(null);setDetail(r);setNotice((r as OperationRow&{notice?:string}).notice||'기록을 저장했습니다.');}}/>}
@@ -188,7 +209,7 @@ export function OperationDetail({onVisit,row,initialRefund=false,data,busy,onClo
  const tabs=<div className="visitTabs"><button aria-pressed={!info} onClick={()=>setInfo(false)}>회기 기록</button><button aria-pressed={info} onClick={()=>{if(leave())setInfo(true)}}>일정 상세</button></div>
  if(completed&&!info){
   const current=row
-  return <Dialog title={d.clientName+' · 개인상담'} onClose={()=>{if(leave())close()}}>{tabs}<VisitNotes key={current.id} row={current} rows={data.appointments} move={onVisit!} leave={leave} lock={v=>{noteLock.current=v}}/></Dialog>
+  return <Dialog title={row.data.clientName+' · 개인상담'} onClose={()=>{if(leave())close()}}>{tabs}<VisitNotes key={current.id} row={current} rows={data.appointments} move={onVisit!} leave={leave} lock={v=>{noteLock.current=v}}/></Dialog>
  }
  if(row.id.startsWith('preview-')){
   const charge=d.type==='aude-charge'?d:linked?.data

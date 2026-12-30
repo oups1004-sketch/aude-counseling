@@ -11,7 +11,6 @@
 .opsWorkspace .warmMonth .opsDay .opsCalendarEvent:is([data-status="취소"],[data-status="불참"]),.opsWorkspace .opsWeekEvent:is([data-status="취소"],[data-status="불참"]),.opsWorkspace .warmAgenda .opsAgendaItem:is([data-status="취소"],[data-status="불참"]){--tone:#915f57;--tint:#f6ebe7}
 .officeFrame .opsWorkspace .warmMonth .opsDay button.opsCalendarEvent[data-status],.opsWorkspace .opsWeekGrid button.opsWeekEvent[data-status]{background:var(--tint);color:var(--tone);border:0;border-left:3px solid var(--tone);border-radius:8px;opacity:1}
 .opsWorkspace .warmMonth .opsCalendarEvent b{margin:2px 0;font-size:13px}
-.warmMonth .visitCount{display:none}
 .opsWorkspace .opsSelectedDay.warmAgenda{display:block;background:#fffefa;border:1px solid #e4e4da;border-radius:18px;padding:16px 20px}
 .warmAgenda header,.visitPager,.visitNotes footer,.visitTabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .warmAgenda header h2{margin:0;font-size:17px}
@@ -34,8 +33,7 @@
 .visitNotes footer .visitSave{background:#506950;color:white}
 @media(max-width:760px){
  .opsWorkspace.adminDesign .warmMonth .opsDay{min-height:62px;padding:4px 0;text-align:center}
- .officeFrame .opsWorkspace .warmMonth .opsDay .opsCalendarEvent,.warmMonth .opsHolidayName{display:none!important}
- .warmMonth .visitCount{display:block;font-size:11px;color:#51664b;font-weight:600;margin:2px auto}
+ .warmMonth .opsHolidayName{display:none!important}
  .opsWorkspace .opsSelectedDay.warmAgenda{padding:12px}
  .visitPager button{padding:10px 5px;font-size:13px}
  .visitNotes article{padding:14px}
@@ -65,3 +63,41 @@
 .opsWorkspace .yearChoice button{background:#f5f5ef;color:#405940;border:0;padding:13px;border-radius:12px}
 .opsWorkspace .yearChoice button[aria-pressed=true]{background:#506950;color:white}
 @media(max-width:480px){.audeDates .periodTitle{gap:2px}.periodTitle .monthName strong{font-size:25px}.audeDates .calendarTools{gap:4px}}
+.officeFrame .audeCalendar .opsHeading button.opsPrimary{background:#50694f;color:white}
+.officeFrame .audeCalendar .calendarTools .opsTabs{--of-track:#eff2eb;--of-selected:#fff;--admin-brand:#405e42;background:#eff2eb}
+.officeFrame .audeCalendar .calendarTools .opsTabs button[aria-pressed=true]{color:#385539!important}
+.audeCalendar .calendarIcons{display:flex;justify-self:end;gap:4px}
+.audeCalendar .calendarIcons button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:12px;background:#f5f5ef;color:#52654f}
+.audeCalendar .calendarIcons button[aria-pressed=true]{background:#52694f;color:white}
+.officeFrame .audeCalendar .warmMonth .opsWeekday{background:#f3f4ed}
+.officeFrame .audeCalendar .warmMonth .opsDay{container-type:inline-size;padding:6px 4px;min-height:78px}
+.officeFrame .audeCalendar :is(.warmMonth .opsDay .visitCard,.opsWeekEvent,.opsAgendaItem)[data-kind]:not([data-kind="개인상담"]):not([data-status="취소"]):not([data-status="불참"]){--tone:#70518a;--tint:#f0e9f7}
+.officeFrame .audeCalendar .warmMonth .opsDay button.visitCard[data-status]{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;box-sizing:border-box;
+ margin:4px 0 0;padding:7px 5px;min-height:34px;border:0;border-radius:7px;line-height:1.35;font-size:12px;white-space:nowrap
+}
+.audeCalendar .warmMonth .opsDay .visitCard :is(b,time,em){margin:0;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-style:normal;font-size:inherit;color:inherit;line-height:inherit;min-width:0}
+.audeCalendar .warmMonth .opsDay .visitCard b{font-weight:650}
+.audeCalendar .warmMonth .opsDay .visitCard time{font-variant-numeric:tabular-nums}
+.audeCalendar .warmMonth .opsDay .visitCard:hover{filter:brightness(.96)}
+.audeCalendar .warmMonth button.moreVisits{display:block;width:100%;text-align:center;background:none;border:none;color:#48634b;padding:5px 0;min-height:30px;font-size:12px}
+@container (max-width:146px){
+ .officeFrame .audeCalendar .warmMonth .opsDay button.visitCard[data-status]{grid-template-columns:auto auto;justify-content:center;column-gap:4px;row-gap:2px;padding:5px 2px;text-align:center;font-size:11px}
+ .audeCalendar .warmMonth .opsDay button.visitCard b{grid-area:1/1/2/3;font-size:13px}
+ .audeCalendar .warmMonth .opsDay button.visitCard time{text-align:right}
+ .audeCalendar .warmMonth .opsDay button.visitCard em{text-align:left}
+}
+@container (max-width:79px){
+ .officeFrame .audeCalendar .warmMonth .opsDay button.visitCard[data-status]{grid-template-columns:minmax(0,1fr);font-size:11px;gap:1px;padding-inline:1px}
+ .audeCalendar .warmMonth .opsDay button.visitCard b{grid-area:1/1/2/2;font-size:12px}
+ .audeCalendar .warmMonth .opsDay button.visitCard :is(time,em){text-align:center}
+}
+@media(max-width:760px){
+ .officeFrame .audeCalendar .warmMonth .opsDay{padding:4px 1px;min-height:68px}
+ .audeCalendar .warmMonth button.moreVisits{font-size:11px}
+ .officeFrame .audeCalendar .calendarTools .opsTabs button{padding:8px 10px}
+}
+@media(max-width:390px){
+ .audeCalendar .calendarIcons button{width:34px;height:36px}
+ .officeFrame .audeCalendar .calendarTools .opsTabs button{padding:8px 7px}
+}
