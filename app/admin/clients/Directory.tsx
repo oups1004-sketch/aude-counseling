@@ -75,7 +75,7 @@ function progress(c:Client){
 }
 
 type Client = {
-  milestones?:{label:string;date:string}[]
+  milestones?:{label:string;date:string;note?:string}[]
   formsUnavailable?:boolean
   history?:HistoryData;
   id: string;
@@ -242,6 +242,7 @@ function CaseHistory({client,signature}:{client:Client;signature?:string}){
   const rail=useRef<HTMLDivElement>(null)
   const drag=useRef<{id:number;x:number;left:number}|null>(null)
   const [overflow,setOverflow]=useState(false)
+  const [selected,select]=useState<number|null>(null)
   const steps=[...(client.milestones||[])]
   if(['휴식','종결'].includes(client.status))steps.push({label:client.status,date:''})
   else if(signature==='서명 대기')steps.push({label:'서명 대기',date:''})
@@ -262,6 +263,7 @@ function CaseHistory({client,signature}:{client:Client;signature?:string}){
     return ()=>{observer.disconnect();el.removeEventListener('scroll',onScroll)}
   },[client.id,steps.length])
   if(!steps.length)return null
+  const active=selected===null?undefined:steps[selected]
   return <section className="caseHistory">
     <div className="historyTitle"><strong>상담 진행 현황</strong></div>
     {client.formsUnavailable&&<small>동의서 이력을 불러오지 못했습니다.</small>}
@@ -270,12 +272,18 @@ function CaseHistory({client,signature}:{client:Client;signature?:string}){
         if(!overflow||e.pointerType==='touch'||e.button!==0)return
         const el=e.currentTarget
         drag.current={id:e.pointerId,x:e.clientX,left:el.scrollLeft}
-        el.setPointerCapture(e.pointerId)
-        el.dataset.dragging='true'
+      }}
+      onPointerUp={()=>{drag.current=null}}
+      onPointerCancel={()=>{drag.current=null}}
+      onPointerLeave={()=>{if(!rail.current?.hasPointerCapture(drag.current?.id??0))drag.current=null}}
       }}
       onPointerMove={e=>{
         const start=drag.current
-        if(start&&start.id===e.pointerId)e.currentTarget.scrollLeft=start.left+start.x-e.clientX
+        if(start&&start.id===e.pointerId&&Math.abs(start.x-e.clientX)>4){
+          e.currentTarget.setPointerCapture(e.pointerId)
+          e.currentTarget.dataset.dragging='true'
+          e.currentTarget.scrollLeft=start.left+start.x-e.clientX
+        }
       }}
       onLostPointerCapture={e=>{drag.current=null;e.currentTarget.dataset.dragging='false'}}
       onKeyDown={e=>{
@@ -285,11 +293,19 @@ function CaseHistory({client,signature}:{client:Client;signature?:string}){
         el.scrollLeft=e.key==='Home'?0:e.key==='End'?el.scrollWidth:el.scrollLeft+(e.key==='ArrowRight'?104:-104)
       }}>
       <div className="journeyTrack" role="list">
-        {steps.map((step,i)=><span role="listitem" className="journeyPoint" key={i} aria-current={i===steps.length-1?'step':undefined}>
-          <span style={{textAlign:'center'}}><b>{step.label}</b><small>{stamp(step.date,true)}</small></span>
-        </span>)}
+        {steps.map((step,i)=>{
+          const missed=step.label==='취소'||step.label==='노쇼'
+          return <span role="listitem" className="journeyPoint" data-missed={missed} key={i} aria-current={i===steps.length-1&&!missed?'step':undefined}>
+            <span style={{textAlign:'center'}}><b>{step.label}</b><small>{stamp(step.date,true)}</small></span>
+            {missed&&<button type="button" aria-label={step.label+' '+stamp(step.date,true)+' 상세'} aria-expanded={selected===i}
+              onMouseEnter={()=>select(i)} onMouseLeave={()=>select(null)}
+              onClick={()=>select(i)} onFocus={()=>select(i)} onBlur={()=>select(null)}
+              onKeyDown={e=>{if(e.key==='Escape')select(null)}}/>}
+          </span>
+        })}
       </div>
     </div>
+    {active&&<div className="historyNote">{stamp(active.date,true)} · {active.label} {active.note}</div>}
   </section>
 }
 
