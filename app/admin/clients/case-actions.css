@@ -59,3 +59,9 @@
  .officeFrame :is(.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary,.caseFold,.caseTextToggle svg,.newSessionToggle svg)){transition:none!important;translate:none!important;scale:none!important}
  .caseDetail .caseTextToggle:hover svg:first-child{transform:none}
 }
+
+/* Match the two counseling record fields without inheriting the profile grid tint. */
+.casePage.caseDetail .caseRecordFields{display:grid;gap:20px;min-width:0}
+.casePage.caseDetail .caseRecordFields>label{display:grid;gap:8px;color:#35465e;font-size:14px;font-weight:600;min-width:0}
+.casePage.caseDetail .caseRecordFields>label>textarea{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #dbe2ed;border-radius:10px;background:#fff;color:#24384e;font-family:inherit;font-size:14px;font-weight:400;line-height:1.6;resize:vertical}
+.casePage.caseDetail .caseRecordFields>label>textarea:focus{outline:2px solid #b8d0f3;outline-offset:1px;border-color:#7b9fd8}

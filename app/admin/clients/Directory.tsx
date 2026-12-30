@@ -405,8 +405,10 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
         {!!c.due&&<p>미수납 {c.due.toLocaleString()}원</p>}
       </section>)}
     </div>
-    <div hidden={tab!=="상담기록"}><div className="clientEditGrid"><label className="wide">상담 목표<textarea value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label></div>
-    <label style={{display:"grid",gap:8,margin:"20px 0"}}>주요 호소문제<textarea rows={3} maxLength={4000} value={complaint} onChange={e=>setComplaint(e.target.value)}/></label>
+    <div hidden={tab!=="상담기록"}><div className="caseRecordFields">
+      <label>상담 목표<textarea rows={2} value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label>
+      <label>주요 호소문제<textarea rows={3} maxLength={4000} value={complaint} onChange={e=>setComplaint(e.target.value)}/></label>
+    </div>
     <div className="caseActions recordSave"><button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
     <div className="sessionSection">
       <div className="sessionHeading"><h3>회기 기록 <span>{records.length}</span></h3><button type="button" className="newSessionToggle" aria-expanded={editingSession==='new'} disabled={busy} onClick={()=>openSession(editingSession==='new'?null:'new')}><Plus size={17} aria-hidden="true"/>{editingSession==='new'?'작성 닫기':'회기 기록'}</button></div>
