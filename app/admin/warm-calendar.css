@@ -1,0 +1,47 @@
+.opsWorkspace .opsCalendar.warmMonth{touch-action:pan-y pinch-zoom;border:1px solid #e4e4da;border-radius:18px;overflow:hidden;background:#faf9f5;box-shadow:0 5px 20px #37372a06}
+.opsWorkspace .warmMonth .opsWeekday{background:#f5f4ee;color:#626958;padding:13px 0;font-weight:600}
+.opsWorkspace .warmMonth .opsWeekday:first-child{color:#a46350}
+.opsWorkspace.adminDesign .warmMonth .opsDay{min-height:120px;border-color:#ecebe4;background:#fffefa;translate:none}
+.opsWorkspace.adminDesign .warmMonth .opsDay:not(:has(button)){background:#f8f7f2}
+.opsWorkspace.adminDesign .warmMonth .opsDay.selected{background:#eff3e9;box-shadow:inset 0 0 0 1.5px #96a58b}
+.opsWorkspace .warmMonth .opsDay .opsDayNumber{width:31px;height:31px;padding:0;border-radius:50%;font-size:14px}
+.officeFrame .opsWorkspace .warmMonth .opsDay.today .opsDayNumber{color:white;background:#506950}
+.opsWorkspace .warmMonth .opsDay .opsCalendarEvent,.opsWorkspace .opsWeekEvent,.opsWorkspace .warmAgenda .opsAgendaItem{--tone:#52708c;--tint:#ebf1f7}
+.opsWorkspace .warmMonth .opsDay .opsCalendarEvent[data-status="완료"],.opsWorkspace .opsWeekEvent[data-status="완료"],.opsWorkspace .warmAgenda .opsAgendaItem[data-status="완료"]{--tone:#50694e;--tint:#e6eee3}
+.opsWorkspace .warmMonth .opsDay .opsCalendarEvent:is([data-status="취소"],[data-status="불참"]),.opsWorkspace .opsWeekEvent:is([data-status="취소"],[data-status="불참"]),.opsWorkspace .warmAgenda .opsAgendaItem:is([data-status="취소"],[data-status="불참"]){--tone:#915f57;--tint:#f6ebe7}
+.officeFrame .opsWorkspace .warmMonth .opsDay button.opsCalendarEvent[data-status],.opsWorkspace .opsWeekGrid button.opsWeekEvent[data-status]{background:var(--tint);color:var(--tone);border:0;border-left:3px solid var(--tone);border-radius:8px;opacity:1}
+.opsWorkspace .warmMonth .opsCalendarEvent b{margin:2px 0;font-size:13px}
+.warmMonth .visitCount{display:none}
+.opsWorkspace .opsSelectedDay.warmAgenda{display:block;background:#fffefa;border:1px solid #e4e4da;border-radius:18px;padding:16px 20px}
+.warmAgenda header,.visitPager,.visitNotes footer,.visitTabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.warmAgenda header h2{margin:0;font-size:17px}
+.warmAgenda header button,.visitPager button,.visitNotes footer button,.visitTabs button{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:10px;background:#f0f3eb;color:#405940;font-size:14px;padding:10px 12px;cursor:pointer}
+.opsWorkspace .warmAgenda .opsAgendaItem{align-items:center;margin-top:12px;padding:12px;gap:14px;border:0;border-radius:10px;background:var(--tint);color:var(--tone)}
+.warmAgenda .opsAgendaItem strong{font-variant-numeric:tabular-nums}
+.warmAgenda .opsAgendaItem:after{content:'›';font-size:22px;margin-left:auto}
+.visitTabs{background:#f4f3ed;border-radius:13px;padding:4px;margin:8px 0 22px}
+.visitTabs button{flex:1;background:transparent;color:#666b63;font-weight:600}
+.visitTabs button[aria-pressed=true]{background:#fff;color:#365337;box-shadow:0 1px 6px #3c412215}
+.visitNotes button:disabled{opacity:.36;cursor:default}
+.visitNotes .visitStamp{text-align:center;font-size:14px;color:#606b62;margin:12px 0 20px}
+.visitNotes article{padding:20px;background:#f8f8f3;border-radius:15px}
+.visitNotes article h3,.visitNotes label{font-size:14px;font-weight:650;color:#466247;margin:0}
+.visitNotes article p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;margin:6px 0 0;font-size:15px;color:#303831}
+.visitNotes article p+h3{margin-top:22px}
+.visitNotes label{display:grid;gap:8px;margin:14px 0}
+.visitNotes textarea{resize:vertical;font-size:16px;font-weight:400;padding:12px;border:1px solid #dce2d7;border-radius:12px;line-height:1.65;width:100%;box-sizing:border-box}
+.visitNotes footer{justify-content:flex-end;margin-top:16px}
+.visitNotes footer .visitSave{background:#506950;color:white}
+@media(max-width:760px){
+ .opsWorkspace.adminDesign .warmMonth .opsDay{min-height:62px;padding:4px 0;text-align:center}
+ .officeFrame .opsWorkspace .warmMonth .opsDay .opsCalendarEvent,.warmMonth .opsHolidayName{display:none!important}
+ .warmMonth .visitCount{display:block;font-size:11px;color:#51664b;font-weight:600;margin:2px auto}
+ .opsWorkspace .opsSelectedDay.warmAgenda{padding:12px}
+ .visitPager button{padding:10px 5px;font-size:13px}
+ .visitNotes article{padding:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .warmMonth{animation:monthIn .19s ease-out}
+ .warmMonth[data-back=true]{--shift:-14px}
+ @keyframes monthIn{from{opacity:.6;transform:translateX(var(--shift,14px))}to{opacity:1;transform:translateX(0)}}
+}
