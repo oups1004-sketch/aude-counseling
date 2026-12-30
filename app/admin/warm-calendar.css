@@ -45,3 +45,23 @@
  .warmMonth[data-back=true]{--shift:-14px}
  @keyframes monthIn{from{opacity:.6;transform:translateX(var(--shift,14px))}to{opacity:1;transform:translateX(0)}}
 }
+
+.opsWorkspace .audeDates{margin:0 0 14px;color:#374e3c}
+.audeDates .periodTitle,.audeDates .calendarTools{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.audeDates .periodTitle{max-width:450px;margin:0 auto 10px}
+.opsWorkspace .audeDates :is(.periodTitle,.calendarTools)>button{border:none;background:transparent;box-shadow:none;display:grid;place-items:center;padding:0 10px;min-width:42px;min-height:42px;border-radius:12px;color:#4f6555;font-size:14px;cursor:pointer}
+.audeDates .periodTitle>button:first-child,.audeDates .calendarTools>button:last-child{justify-self:end}
+.audeDates .periodTitle>button:last-child,.audeDates .calendarTools>button:first-child{justify-self:start}
+.opsWorkspace .audeDates .periodTitle button.monthName{min-width:112px;gap:4px;padding:4px 8px}
+.periodTitle .monthName small{font-size:13px;color:#6a7769;font-weight:550;letter-spacing:.13em}
+.periodTitle .monthName strong{font-size:clamp(27px,3vw,33px);font-weight:650;line-height:1.2;letter-spacing:-.045em;color:#344c3b;font-variant-numeric:tabular-nums}
+.opsWorkspace .audeDates .calendarTools>button,.opsWorkspace .audeDates .periodTitle>button:hover{background:#f5f5ef}
+.audeDates .calendarTools .opsTabs{margin:0;width:auto;display:flex;gap:3px;padding:3px;border-radius:13px;background:#f2f3ee}
+.opsWorkspace .audeDates .calendarTools .opsTabs button{color:#667164;border:none;background:transparent;border-radius:10px;padding:8px 15px;font-size:14px}
+.opsWorkspace .audeDates .calendarTools .opsTabs button.active{background:white;color:#37573e;box-shadow:0 1px 5px #344c3b18}
+.yearChoice{max-width:380px;margin:15px auto;text-align:center}
+.yearChoice select{font:inherit;padding:8px;border:1px solid #dadfd5;border-radius:10px}
+.yearChoice>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.opsWorkspace .yearChoice button{background:#f5f5ef;color:#405940;border:0;padding:13px;border-radius:12px}
+.opsWorkspace .yearChoice button[aria-pressed=true]{background:#506950;color:white}
+@media(max-width:480px){.audeDates .periodTitle{gap:2px}.periodTitle .monthName strong{font-size:25px}.audeDates .calendarTools{gap:4px}}
