@@ -208,6 +208,25 @@ dialog.intakeSheet button:disabled{opacity:.55}
  .officeFrame .officeNav{scrollbar-width:thin}
 }
 .officeHome .todaySticky{position:sticky;top:0;z-index:4;background:#fff;padding-top:12px;box-shadow:0 9px 14px -14px #24395955}
+/* Keep the mobile navigation in normal flow, then pin only the menu row. */
+@media(max-width:1100px){
+ .officeFrame{--office-mobile-nav-height:76px}
+ .officeFrame.adminShell:not(:has(.adminLogin)) > .officeNav{
+  position:sticky;inset:auto;top:0;z-index:910;
+  box-sizing:border-box;height:var(--office-mobile-nav-height);
+  display:flex;flex-direction:row;align-items:center;
+  padding:6px 3%;gap:0;overflow:visible;
+  background:#f8fafd;box-shadow:0 3px 10px #18263808
+ }
+ .officeFrame > .officeNav .officeLogo{display:none}
+ .officeFrame > .officeNav nav{
+  width:100%;margin:0;overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior-x:contain;padding:2px 0
+ }
+ .officeFrame .officeHome .todaySticky{position:static;z-index:auto;box-shadow:none}
+ .officeFrame .historyBar{top:var(--office-mobile-nav-height)}
+ .officeFrame .historyPanel{scroll-margin-top:var(--office-mobile-nav-height)}
+}
 .officeHome .todaySticky .officeMetrics{grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0}
 .officeHome .todaySticky .officeMetrics a{padding:3px 6%}
 .officeHome .homeActions,.officeHome .homeActions>*{display:flex;align-items:center;gap:4px}
