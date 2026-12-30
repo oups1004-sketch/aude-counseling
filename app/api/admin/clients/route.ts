@@ -1,3 +1,4 @@
+import {previewVisits} from '../../../lib/preview-visits'
 import {slots} from '../../../lib/exam-order'
 import {chargeTotals,chargeStatus} from "../../../lib/operations-model"
 import { cookies } from "next/headers";
@@ -121,6 +122,7 @@ export async function GET(request: Request) {
     const [forms,profiles,rows, operations, requests] = await Promise.all([detail?caseForms(detail).catch(()=>null):[],timeline?timelineProfiles().catch(()=>null):null,getRows(detail), getOperations(detail||undefined),
       supabaseAdminRequest('/rest/v1/aude_request_queue?select=linked_case,sent_at,body&state=in.('+encodeURIComponent('등록,접수,확정')+')&linked_case='+(detail?'eq.'+detail:'not.is.null')+'&limit=1000').then(r=>r.json()).catch(()=>[])
     ]);
+    operations.push(...await previewVisits(detail||undefined))
     const applied=new Map<string,string>()
     if(Array.isArray(requests))for(const r of requests)if(r.sent_at&&r.linked_case&&/^(개인상담|심리검사|맞춤형 검사)/.test(r.body)&&(!applied.has(r.linked_case)||applied.get(r.linked_case)!<r.sent_at))applied.set(r.linked_case,r.sent_at)
     const requestTypes=new Map<string,Set<string>>()
@@ -290,6 +292,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "내담자 정보를 저장하지 못했습니다." }, { status: 500 });
   }
 }
+
 
 
 

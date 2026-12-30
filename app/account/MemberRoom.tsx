@@ -1,3 +1,4 @@
+import {previewVisits} from '../lib/preview-visits'
 import {Progress,Done,type Intake} from './Progress'
 import History,{Cancel} from './History'
 import {sessions,payment,stamp} from './session-history'
@@ -85,12 +86,13 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
    history?read('member_preview_items?select=id&intake_closed_at=not.is.null&client_id=eq.'+id):[]
  ])
 
+ if(needOps&&caseId)ops.push(...await previewVisits(caseId,id))
  const appointments=ops.filter(r=>r.data.type==='aude-appointment')
  const now=Date.now()
  const timeline=sessions(ops,now)
  const applications:{id:string;body:string;state:string;sent_at:string}[]=history?
    await read('aude_request_queue?select=id,body,state,sent_at&client_id=eq.'+id+'&order=sent_at.desc'):[]
- const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:d.kind||'상담',start:d.startAt!,duration:d.duration||60,sessionNo:timeline.numbers.get(id),link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
+ const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:(id.startsWith('preview-')?'[가상] ':'')+(d.kind||'상담'),start:d.startAt!,duration:d.duration||60,sessionNo:timeline.numbers.get(id)??(id.startsWith('preview-')?d.sessionNo:undefined),link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
  const upcoming=events.filter(e=>e.status==='예약'&&Date.parse(e.start)+e.duration*60000>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const booked=new Set(upcoming)
  const past=events.filter(e=>!booked.has(e)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))
@@ -156,12 +158,12 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {!timeline.rows.length&&<div className="roomEmpty"><CalendarDays aria-hidden="true" size={34} strokeWidth={1.4}/><p>등록된 일정이 없어요.</p></div>}
  {[...timeline.rows].reverse().map(({id,data:d})=>{
  const charge=ops.find(r=>r.id===d.chargeId&&r.data.type==='aude-charge')?.data
- const number=timeline.numbers.get(id)
+ const number=timeline.numbers.get(id)??(id.startsWith('preview-')?d.sessionNo:undefined)
  const upcoming=d.status==='예약'&&Date.parse(d.startAt!)>now
  const label=/검사|해석/.test(d.kind||'')?'검사':'상담'
  const status=d.status==='예약'?upcoming?label+' 대기':'진행 확인 중':d.status==='완료'?label+' 완료':d.status
  return <section key={id}>
- <div className="arLine"><strong>{d.kind||'상담'}{number?' · '+number+'회기':''}</strong>{!!charge?.amount&&<span>{won(charge.amount)}</span>}</div>
+ <div className="arLine"><strong>{id.startsWith('preview-')?'[가상] ':''}{d.kind||'상담'}{number?' · '+number+'회기':''}</strong>{!!charge?.amount&&<span>{won(charge.amount)}</span>}</div>
  <small>{stamp(d.startAt!)}</small>
  <b>{payment(charge)} · {status}</b>
  {upcoming&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">카카오톡으로 예약 취소{charge&&chargeTotals(charge).net>0?'·환불':''} 요청하기 ↗</a>}
@@ -175,3 +177,4 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  </div>}
  </>
 }
+

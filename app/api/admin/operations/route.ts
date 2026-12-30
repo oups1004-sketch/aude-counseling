@@ -1,3 +1,4 @@
+import {previewVisits} from '../../../lib/preview-visits'
 import { saveAppointment } from '../../../lib/appointment-save';
 import { NextResponse } from 'next/server';
 import { admin,error,privateHeaders,validId } from '../../../lib/tat';
@@ -6,7 +7,7 @@ import { OperationType,chargeTotals,balances,corrections,seoulDate } from '../..
 import {assessmentSources,stockMovements} from '../../../lib/assessment-hub'
 import {stockSummary} from '../../../lib/assessment-hub-model'
 export const runtime='nodejs';
-export async function GET(){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const rows=await getOperations();return NextResponse.json({appointments:rows.filter(r=>r.data.type==='aude-appointment'),charges:rows.filter(r=>r.data.type==='aude-charge'),expenses:rows.filter(r=>r.data.type==='aude-expense')},{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
+export async function GET(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const rows=await getOperations();if(new URL(request.url).searchParams.get('previewCalendar')==='1')rows.push(...await previewVisits());return NextResponse.json({appointments:rows.filter(r=>r.data.type==='aude-appointment'),charges:rows.filter(r=>r.data.type==='aude-charge'),expenses:rows.filter(r=>r.data.type==='aude-expense')},{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
 export async function POST(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json();if(!validId(i.requestId))throw new Error('저장 요청을 확인해 주세요.');const type=i.type as OperationType;if(type==='aude-appointment')i.status='예약';const fields=await validateOperation(type,i);return NextResponse.json(type==='aude-appointment'?await saveAppointment(fields,i.requestId,undefined,i.prepayment):await insertOperation(type,fields,i.requestId),{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
 export async function PATCH(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json(),row=await getOperation(i.id);if(i.action==='refund-set'&&validId(i.batchId)&&row.data.payments?.some(p=>p.batchId===i.batchId))return NextResponse.json(row,{headers:privateHeaders});
  if(i.action==='payment'&&row.data.payments?.some(p=>p.id===i.paymentId))return NextResponse.json(row,{headers:privateHeaders});if(i.version!==row.data.version)throw new Error('다른 변경사항이 저장되었습니다. 기록을 다시 열고 시도해 주세요.');let data=row.data;
@@ -95,3 +96,4 @@ export async function DELETE(request:Request){
  return Response.json({ok:true})
  }catch(e){return Response.json({error:error(e)},{status:400})}
 }
+

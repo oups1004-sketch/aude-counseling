@@ -1,3 +1,4 @@
+import {previewVisits} from '../../lib/preview-visits'
 import QuickText from '../QuickText'
 import Link from 'next/link'
 import {cookies} from 'next/headers'
@@ -59,7 +60,7 @@ export default async function Profile({m,tab,error,embedded}:{embedded?:boolean;
  const [items,found,calendarRows,packets]=await Promise.all([
   linkMode?[]:read('/rest/v1/member_preview_items?client_id=eq.'+m.id+'&kind='+(historyMode?'in.(request,booking,file)':'in.(request,booking)')+'&select=id,body,kind,sent_at,start:details->>start&order=sent_at.desc'),
   m.linked_case||linkMode&&m.application?read(path+'select='+columns+'&data->>adminManagedClient=eq.true&data->>admissionStatus=eq.'+encodeURIComponent('확정')+'&limit=1000'+(m.linked_case?'&id=eq.'+m.linked_case:'')):[],
-  m.linked_case&&!linkMode?getOperations(m.linked_case,true):[],
+  m.linked_case&&!linkMode?Promise.all([getOperations(m.linked_case,true),previewVisits(m.linked_case,m.id)]).then(([a,b])=>a.concat(b)):[],
   historyMode?read('/rest/v1/aude_form_packets?client_id=eq.'+m.id+'&select=titles,created_at,signed_at,cancelled_at'):[]
  ])
  const rows=(items as {id:string;kind:string;body:string;sent_at:string;start?:string}[]).map(r=>({...r,details:{start:r.start}}))
@@ -95,3 +96,4 @@ export default async function Profile({m,tab,error,embedded}:{embedded?:boolean;
  {requests.map(r=><p key={r.id}><Link prefetch={false} href={'/forms?app=1&office=1&member='+m.id+'&id='+r.id}>{date(r.sent_at)} 신청서 보기</Link></p>)}</section></div>}
  </div>
 }
+
