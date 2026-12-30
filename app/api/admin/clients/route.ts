@@ -172,7 +172,7 @@ export async function GET(request: Request) {
         sent:item.assessments.filter(a=>a&&!a.deletedAt&&a.status!=='발송 전'&&a.date).map(a=>a.date).sort().at(-1),
         paid:balances.get(id)==='수납 완료'?operations.filter(r=>r.data.clientId===id&&r.data.type==='aude-charge'&&!r.data.archived).flatMap(r=>(r.data.payments||[]).filter(p=>!p.voided).map(p=>p.date)).sort().at(-1):undefined
       }:undefined
-      const milestones:{label:string;date:string}[]=[]
+      const milestones:{label:string;date:string;note?:string}[]=[]
       if(detail){
         const add=(label:string,date?:string)=>{if(date&&Number.isFinite(Date.parse(date)))milestones.push({label,date})}
         if(Array.isArray(requests))for(const r of requests){
@@ -185,8 +185,15 @@ export async function GET(request: Request) {
         }
         const day=(v:string)=>new Date(Date.parse(v)+32400000).toISOString().slice(0,10)
         const recorded=new Set<string>()
-        for(const {data:d} of own){
-          if(!d.startAt||!Number.isFinite(Date.parse(d.startAt))||!['완료','예약'].includes(d.status||''))continue
+        for(const {data:d,cancelRequest} of own){
+          if(!d.startAt||!Number.isFinite(Date.parse(d.startAt)))continue
+          if(d.status==='취소'||d.status==='불참'){
+            const reason=d.status==='취소'&&cancelRequest?.reason?.trim()
+            milestones.push({label:d.status==='취소'?'취소':'노쇼',date:d.startAt,
+              note:[d.kind,reason?'취소 요청 사유 · '+reason:d.memo?.trim()?'일정 메모 · '+d.memo.trim():''].filter(Boolean).join(' · ')})
+            continue
+          }
+          if(!['완료','예약'].includes(d.status||''))continue
           const done=d.status==='완료'
           const base=d.kind==='개인상담'?(d.sessionNo?d.sessionNo+'회기':'상담'):d.kind==='해석상담'?'해석':'검사'
           add(base+(done?' 완료':' 예정'),d.startAt)
