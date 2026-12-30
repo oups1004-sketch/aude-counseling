@@ -15,7 +15,7 @@ export default async function Consent({id,error}:{id:string;error?:string}){
  {error&&<p role="alert">{error==='duplicate'?'이미 요청한 동의서가 있습니다.':'요청을 처리하지 못했습니다.'}</p>}
  {!p?<form action={send.bind(null,id)}>
  <input type="hidden" name="forms" value="session"/><input type="hidden" name="mode" value="room"/>
- <label><input type="checkbox" name="video" defaultChecked/> 화상상담 안내 포함</label>
+ <input type="hidden" name="video" value="1"/>
  <button className="consentPrimary">동의서 요청하기</button>
  </form>:<>
  <dl><dt>요청일</dt><dd>{date(p.created_at)}</dd>
@@ -30,3 +30,4 @@ export default async function Consent({id,error}:{id:string;error?:string}){
  </>}
  </div>
 }
+

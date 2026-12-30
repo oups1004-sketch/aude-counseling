@@ -1,6 +1,6 @@
 import {previewVisits} from '../../../lib/preview-visits'
 import {slots} from '../../../lib/exam-order'
-import {chargeTotals,chargeStatus} from "../../../lib/operations-model"
+import {chargeTotals,chargeStatus,validDate} from "../../../lib/operations-model"
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { supabaseAdminRequest, verifyAdminSession } from "../../../lib/supabase";
@@ -250,16 +250,35 @@ export async function PATCH(request: Request) {
     const data = row.data || {};
     const sessions = Array.isArray(data.sessions) ? [...data.sessions] : [];
 
+    let savedSession:SessionRecord|undefined;
     if (input.session) {
       const sessionInput = input.session as Record<string, unknown>;
-      const nextSession: SessionRecord = {
-        id: crypto.randomUUID(),
-        date: text(sessionInput.date, 20) || new Date().toISOString().slice(0, 10),
-        sessionNo: Number(sessionInput.sessionNo) || sessions.length + 1,
-        summary: text(sessionInput.summary, 8000),
-        nextPlan: text(sessionInput.nextPlan, 4000),
+      const sessionId=sessionInput.id===undefined?undefined:text(sessionInput.id,80);
+      const sessionNo=Number(sessionInput.sessionNo);
+      const date=sessionInput.date;
+      const summary=text(sessionInput.summary,8000);
+      if(!Number.isInteger(sessionNo)||sessionNo<1||sessionNo>999||!validDate(date)||!summary){
+        return NextResponse.json({error:"회기 번호, 상담일, 회기 요약을 확인해 주세요."},{status:400});
+      }
+      const index=sessionId?sessions.findIndex((s:SessionRecord)=>s.id===sessionId):-1;
+      if(sessionId&&index<0)return NextResponse.json({error:"수정할 회기 기록을 찾지 못했습니다."},{status:404});
+      if(index>=0){
+        const previous=sessionInput.previous as SessionRecord|undefined;
+        const current=sessions[index] as SessionRecord;
+        if(!previous||previous.id!==current.id||previous.date!==current.date||previous.sessionNo!==current.sessionNo||previous.summary!==current.summary||previous.nextPlan!==current.nextPlan){
+          return NextResponse.json({error:"다른 곳에서 회기 기록을 수정했습니다. 화면을 다시 열고 확인해 주세요."},{status:409});
+        }
+      }
+      if(sessions.some((s:SessionRecord,i:number)=>i!==index&&Number(s.sessionNo)===sessionNo)&&(index<0||Number(sessions[index].sessionNo)!==sessionNo)){
+        return NextResponse.json({error:"이미 등록된 회기입니다. 기존 회기 기록의 수정 버튼을 이용해 주세요."},{status:409});
+      }
+      savedSession={
+        ...(index>=0?sessions[index]:{}),
+        id:sessionId||crypto.randomUUID(),
+        date, sessionNo, summary, nextPlan:text(sessionInput.nextPlan,4000)
       };
-      sessions.push(nextSession);
+      if(index>=0)sessions[index]=savedSession;
+      else sessions.push(savedSession);
     }
 
     const status = text(input.status, 30) || text(data.clientStatus, 30) || row.status || "진행";
@@ -279,19 +298,21 @@ export async function PATCH(request: Request) {
       sessions,
     };
 
-    const savedResponse = await supabaseAdminRequest(`/rest/v1/counseling_requests?id=eq.${encodeURIComponent(id)}&data=eq.${encodeURIComponent(JSON.stringify(row.data))}`, {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ status: status === "종결" ? "종결" : "진행", data: nextData }),
+    // Compare and write the full record in the request body. This avoids long URLs
+    // and prevents sensitive counseling notes from being placed in query parameters.
+    const savedResponse=await supabaseAdminRequest('/rest/v1/rpc/aude_save_client_details',{
+      method:"POST",
+      body:JSON.stringify({client_key:id,expected_data:row.data,next_data:nextData,next_status:status==="종결"?"종결":"진행"})
     });
+    if(await savedResponse.json()!==true)return NextResponse.json({error:"다른 변경사항이 저장되었습니다. 다시 열고 저장해 주세요."},{status:409});
+    return NextResponse.json({ok:true,session:savedSession});
 
-    if (!(await savedResponse.json()).length) return NextResponse.json({ error: "다른 변경사항이 저장되었습니다. 다시 열고 저장해 주세요." }, { status: 409 });
-    return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Client update failed", error);
     return NextResponse.json({ error: "내담자 정보를 저장하지 못했습니다." }, { status: 500 });
   }
 }
+
 
 
 

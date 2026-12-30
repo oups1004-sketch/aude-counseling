@@ -19,3 +19,4 @@ export default function Dispatch({preferred,docs,ready,action,name,retry}:{docs:
  <Submit retry={retry} disabled={(mode==='sms'&&!ready.sms)||(!retry&&!count)||(mode==='email'&&(!ready.email||!message.trim()))||(mode==='kakao'&&!ready.kakao)}/>
  </form></details>
 }
+
