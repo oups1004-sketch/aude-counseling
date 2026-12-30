@@ -11,10 +11,18 @@ function chargeIdFor(id: string) {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
-export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { method: string; date: string }, retainPayment=false) {
+export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { method: string; date: string }, retainPayment=false, settlement?:{version:number;refund?:Record<string,unknown>}) {
   const charge = old?.data.chargeId ? await getOperation(old.data.chargeId) : undefined;
   if (charge && (charge.data.type !== 'aude-charge' || charge.data.clientId !== fields.clientId)) {
     throw new Error('연결된 수납 항목을 확인해 주세요.');
+  }
+  const cancelling=old?.data.status==='예약' && ['취소','불참'].includes(fields.status||'')
+  if(settlement){
+    if(!charge||charge.data.version!==settlement.version)throw Error('수납 내역이 변경되었습니다. 다시 확인해 주세요.')
+    if(settlement.refund){
+      if(!cancelling||charge.data.payments?.some(p=>p.id===settlement.refund?.paymentId))throw Error('환불 기록을 다시 확인해 주세요.')
+      charge.data=addPayment(charge.data,settlement.refund)
+    }
   }
   const totals = charge ? chargeTotals(charge.data) : { received: 0, refunded: 0, net: 0 };
   if ((fields.amount || 0) < totals.received) {
@@ -55,7 +63,7 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
 
   // A single PostgreSQL transaction checks both versions and commits both rows.
   // Deliberately no sequential-write fallback when the migration is unavailable.
-  const response = await supabaseAdminRequest('/rest/v1/rpc/save_aude_appointment', {
+  const response = await supabaseAdminRequest(cancelling?'/rest/v1/rpc/aude_finish_cancellation':'/rest/v1/rpc/save_aude_appointment', {
     method: 'POST',
     body: JSON.stringify({
       appointment_id: id, appointment_data: appointmentData,
@@ -85,4 +93,5 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   }
   return { ...saved.appointment, linkedCharge: saved.charge,consentWarning,notice };
 }
+
 

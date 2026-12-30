@@ -1,4 +1,5 @@
 import {previewVisits} from '../lib/preview-visits'
+import RefundSummary from '../lib/RefundSummary'
 import {Progress,Done,type Intake} from './Progress'
 import History,{Cancel} from './History'
 import {sessions,payment,stamp} from './session-history'
@@ -82,7 +83,7 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
    needOps&&caseId?read('counseling_requests?select=id,data,created_at&data->>type='+(home||history?'in.(aude-appointment,aude-charge)':'eq.aude-charge')+'&data->>clientId=eq.'+caseId).then(list=>list.filter(trustedOperation)):[],
    home?read('aude_form_packets?select=id,titles,created_at,signed_at&cancelled_at=is.null&order=created_at.desc&client_id=eq.'+id):screen==='papers'?listPackets(id):[],
    home||apply?read('aude_active_intake?select=id,state,body,sent_at,service&order=sent_at.desc&client_id=eq.'+id):[],
-   home?read('aude_cancel_inbox?select=target_id&resolved_at=is.null&member_id=eq.'+id):[],
+   home||history?read('aude_cancel_inbox?select=target_id&resolved_at=is.null&member_id=eq.'+id):[],
    history?read('member_preview_items?select=id&intake_closed_at=not.is.null&client_id=eq.'+id):[]
  ])
 
@@ -92,12 +93,12 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  const timeline=sessions(ops,now)
  const applications:{id:string;body:string;state:string;sent_at:string}[]=history?
    await read('aude_request_queue?select=id,body,state,sent_at&client_id=eq.'+id+'&order=sent_at.desc'):[]
- const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:(id.startsWith('preview-')?'[가상] ':'')+(d.kind||'상담'),start:d.startAt!,duration:d.duration||60,sessionNo:timeline.numbers.get(id)??(id.startsWith('preview-')?d.sessionNo:undefined),link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
+ const events:EventRow[]=appointments.length?appointments.filter(({data:d})=>!d.archived&&d.startAt&&['예약','완료','불참','취소'].includes(d.status||'')).map(({id,data:d})=>({id,kind:(id.startsWith('preview-')?'[가상] ':'')+(d.kind||'상담'),start:d.startAt!,duration:d.duration||60,sessionNo:timeline.numbers.get(id)??(['취소','불참'].includes(d.status||'')?d.sessionNo:undefined),link:d.meet,status:d.status!})):rows.filter(r=>r.kind==='booking'&&r.details?.start).map(r=>({id:r.id,kind:r.body,start:r.details!.start!,duration:60,status:'예약',link:r.details?.link}))
  const upcoming=events.filter(e=>e.status==='예약'&&Date.parse(e.start)+e.duration*60000>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const booked=new Set(upcoming)
  const past=events.filter(e=>!booked.has(e)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))
  const calendarRows=[...upcoming,...past.map(r=>({...r,status:r.status==='예약'?'지난 일정':r.status,link:undefined}))].filter(r=>Number.isFinite(Date.parse(r.start))).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
- const charges=ops.filter(({data:d})=>d.type==='aude-charge'&&!d.archived&&!!d.amount).sort((a,b)=>b.created_at.localeCompare(a.created_at))
+ const charges=ops.filter(({data:d})=>d.type==='aude-charge'&&(!d.archived||chargeTotals(d).received>0)&&!!d.amount).sort((a,b)=>b.created_at.localeCompare(a.created_at))
  const due=charges.reduce((sum,r)=>sum+chargeTotals(r.data).due,0)
  const pendingDocs=packets.filter(p=>!p.signed_at)
  const unsigned=pendingDocs.length
@@ -158,22 +159,22 @@ async function RoomBody({member:m,intent,error,saved,screen}:RoomProps&{screen:s
  {!timeline.rows.length&&<div className="roomEmpty"><CalendarDays aria-hidden="true" size={34} strokeWidth={1.4}/><p>등록된 일정이 없어요.</p></div>}
  {[...timeline.rows].reverse().map(({id,data:d})=>{
  const charge=ops.find(r=>r.id===d.chargeId&&r.data.type==='aude-charge')?.data
- const number=timeline.numbers.get(id)??(id.startsWith('preview-')?d.sessionNo:undefined)
+ const number=timeline.numbers.get(id)??(['취소','불참'].includes(d.status||'')?d.sessionNo:undefined)
  const upcoming=d.status==='예약'&&Date.parse(d.startAt!)>now
  const label=/검사|해석/.test(d.kind||'')?'검사':'상담'
  const status=d.status==='예약'?upcoming?label+' 대기':'진행 확인 중':d.status==='완료'?label+' 완료':d.status
  return <section key={id}>
  <div className="arLine"><strong>{id.startsWith('preview-')?'[가상] ':''}{d.kind||'상담'}{number?' · '+number+'회기':''}</strong>{!!charge?.amount&&<span>{won(charge.amount)}</span>}</div>
  <small>{stamp(d.startAt!)}</small>
- <b>{payment(charge)} · {status}</b>
- {upcoming&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">카카오톡으로 예약 취소{charge&&chargeTotals(charge).net>0?'·환불':''} 요청하기 ↗</a>}
+ <b>{charge&&chargeTotals(charge).refunded?status:payment(charge)+' · '+status}</b><RefundSummary charge={charge}/>
+ {upcoming&&(waiting.includes(id)?<span>취소 요청 검토 중</span>:<Cancel id={id} type="appointment"/>)}
  </section>})}
  <Link className="roomMore" href={href('payments')}>전체 결제 내역 보기<ChevronRight size={17}/></Link>
  </>}/>}
  {screen==='papers'&&<>{!packets.length&&<div className="roomEmpty"><FileSignature aria-hidden="true" size={34} strokeWidth={1.4}/><p>아직 받은 서류가 없어요.</p></div>}{packets.map(p=><a className="arLine" key={p.id} href={'/forms?id='+p.id+'&member='+id}>{p.titles}<small>{p.signed_at?(p.titles.includes('개인심리상담')?'서명 완료':'작성 완료'):'작성 대기'}</small><ChevronRight size={17}/></a>)}
  <Link className="roomMore" href={href('requests')}>신청서와 동의 내역 보기<ChevronRight size={17}/></Link>
  {rows.filter(r=>r.kind==='file'&&!['학생 인증 완료','재학증명서'].includes(r.details?.category||'')).map(r=><a className="arLine" key={r.id} href={'/account/file?member='+id+'&file='+r.id}>{r.body}<ChevronRight size={17}/></a>)}</>}
- {screen==='payments'&&<>{!charges.length&&<div className="roomEmpty"><WalletCards aria-hidden="true" size={34} strokeWidth={1.4}/><p>결제 내역이 없어요.</p></div>}{charges.map(({id,data:d})=><div className="arLine" key={id}><span>{d.title}<br/><small>{d.date} · {chargeStatus(d)}</small></span><strong>{won(d.amount||0)}</strong></div>)}{due>0&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">결제 방법 문의하기 ↗</a>}</>}
+ {screen==='payments'&&<>{!charges.length&&<div className="roomEmpty"><WalletCards aria-hidden="true" size={34} strokeWidth={1.4}/><p>결제 내역이 없어요.</p></div>}{charges.map(({id,data:d})=><section key={id}><div className="arLine"><span>{d.title}{d.sessionNo&&d.title==='개인상담'?' · '+d.sessionNo+'회기':''}<br/><small>{d.date}{d.archived?' · 취소':chargeTotals(d).refunded?'':' · '+chargeStatus(d)}</small></span>{!chargeTotals(d).refunded&&<strong>{won(d.amount||0)}</strong>}</div><RefundSummary charge={d}/></section>)}{due>0&&<a href={kakaoChat} target="_blank" rel="noopener noreferrer">결제 방법 문의하기 ↗</a>}</>}
  </div>}
  </>
 }
