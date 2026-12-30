@@ -166,12 +166,28 @@ function PaymentForm({row,onClose,onSaved}:{row:OperationRow;onClose:()=>void;on
 function AppointmentActions({row,charge,busy,act}:{row:OperationRow;charge?:OperationRow;busy:boolean;act:(a:string,f?:object)=>Promise<void>}){
  const [status,setStatus]=useState(row.cancelRequest?'취소':''),[choice,setChoice]=useState(''),[requestId]=useState(()=>crypto.randomUUID())
  const {net,received,refunded}=charge?chargeTotals(charge.data):{net:0,received:0,refunded:0}
- const lead=row.cancelRequest?Date.parse(row.data.startAt!)-Date.parse(row.cancelRequest.at):null
- const rate=row.data.kind!=='개인상담'?null:status==='불참'?50:lead===null||lead<0?null:lead>=7200000?100:70
- const suggested=rate===null?net:Math.max(0,Math.round(received*rate/100)-refunded)
- return <div className="decision"><div className="switcher" role="group" aria-label="일정 처리">{['완료','취소','불참'].map(v=><button key={v} type="button" disabled={busy} aria-pressed={status===v} onClick={()=>{setStatus(v);setChoice('')}}>{v}</button>)}</div>
+ const personal=row.data.kind==='개인상담'
+ const [rate,setRate]=useState(0)
+ const [amount,setAmount]=useState(String(net))
+ const [confirmed,setConfirmed]=useState(false)
+ const presets=[{rate:100,label:'2시간 전까지'},{rate:70,label:'2시간 미만'},{rate:50,label:'노쇼'}]
+ const refundFor=(percent:number)=>Math.max(0,Math.round(received*percent/100)-refunded)
+ function selectRate(percent:number){
+  setRate(percent)
+  setStatus(percent===50?'불참':'취소')
+  setAmount(String(refundFor(percent)||''))
+  setConfirmed(false)
+ }
+ return <div className="decision"><div className="switcher" role="group" aria-label="일정 처리">{['완료','취소','불참'].map(v=><button key={v} type="button" disabled={busy} aria-pressed={status===v} onClick={()=>{setStatus(v);setChoice('');setRate(0);setAmount(String(net));setConfirmed(false)}}>{v}</button>)}</div>
  {status==='완료'&&<button className="opsPrimary" disabled={busy||Date.parse(row.data.startAt!)>Date.now()} onClick={()=>void act('appointment-status',{status,chargeVersion:charge?.data.version}).catch(()=>{})}>{Date.parse(row.data.startAt!)>Date.now()?'일정 시작 후 완료 가능':'완료 확정'}</button>}
- {status&&status!=="완료"&&<form className="opsForm" key={status} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(!choice&&net)return;if(choice==='keep'&&net&&!confirm('환불 없이 '+won(net)+'을 유지하고 일정을 처리할까요?'))return;void act('appointment-status',{status,chargeVersion:charge?.data.version,retainPayment:choice==='keep'||choice==='refund',...(choice==='refund'?{refund:{confirmed:f.has('confirmed'),paymentId:requestId,amount:Number(f.get('amount')),method:f.get('method'),date:f.get('date'),refundReason:f.get('reason')}}:{})}).then(()=>{setStatus('');setChoice('')}).catch(()=>{})}}>
- {net>0?<><p>환불 가능 잔액 {won(net)}{rate!==null&&<> · {status==='불참'?'불참':'요청 시각'} 기준 {rate}% · 예상 환불액 {won(suggested)}</>}</p><div className="switcher" role="group" aria-label="환불 여부">{['refund','keep'].map(v=><button type="button" key={v} aria-pressed={choice===v} onClick={()=>setChoice(v)}>{v==='refund'?'환불 기록':'환불 없음'}</button>)}</div>{choice==='refund'&&<><p>실제 환불을 먼저 진행한 뒤 금액을 기록해 주세요. 센터 사정으로 취소하면 전액 환불해 주세요.</p><label>환불 금액<input name="amount" type="number" min={1} max={net} defaultValue={suggested||undefined} required/></label><label>환불 방식<select name="method" defaultValue={charge?.data.payments?.filter(p=>!p.voided&&p.direction==='receipt').at(-1)?.method||paymentMethods[0]}>{paymentMethods.map(m=><option key={m}>{m}</option>)}</select></label><label>환불일<input name="date" type="date" max={seoulDate()} defaultValue={seoulDate()} required/></label><label>환불 사유<input name="reason" defaultValue={'일정 '+status} required/></label><label><input name="confirmed" type="checkbox" required/> 실제 이체 또는 카드 환불을 완료했습니다.</label></>}</>:<p>미수납 청구도 함께 취소됩니다.</p>}<div className="opsFormActions"><button type="button" onClick={()=>setStatus('')}>닫기</button><button className="opsPrimary" disabled={busy||!!net&&!choice}>{choice==='refund'?'환불 기록 및 ':''}{status} 확정</button></div></form>}</div>
+ {status&&status!=="완료"&&<form className="opsForm" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(!choice&&net)return;if(choice==='keep'&&net&&!confirm('환불 없이 '+won(net)+'을 유지하고 일정을 처리할까요?'))return;void act('appointment-status',{status,chargeVersion:charge?.data.version,retainPayment:choice==='keep'||choice==='refund',...(choice==='refund'?{refund:{confirmed:f.has('confirmed'),paymentId:requestId,amount:Number(f.get('amount')),method:f.get('method'),date:f.get('date'),refundReason:f.get('reason')}}:{})}).then(()=>{setStatus('');setChoice('')}).catch(()=>{})}}>
+ {net>0?<><p>환불 가능 잔액 {won(net)}</p><div className="switcher" role="group" aria-label="환불 여부">{['refund','keep'].map(v=><button type="button" key={v} aria-pressed={choice===v} onClick={()=>{setChoice(v);setConfirmed(false)}}>{v==='refund'?'환불 기록':'환불 없음'}</button>)}</div>{choice==='refund'&&<><p>실제 환불을 먼저 진행한 뒤 금액을 기록해 주세요. 센터 사정으로 취소하면 전액 환불해 주세요.</p> 
+ {personal&&<label>환불 기준<select value={rate||''} required onChange={e=>selectRate(Number(e.target.value))}>
+  <option value="" disabled>기준을 선택해 주세요</option>
+  {presets.map(p=><option key={p.rate} value={p.rate}>{p.label} · {p.rate}% · {won(refundFor(p.rate))}</option>)}
+ </select></label>}
+ <label>환불 금액 (원)<input name="amount" type="number" min={1} max={net} disabled={personal&&!rate} value={personal&&!rate?'':amount} onChange={e=>{setAmount(e.target.value);setConfirmed(false)}} required/></label>
+ {personal&&rate>0&&Number(amount)!==refundFor(rate)&&<small>기준 금액 {won(refundFor(rate))} · 직접 수정</small>}
+ <label>환불 방식<select name="method" defaultValue={charge?.data.payments?.filter(p=>!p.voided&&p.direction==='receipt').at(-1)?.method||paymentMethods[0]}>{paymentMethods.map(m=><option key={m}>{m}</option>)}</select></label><label>환불일<input name="date" type="date" max={seoulDate()} defaultValue={seoulDate()} required/></label><label>환불 사유<input name="reason" key={rate+'-'+status} defaultValue={rate?'일정 '+status+' · '+presets.find(p=>p.rate===rate)?.label+' ('+rate+'% 기준)':'일정 '+status} required/></label><label><input name="confirmed" type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required/> 실제 이체 또는 카드 환불을 완료했습니다.</label></>}</>:<p>미수납 청구도 함께 취소됩니다.</p>}<div className="opsFormActions"><button type="button" onClick={()=>setStatus('')}>닫기</button><button className="opsPrimary" disabled={busy||!!net&&!choice}>{choice==='refund'?'환불 기록 및 ':''}{status} 확정</button></div></form>}</div>
 }
 
