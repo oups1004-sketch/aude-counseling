@@ -20,3 +20,61 @@
 .casePage .sessionFeedback{font-size:13px;color:#32664e;margin:8px 0}
 .casePage .sessionEditButton:disabled,.casePage .sessionControls button:disabled{opacity:.55;cursor:default}
 .casePage .sessionList .sessionForm{margin-top:12px;padding:12px 0 0}
+
+/* Client workspace only; segmented navigation and the history rail retain their existing effects. */
+:is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a)){
+ transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,filter .18s ease,transform .18s cubic-bezier(.2,.7,.3,1);
+}
+.caseDetail summary{border-radius:8px;transition:background-color .18s ease,color .18s ease,transform .18s ease}
+.caseDetail :is(button:not(.officeSegments button,.historyRail button),summary,.consentLinks a,.examNext a,.hubActions a,.examTools>a):focus-visible,
+.caseDrawer .drawerTools button:focus-visible,.casePage .journeyTasks button:focus-visible{
+ outline:2px solid #648fda;outline-offset:3px;
+}
+@media(hover:hover) and (pointer:fine){
+ :is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a)):not(:disabled,[aria-disabled=true]):hover{
+  transform:translateY(-1px);filter:brightness(.98);box-shadow:0 3px 10px #253d6220;
+ }
+ .casePage.caseDetail .caseActions button.caseSave:not(:disabled):hover{background:#1d51a8;border-color:#1d51a8;box-shadow:0 4px 12px #245fc033}
+ .casePage.caseDetail .caseActions button[data-state="휴식"]:not(:disabled):hover{background:#fff8eb;color:#8c641f;border-color:#e8d3a7}
+ .casePage.caseDetail .caseActions button[data-state="종결"]:not(:disabled):hover{background:#fff1f2;border-color:#dca6af}
+ .casePage.caseDetail .caseActions button[data-state="진행"]:not(:disabled):hover{background:#e9f7f1;border-color:#96cbbb}
+ .caseDetail summary:hover{background-color:#e9f1fd;transform:translateY(-1px)}
+}
+:is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary)):not(:disabled,[aria-disabled=true]):active{
+ transform:translateY(0) scale(.98);filter:brightness(.96);box-shadow:none;transition-duration:.09s;
+}
+.caseDetail button:not(.officeSegments button):disabled{cursor:default}
+.journey{transition:background-color .18s ease}
+
+/* Reveal existing records in a short sequence; expand new/edit forms at their natural height. */
+@keyframes caseRecordArrival{
+ from{opacity:.45;transform:translateY(9px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@keyframes caseSessionUnfold{
+ from{grid-template-rows:0fr;opacity:.55}
+ to{grid-template-rows:1fr;opacity:1}
+}
+@keyframes caseSessionClip{
+ from,99%{overflow:hidden}
+ to{overflow:visible}
+}
+.caseRecordPanel:not([hidden])>.clientEditGrid,
+.caseRecordPanel:not([hidden])>label,
+.caseRecordPanel:not([hidden])>.recordSave,
+.caseRecordPanel:not([hidden]) .sessionHeading,
+.caseRecordPanel:not([hidden]) .sessionList>article{
+ animation:caseRecordArrival .28s cubic-bezier(.2,.7,.3,1) backwards;
+}
+.caseRecordPanel:not([hidden])>label{animation-delay:25ms}
+.caseRecordPanel:not([hidden])>.recordSave{animation-delay:45ms}
+.caseRecordPanel:not([hidden]) .sessionHeading{animation-delay:65ms}
+.caseRecordPanel:not([hidden]) .sessionList>article{animation-delay:85ms}
+.caseRecordPanel:not([hidden]) .sessionList>article:nth-child(2){animation-delay:110ms}
+.caseRecordPanel:not([hidden]) .sessionList>article:nth-child(n+3){animation-delay:135ms}
+.sessionFormReveal{display:grid;grid-template-rows:1fr;animation:caseSessionUnfold .32s cubic-bezier(.2,.7,.3,1) both}
+.sessionFormRevealBody{min-height:0;min-width:0;animation:caseSessionClip .32s linear}
+@media(prefers-reduced-motion:reduce){
+ :is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary),.journey){transition:none!important;transform:none!important}
+ .caseRecordPanel *,.sessionFormReveal,.sessionFormRevealBody{animation:none!important}
+}
