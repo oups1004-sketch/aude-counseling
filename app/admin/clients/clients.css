@@ -220,3 +220,14 @@ body:has(.caseDrawer[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
  .journeyPoint[aria-current=step]::after{animation:audeSoftPulse 3.6s ease-in-out infinite}
 }
+
+.caseHistory .historyRail,.caseHistory .historyRail button{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M7%2013V4a1.7%201.7%200%200%201%203.4%200v6q1.5-3%203.4-.5%202-1.8%203.3%201%203-1.4%203%202V16l-2%206H9L3%2014q-1-3%202-2l2%202Z%22%20fill%3D%22%23f3f6f8%22%20stroke%3D%22%23283944%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") 9 3,pointer}
+.caseHistory .historyRail[data-dragging=true] *{cursor:grabbing}
+.historyRail .journeyPoint>button{position:absolute;inset:0;z-index:3;background:transparent;border:0;padding:0;width:100%;height:100%;border-radius:10px}
+.historyRail .journeyPoint>button:focus-visible{outline:2px solid #925059;outline-offset:-3px}
+.historyRail .journeyPoint[data-missed=true] b{color:#ab4956}
+.historyRail .journeyPoint[data-missed=true]::after{width:12px;height:12px;border-color:#bf6370;background:linear-gradient(135deg,#fff 44%,#bf6370 45% 55%,#fff 56%)}
+.historyRail .journeyPoint::after{transition:transform 180ms,box-shadow 180ms}
+.historyRail .journeyPoint:is(:hover,:focus-within)::after{transform:scale(1.08);box-shadow:0 0 0 5px #5588df1c}
+.historyRail .journeyPoint[data-missed=true]:is(:hover,:focus-within)::after{box-shadow:0 0 0 5px #bf63701c}
+.historyNote{font-size:12px;line-height:1.6;color:#80444d;overflow-wrap:anywhere;padding:6px 12px;background:#fcf5f5;border-radius:8px}
