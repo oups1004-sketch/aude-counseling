@@ -21,60 +21,41 @@
 .casePage .sessionEditButton:disabled,.casePage .sessionControls button:disabled{opacity:.55;cursor:default}
 .casePage .sessionList .sessionForm{margin-top:12px;padding:12px 0 0}
 
-/* Client workspace only; segmented navigation and the history rail retain their existing effects. */
-:is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a)){
- transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,filter .18s ease,transform .18s cubic-bezier(.2,.7,.3,1);
-}
-.caseDetail summary{border-radius:8px;transition:background-color .18s ease,color .18s ease,transform .18s ease}
-.caseDetail :is(button:not(.officeSegments button,.historyRail button),summary,.consentLinks a,.examNext a,.hubActions a,.examTools>a):focus-visible,
-.caseDrawer .drawerTools button:focus-visible,.casePage .journeyTasks button:focus-visible{
- outline:2px solid #648fda;outline-offset:3px;
-}
-@media(hover:hover) and (pointer:fine){
- :is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a)):not(:disabled,[aria-disabled=true]):hover{
-  transform:translateY(-1px);filter:brightness(.98);box-shadow:0 3px 10px #253d6220;
- }
- .casePage.caseDetail .caseActions button.caseSave:not(:disabled):hover{background:#1d51a8;border-color:#1d51a8;box-shadow:0 4px 12px #245fc033}
- .casePage.caseDetail .caseActions button[data-state="휴식"]:not(:disabled):hover{background:#fff8eb;color:#8c641f;border-color:#e8d3a7}
- .casePage.caseDetail .caseActions button[data-state="종결"]:not(:disabled):hover{background:#fff1f2;border-color:#dca6af}
- .casePage.caseDetail .caseActions button[data-state="진행"]:not(:disabled):hover{background:#e9f7f1;border-color:#96cbbb}
- .caseDetail summary:hover{background-color:#e9f1fd;transform:translateY(-1px)}
-}
-:is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary)):not(:disabled,[aria-disabled=true]):active{
- transform:translateY(0) scale(.98);filter:brightness(.96);box-shadow:none;transition-duration:.09s;
-}
-.caseDetail button:not(.officeSegments button):disabled{cursor:default}
-.journey{transition:background-color .18s ease}
 
-/* Reveal existing records in a short sequence; expand new/edit forms at their natural height. */
-@keyframes caseRecordArrival{
- from{opacity:.45;transform:translateY(9px)}
- to{opacity:1;transform:translateY(0)}
+/* Keep the outer track mounted for both directions. */
+.caseDetail .caseFold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .25s cubic-bezier(.4,0,.2,1),opacity .17s ease}
+.caseDetail .caseFold[data-open=true]{grid-template-rows:1fr;opacity:1;transition:grid-template-rows .35s cubic-bezier(.22,.7,.27,1),opacity .23s ease}
+.caseDetail .caseFold>div{min-width:0;min-height:0;overflow:hidden}
+.caseDetail .caseText{margin:16px 0;border-radius:14px;background:#f7faff}
+.caseDetail .caseTextBody{padding:1px 14px 14px}
+.casePage.caseDetail .caseTextToggle{display:flex;align-items:center;gap:9px;width:100%;padding:14px;background:#f7faff;color:#305787;font:600 14px/1.4 system-ui;border:1px solid #dbe3ef;border-radius:14px}
+.casePage.caseDetail .sessionHeading .newSessionToggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:116px;min-height:42px;white-space:nowrap}
+.caseDetail :is(.caseTextToggle,.newSessionToggle) svg{transition:transform .25s ease}
+.caseDetail .caseTextToggle svg:last-child{margin-left:auto}
+.caseDetail .caseTextToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.caseDetail .newSessionToggle[aria-expanded=true] svg{transform:rotate(45deg)}
+.casePage.caseDetail .sessionHeading .newSessionToggle[aria-expanded=true]{background:#ebf2ff;color:#2359ad;border-color:#ccdfff}
+
+/* A single press scale, independent of the office tab controls. */
+.officeFrame :is(.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary)){
+ transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,translate .15s,scale .15s,filter .15s;
 }
-@keyframes caseSessionUnfold{
- from{grid-template-rows:0fr;opacity:.55}
- to{grid-template-rows:1fr;opacity:1}
+.officeFrame :is(.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary)):focus-visible{outline:2px solid #5686d1;outline-offset:2px}
+@media(hover:hover) and (pointer:fine){
+ .officeFrame :is(.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary)):not(:disabled,[aria-disabled=true]):hover{
+  cursor:pointer;translate:0 -2px;scale:1;transform:none;box-shadow:0 4px 10px #1c3b6926;filter:brightness(.96)
+ }
+ .officeFrame .caseDetail .caseActions button[data-state="휴식"]:enabled:hover{background:#ffebbc;color:#7c4a09;border-color:#e6b85d}
+ .officeFrame .caseDetail .caseActions button[data-state="종결"]:enabled:hover{background:#ffdee2;color:#a62639;border-color:#e7a0a9}
+ .officeFrame .caseDetail .caseActions button[data-state="진행"]:enabled:hover{background:#d2f3e5;color:#146049;border-color:#82c8b1}
+ .officeFrame .caseDetail .caseSheet :is(.caseSave,.workspacePrimary,.newSessionToggle[aria-expanded=false]):enabled:hover{background:#194eab;color:white;box-shadow:0 4px 12px #245fc03b}
+ .officeFrame .caseDetail .caseTextToggle:hover{background:#e6f0ff;border-color:#b6ceef}
+ .caseDetail .caseTextToggle:hover svg:first-child{transform:rotate(-8deg) scale(1.08)}
 }
-@keyframes caseSessionClip{
- from,99%{overflow:hidden}
- to{overflow:visible}
+.officeFrame :is(.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary)):not(:disabled,[aria-disabled=true]):active{
+ translate:0 0;scale:.97;transform:none;filter:brightness(.9);box-shadow:inset 0 1px 3px #15305a26;transition-duration:.065s
 }
-.caseRecordPanel:not([hidden])>.clientEditGrid,
-.caseRecordPanel:not([hidden])>label,
-.caseRecordPanel:not([hidden])>.recordSave,
-.caseRecordPanel:not([hidden]) .sessionHeading,
-.caseRecordPanel:not([hidden]) .sessionList>article{
- animation:caseRecordArrival .28s cubic-bezier(.2,.7,.3,1) backwards;
-}
-.caseRecordPanel:not([hidden])>label{animation-delay:25ms}
-.caseRecordPanel:not([hidden])>.recordSave{animation-delay:45ms}
-.caseRecordPanel:not([hidden]) .sessionHeading{animation-delay:65ms}
-.caseRecordPanel:not([hidden]) .sessionList>article{animation-delay:85ms}
-.caseRecordPanel:not([hidden]) .sessionList>article:nth-child(2){animation-delay:110ms}
-.caseRecordPanel:not([hidden]) .sessionList>article:nth-child(n+3){animation-delay:135ms}
-.sessionFormReveal{display:grid;grid-template-rows:1fr;animation:caseSessionUnfold .32s cubic-bezier(.2,.7,.3,1) both}
-.sessionFormRevealBody{min-height:0;min-width:0;animation:caseSessionClip .32s linear}
 @media(prefers-reduced-motion:reduce){
- :is(.casePage.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary),.journey){transition:none!important;transform:none!important}
- .caseRecordPanel *,.sessionFormReveal,.sessionFormRevealBody{animation:none!important}
+ .officeFrame :is(.caseDetail button:not(.officeSegments button,.historyRail button),.caseDrawer .drawerTools button,.casePage .journeyTasks button,.caseDetail :is(.consentLinks a,.examNext a,.hubActions a,.examTools>a,summary,.caseFold,.caseTextToggle svg,.newSessionToggle svg)){transition:none!important;translate:none!important;scale:none!important}
+ .caseDetail .caseTextToggle:hover svg:first-child{transform:none}
 }

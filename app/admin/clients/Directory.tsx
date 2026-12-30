@@ -5,7 +5,7 @@ import OfficeSegments from '../OfficeSegments'
 import ScrollList from '../ScrollList'
 
 import {createContext,useContext,useRef} from 'react'
-import {Maximize2,Minimize2,X} from 'lucide-react'
+import {Maximize2,Minimize2,Plus,X} from 'lucide-react'
 const labels=['기본정보','신청서','상담기록','심리검사','수납 내역']
 const detailTabs=labels
 import './case-actions.css'
@@ -324,11 +324,13 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   const [memo] = useState(client.memo || "");
   const [assessmentDirty, setAssessmentDirty] = useState(false);
   function close() { if (!busy && (!(dirty) || confirm("저장하지 않은 내용을 버릴까요?"))) onClose(); }
+  const [draftKey,resetDraft]=useState(0)
   const [editingSession,setEditingSession]=useState<string|null>(null)
   const [sessionNotice,setSessionNotice]=useState('')
   const records=[...client.sessions].sort((a,b)=>b.sessionNo-a.sessionNo||b.date.localeCompare(a.date))
   function openSession(id:string|null){
     if(busy||sessionDirty&&!confirm("작성 중인 회기 기록을 지울까요?"))return
+    if(id==='new')resetDraft(k=>k+1)
     mark(false);setSessionNotice('');setEditingSession(id)
   }
 
@@ -366,13 +368,13 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
   }
   function sessionForm(original?:SessionRecord){
     const next=Math.max(0,...records.map(r=>Number(r.sessionNo)||0))+1
-    return <div key={original?.id||'new'} className="sessionFormReveal"><div className="sessionFormRevealBody"><form onChange={()=>mark(true)} className="sessionForm" onSubmit={e=>void saveSession(e,original)}>
+    return <form key={original?.id??draftKey} onChange={()=>mark(true)} className="sessionForm" onSubmit={e=>void saveSession(e,original)}>
       <label>회기<input name="sessionNo" type="number" min="1" max="999" required defaultValue={original?.sessionNo??next}/></label>
       <label>상담일<input name="date" type="date" required defaultValue={original?.date||seoulDate()}/></label>
       <label className="wide">회기 요약<textarea name="summary" rows={5} required maxLength={8000} defaultValue={original?.summary||''} placeholder="주요 호소, 상담 내용, 관찰 등을 기록"/></label>
       <label className="wide">다음 회기 계획<textarea name="nextPlan" rows={3} maxLength={4000} defaultValue={original?.nextPlan||''}/></label>
       <div className="sessionControls wide"><button type="button" disabled={busy} onClick={()=>openSession(null)}>닫기</button><button type="submit" className="workspacePrimary" disabled={busy}>{busy?'저장 중…':original?'수정 저장':'회기 저장'}</button></div>
-    </form></div></div>
+    </form>
   }
 
   return <main className="casePage caseDetail" data-office-dirty={dirty} data-office-busy={busy}>
@@ -389,7 +391,7 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
     <div className="clientEditGrid"><label>이름<input value={name} onChange={(e) => setName(e.target.value)} /></label><label>연락처<input value={contact} onChange={(e) => setContact(e.target.value)} /></label><label>다음 상담<input readOnly value={formatDateTime(client.nextSessionAt)} /></label>{["내담자 번호","성별","나이","거주지","진행 회기"].map((label,i)=><label key={label}>{label}<input readOnly value={i===4?client.sessionCount+"회기":ctx.meta?.[i]||(i===0?client.clientCode:"—")}/></label>)}</div>
     {tab==="기본정보"&&<CaseHistory client={client} signature={ctx.signature}/>}
     <div className="caseActions">{statuses.filter(v=>v!==status).map(v=><button key={v} data-state={v} disabled={busy} onClick={()=>transition(v)}>{v==='진행'?'상담 재개':v}</button>)}<button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
-    <QuickText key={client.id} name={client.name} phone={client.contact}/>
+    <QuickText expandable key={client.id} name={client.name} phone={client.contact}/>
     {ctx.initialTab==='files'&&ctx.filesAction&&<details className="caseShared" open={files} onToggle={e=>setFiles(e.currentTarget.open)}><summary>공유 파일</summary><CasePapers active={files} loadAction={ctx.filesAction}/></details>}
     </div>
     <div hidden={tab!=="신청서"}>{ctx.papersAction?<CasePapers active={tab==="신청서"} loadAction={ctx.papersAction}/>:<p>연결된 회원 신청서가 없습니다.</p>}</div>
@@ -403,13 +405,15 @@ function ClientModal({ ctx,client, busy, setBusy, onClose, onSaved, onAssessment
         {!!c.due&&<p>미수납 {c.due.toLocaleString()}원</p>}
       </section>)}
     </div>
-    <div className="caseRecordPanel" hidden={tab!=="상담기록"}><div className="clientEditGrid"><label className="wide">상담 목표<textarea value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label></div>
+    <div hidden={tab!=="상담기록"}><div className="clientEditGrid"><label className="wide">상담 목표<textarea value={goal} maxLength={2000} onChange={e=>setGoal(e.target.value)}/></label></div>
     <label style={{display:"grid",gap:8,margin:"20px 0"}}>주요 호소문제<textarea rows={3} maxLength={4000} value={complaint} onChange={e=>setComplaint(e.target.value)}/></label>
     <div className="caseActions recordSave"><button className="caseSave" disabled={busy} onClick={save}>변경사항 저장</button></div>
     <div className="sessionSection">
-      <div className="sessionHeading"><h3>회기 기록 <span>{records.length}</span></h3><button type="button" disabled={busy} onClick={()=>openSession(editingSession==='new'?null:'new')}>+ 회기 기록</button></div>
+      <div className="sessionHeading"><h3>회기 기록 <span>{records.length}</span></h3><button type="button" className="newSessionToggle" aria-expanded={editingSession==='new'} disabled={busy} onClick={()=>openSession(editingSession==='new'?null:'new')}><Plus size={17} aria-hidden="true"/>{editingSession==='new'?'작성 닫기':'회기 기록'}</button></div>
       {sessionNotice&&<p className="sessionFeedback" role="status">{sessionNotice}</p>}
-      {editingSession==='new'&&sessionForm()}
+      <div className="caseFold" data-open={editingSession==='new'} inert={editingSession!=='new'}>
+        <div>{draftKey>0&&sessionForm()}</div>
+      </div>
       <div className="sessionList">{records.map(session=><article key={session.id}>
         <div className="sessionCardHeader"><b>{session.sessionNo}회기</b><span>{session.date}</span><button type="button" className="sessionEditButton" disabled={busy} onClick={()=>openSession(editingSession===session.id?null:session.id)}>{editingSession===session.id?'닫기':'수정'}</button></div>
         {editingSession===session.id?sessionForm(session):<><p>{session.summary||"요약 없음"}</p>{session.nextPlan&&<small>다음 계획 · {session.nextPlan}</small>}</>}
