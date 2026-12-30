@@ -169,8 +169,7 @@ export async function GET(request: Request) {
         recent:counseling.filter(r=>r.data.status==='완료'&&r.data.startAt).sort((a,b)=>Date.parse(a.data.startAt!)-Date.parse(b.data.startAt!)).slice(-3).map(({data})=>({date:data.startAt,no:data.sessionNo})),
         reserved:next?.data.startAt,
         interpreted:own.filter(r=>r.data.kind==='해석상담'&&r.data.status==='완료').map(r=>r.data.startAt).sort().at(-1),
-        sent:item.assessments.filter(a=>a&&!a.deletedAt&&a.status!=='발송 전'&&a.date).map(a=>a.date).sort().at(-1),
-        paid:balances.get(id)==='수납 완료'?operations.filter(r=>r.data.clientId===id&&r.data.type==='aude-charge'&&!r.data.archived).flatMap(r=>(r.data.payments||[]).filter(p=>!p.voided).map(p=>p.date)).sort().at(-1):undefined
+        sent:item.assessments.filter(a=>a&&!a.deletedAt&&a.status!=='발송 전'&&a.date).map(a=>a.date).sort().at(-1)
       }:undefined
       const milestones:{label:string;date:string;note?:string}[]=[]
       if(detail){
@@ -209,15 +208,6 @@ export async function GET(request: Request) {
           if(!a||a.deletedAt)continue
           for(const [label,date] of [['검사 발송',a.status==='발송 전'?null:a.date],['검사 완료',a.completedDate],['결과 전달',a.reportSentDate]]){
             if(date&&!testsSeen.has(label+date)){add(label,date);testsSeen.add(label+date)}
-          }
-        }
-        const paidSeen=new Set<string>()
-        for(const {data:d} of operations){
-          if(d.type!=='aude-charge'||d.clientId!==id||d.archived)continue
-          for(const p of d.payments||[]){
-            if(p.voided||p.batchId&&paidSeen.has(p.batchId+p.direction))continue
-            if(p.batchId)paidSeen.add(p.batchId+p.direction)
-            add(p.direction==='refund'?'환불':'수납',p.date)
           }
         }
         milestones.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))

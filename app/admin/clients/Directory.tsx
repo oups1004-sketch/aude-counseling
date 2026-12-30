@@ -25,7 +25,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 type SessionRecord = { id: string; date: string; sessionNo: number; summary: string; nextPlan: string };
 type HistoryData={
  profile?:{age?:number;gender?:string;region?:string;joined?:string;code?:string;requested?:string;signed?:string}
- applied?:string;registered?:string;reserved?:string;recent?:{date:string;no?:number}[];sent?:string;interpreted?:string;paid?:string
+ applied?:string;registered?:string;reserved?:string;recent?:{date:string;no?:number}[];sent?:string;interpreted?:string
 }
 function stamp(value?:string,full=false){
  if(!value)return ''
@@ -49,12 +49,10 @@ function progress(c:Client){
    add(h.applied?'신청':'등록',h.applied||h.registered)
    if(!exam&&m?.requested)add('동의 요청',m.requested)
    if(!exam&&m?.signed)add('서명 완료',m.signed)
-   if(h.paid)add('수납 완료',h.paid)
    steps.sort((a,b)=>Date.parse(a.date!)-Date.parse(b.date!))
  }
  if(exam){
    if(h.sent)add('검사 발송',h.sent)
-   if(h.paid&&h.sent)steps.sort((a,b)=>Date.parse(a.date!)-Date.parse(b.date!))
    if(c.examDate)add('해석 예정',c.examDate)
    else if(c.examStage==='해석 완료'||(!c.examStage&&h.interpreted))add('해석 완료',h.interpreted)
    else add(c.examStage||'검사 대기')
