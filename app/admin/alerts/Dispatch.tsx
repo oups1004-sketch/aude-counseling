@@ -7,7 +7,7 @@ import type {Template} from './templates'
 import {alerts,ordered} from '../../lib/alert-ids'
 import {fields,usable} from './fields'
 type Member={preview?:boolean;name:string;phone:string;case_no:string;linked_case?:string;slots:string[]}
-type Row={date:string;to:string;type:string;code:string;manual:boolean;template?:string;detail?:string;reason?:string;replacement?:boolean}
+type Row={groupId?:string;messageId?:string;date:string;to:string;type:string;code:string;manual:boolean;template?:string;detail?:string;reason?:string;replacement?:boolean}
 const modes=['ata','sms']
 const names=['알림톡','문자']
 const digits=(s:string)=>s.replace(/\D/g,'')
@@ -45,6 +45,17 @@ export default function Dispatch(){
  const ready=valid&&(mode?!!text.trim()&&text.length<=(1000):!!t&&keys.every(k=>values[k]?.trim()))
  function balance(){request('balance').then(d=>C(typeof d.balance==='number'?d.balance.toLocaleString('ko-KR')+'원':d.error||'조회 불가'))}
  useEffect(()=>{balance();request('members').then(d=>{setMembersLoading(false);if(Array.isArray(d.members))L(d.members);else N('회원 조회 실패 · 번호를 직접 입력해 주세요.')})},[])
+ const [revision,refresh]=useState(0)
+ const [result,report]=useState('')
+ async function retry(row:Row){
+  if(lock.current||!confirm('•••• '+row.to+' 번호로 기존 내용을 다시 보낼까요?\n유료 1건 · 알림톡은 문자 대체 없이 발송합니다.\n 이전 안내가 아직 유효한지 확인해 주세요.'))return
+  lock.current=true;B(true);report('최신 상태 확인 중…')
+  try{
+   const r=await request('retry',{groupId:row.groupId,messageId:row.messageId})
+   report(r.accepted?'재발송을 접수했어요. 새 내역에서 결과를 확인해 주세요.':r.error||'발송 결과를 확인해 주세요.')
+   refresh(n=>n+1);balance()
+  }finally{lock.current=false;B(false)}
+ }
  useEffect(()=>{if(tab!==2)return
  let live=true
  R([])
@@ -71,7 +82,7 @@ export default function Dispatch(){
  }
  void load()
  return ()=>{live=false}
- },[tab])
+ },[tab,revision])
  function choose(key:string){I(key);M(0);T(0);F(false);V(who?{이름:who.name}:{});N('')}
  async function send(){
  if(!ready||lock.current||!confirm([who?.preview?'테스트 회원 · 실제 번호로 발송됩니다.':'',who?.name||'',to,names[mode],preview,fallback&&!mode?'실패 시 문자 대체발송':'','유료 메시지 1건을 발송할까요?'].filter(Boolean).join('\n\n')))return
@@ -85,7 +96,7 @@ export default function Dispatch(){
  return <main className="audeAlerts" data-office-busy={busy}>
  <header><h1>발송 관리</h1><span><Wallet size={16}/> 솔라피 잔액 <b>{cash}</b></span></header>
  {tab!==2&&tabs}
- {tab===1?loading?<p role="status">템플릿 조회 중…</p>:<>{error&&<p role="alert">{error}</p>}<AlertTemplates items={items} choose={choose}/></>:tab===2?<History tabs={tabs} notice={history} rows={rows} items={items}/>:<div className="compose">
+ {tab===1?loading?<p role="status">템플릿 조회 중…</p>:<>{error&&<p role="alert">{error}</p>}<AlertTemplates items={items} choose={choose}/></>:tab===2?<History retry={retry} busy={busy} tabs={<>{tabs}<button type="button" disabled={busy} onClick={()=>{report('');refresh(n=>n+1);balance()}}>상태 확인</button><span role="status">{result}</span></>} notice={history} rows={rows} items={items}/>:<div className="compose">
  <fieldset disabled={busy}>
  <label>받는 사람<button type="button" className="receiver" onClick={()=>{S('');picker.current?.showModal()}}>{who?(who.preview?'[테스트] ':'')+who.name+' · '+who.phone:q||'회원 검색 또는 번호 직접 입력'} <span>⌄</span></button></label>
  <dialog ref={picker} className="receiverDialog" aria-label="받는 사람 선택">
@@ -111,7 +122,7 @@ export default function Dispatch(){
  </main>
 }
 
-function History({tabs,notice,rows,items}:{tabs:React.ReactNode;notice:string;rows:Row[],items:Template[]}){
+function History({tabs,notice,rows,items,retry,busy}:{retry:(row:Row)=>void;busy:boolean;tabs:React.ReactNode;notice:string;rows:Row[],items:Template[]}){
  const [term,search]=useState(''),[channel,filter]=useState(''),[status,setStatus]=useState('')
  const [page,setPage]=useState(0)
  const bar=useRef<HTMLDivElement>(null)
@@ -152,7 +163,10 @@ function History({tabs,notice,rows,items}:{tabs:React.ReactNode;notice:string;ro
  <summary className="logLine"><small>{new Date(r.date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</small>
  <em data-kind={kind}>{kind}</em><span>•••• {r.to}</span><strong>{label||body||'본문 미제공'}</strong>
  <small>{r.replacement?'대체발송':r.manual?'직접':'—'}</small><b data-state={state}>{state}</b></summary>
- <article><small>{r.type} · {r.reason||r.code}</small><p>{body||'인증 정보 보호 또는 본문 미제공'}</p></article>
+ <article><small>{r.type} · {r.reason||r.code}</small><p>{body||'인증 정보 보호 또는 본문 미제공'}</p>
+ {(state==='대기'||state==='실패')&&body&&(r.type==='ATA'||r.manual)&&!r.replacement&&r.template!==alerts.otp.id&&['ATA','SMS','LMS'].includes(r.type)&&
+ (r.groupId&&r.messageId?<button type="button" disabled={busy} style={{borderRadius:8,padding:'8px 16px',background:'#2559aa',color:'white'}} onClick={()=>retry(r)}>재발송</button>:<small>재발송하려면 중계 서버 업데이트가 필요합니다.</small>)}
+ </article>
  </details>)}
  {pages>1&&<div className="logPages">
  <button disabled={!page} onClick={()=>move(page-1)}>이전</button>

@@ -10,6 +10,11 @@ if src.count(marker)!=1 or src.count(post)!=1 or '/v1/templates' not in src:
 addition = '''    def office_request(self):
         import hashlib, threading
         route = {("GET","/v1/office/balance"):"/cash/v1/balance",("GET","/v1/office/history"):"/messages/v4/list?limit=50",("POST","/v1/office/send"):"/messages/v4/send-many/detail"}.get((self.command,self.path))
+        import re
+        gid=self.headers.get("X-Aude-Cursor","")
+        if self.command=="GET" and re.fullmatch(r"G[A-Za-z0-9]{10,63}",gid):
+            if self.path=="/v1/office/group": route="/messages/v4/groups/"+gid
+            if self.path=="/v1/office/original": route="/messages/v4/list?limit=2&groupId="+gid
         if not route or not self.authorized():
             return self.reply(403,{})
         if self.path.endswith("/history"):
@@ -33,6 +38,19 @@ addition = '''    def office_request(self):
                 messages=json.loads(body)["messages"]
                 if len(messages)!=1:
                     return self.reply(400,{})
+                retry=messages[0].get("customFields",{}).get("retryOf")
+                if retry:
+                    if not re.fullmatch(r"M[A-Za-z0-9]{10,63}",retry): return self.reply(400,{})
+                    import os
+                    # Atomic claim survives service restarts. Never replay uncertain deliveries.
+                    directory="/tmp/aude-office-retries"
+                    try: os.mkdir(directory,0o700)
+                    except FileExistsError: pass
+                    if os.path.islink(directory) or os.stat(directory).st_uid!=os.geteuid() or os.stat(directory).st_mode & 0o077:
+                        return self.reply(503,{})
+                    try:
+                        with open(directory+"/"+retry,"x"): pass
+                    except FileExistsError: return self.reply(409,{})
                 key=hashlib.sha256(body).hexdigest()
                 with OFFICE_LOCK:
                     now=time.monotonic()
@@ -49,7 +67,7 @@ addition = '''    def office_request(self):
             data=json.loads(res.read(2097152))
             if self.path.endswith("/history"):
                 rows=data.get("messageList",{})
-                data={"nextKey":data.get("nextKey") or None,"rows":[dict(detail=(None if ("인증" in str(m.get("text")) or "KA01TP221027002252645FPwAcO9SguY" in str(m) or "OTP" in str(m.get("text")).upper()) else m.get("text")),reason=m.get("reason"),replacement=m.get("replacement"),to=str(m.get("to",""))[-4:],type=m.get("type"),date=m.get("dateCreated"),code=m.get("statusCode"),manual=(m.get("customFields") or {}).get("source")=="office",template=(m.get("kakaoOptions") or {}).get("templateId")) for m in (rows.values() if isinstance(rows,dict) else rows)]}
+                data={"nextKey":data.get("nextKey") or None,"rows":[dict(groupId=m.get("groupId"),messageId=m.get("messageId") or m.get("_id"),detail=(None if ("인증" in str(m.get("text")) or "KA01TP221027002252645FPwAcO9SguY" in str(m) or "OTP" in str(m.get("text")).upper()) else m.get("text")),reason=m.get("reason"),replacement=m.get("replacement"),to=str(m.get("to",""))[-4:],type=m.get("type"),date=m.get("dateCreated"),code=m.get("statusCode"),manual=(m.get("customFields") or {}).get("source")=="office",template=(m.get("kakaoOptions") or {}).get("templateId")) for m in (rows.values() if isinstance(rows,dict) else rows)]}
             return self.reply(200,data)
         except (OSError,ValueError,KeyError,TypeError,AttributeError,http.client.HTTPException):
             return self.reply(502,{})
