@@ -4,8 +4,8 @@ import {requestCode,confirmPhone} from "./actions";
 import {formatPhoneInput} from "./phone-format";
 import {contactValue,type Channel} from "./contact";
 
-type Props={phoneOnly?:boolean;channels:Record<Channel,boolean>;reset:boolean;preview:boolean;initialValue?:string;legacy?:boolean};
-export default function PhoneField({phoneOnly,channels,reset,preview,initialValue="",legacy}:Props) {
+type Props={onVerified?:(ok:boolean)=>void;phoneOnly?:boolean;channels:Record<Channel,boolean>;reset:boolean;preview:boolean;initialValue?:string;legacy?:boolean};
+export default function PhoneField({onVerified,phoneOnly,channels,reset,preview,initialValue="",legacy}:Props) {
   const [channel,setChannel]=useState<"sms"|"kakao">(channels.kakao?"kakao":"sms");
   const [number,setNumber]=useState((contactValue("sms",initialValue)||"").replace(/^(010)(\d{4})(\d{4})$/,"$1-$2-$3"));
   const [address,setAddress]=useState("");
@@ -27,7 +27,7 @@ export default function PhoneField({phoneOnly,channels,reset,preview,initialValu
       count(left);
       if(!left){
         until(0);
-        if(grant){approve("");setTicket("");setNote("인증 유효시간이 지났어요. 다시 인증해 주세요.");}
+        if(grant){onVerified?.(false);approve("");setTicket("");setNote("인증 유효시간이 지났어요. 다시 인증해 주세요.");}
       }
     };
     tick();
@@ -43,7 +43,7 @@ export default function PhoneField({phoneOnly,channels,reset,preview,initialValu
   useEffect(()=>{
     phone.current?.setCustomValidity(verify&&!grant?"휴대전화 인증을 완료해 주세요.":"");
   },[verify,grant,number]);
-  function clear(){setTicket("");setNote("");setCode("");until(0);count(0);approve("");}
+  function clear(){if(grant)onVerified?.(false);setTicket("");setNote("");setCode("");until(0);count(0);approve("");}
   async function send(){
     setBusy(true);setNote("");
     const start=Date.now();
@@ -52,18 +52,18 @@ export default function PhoneField({phoneOnly,channels,reset,preview,initialValu
     if(id){setTicket(id);setCode("");count(180);until(start+180000);}
     else setNote("발송하지 못했어요. 번호를 확인하고 1분 뒤 다시 시도해 주세요.");
   }
-  async function confirm(){
-    if(pending||!ticket||!seconds||code.length!==6)return;
+  async function confirm(digits=code){
+    if(pending||!ticket||!seconds||digits.length!==6)return;
     check(true);setNote("");
     const start=Date.now();
-    const proof=await confirmPhone(channel,value,ticket,code,reset,legacy).catch(()=>"");
+    const proof=await confirmPhone(channel,value,ticket,digits,reset,legacy).catch(()=>"");
     check(false);
     if(proof==="duplicate"){
       setTicket("");setCode("");until(0);
       setNote("이미 가입된 휴대전화 번호예요. 로그인해 주세요.");
       return;
     }
-    if(proof){approve(proof);until(start+180000);setCode("");}
+    if(proof){onVerified?.(true);approve(proof);until(start+180000);setCode("");}
     else {setNote("인증번호를 확인해 주세요. 계속 실패하면 새 번호를 받아 주세요.");otp.current?.select();}
   }
   return <>
@@ -73,11 +73,11 @@ export default function PhoneField({phoneOnly,channels,reset,preview,initialValu
         <label key={option}>
           <input type="radio" name="channel" value={option} checked={channel===option}
             onChange={()=>{setChannel(option);clear();}}/>
-          <span>{option==="sms"?"문자 메시지":"카카오 알림톡"}</span>
+          <span>{option==="sms"?"문자 메시지":"카카오톡"}</span>
         </label>
       )}</div>
     </fieldset>:<input type="hidden" name="channel" value={channel}/>}
-    <div className="phoneBlock">
+    <div className="phoneBlock" data-start={onVerified&&!ticket&&!grant?"yes":undefined}>
       <label htmlFor="authContact">휴대전화 번호</label>
       <div className="phoneRow">
         <input ref={phone} id="authContact" name="phone" type="tel" autoComplete="tel-national" required maxLength={13}
@@ -103,11 +103,11 @@ export default function PhoneField({phoneOnly,channels,reset,preview,initialValu
         <label htmlFor="otpCode">인증번호</label>
         <div className="phoneRow">
           <input id="otpCode" ref={otp} type="text" inputMode="numeric" autoComplete="one-time-code"
-            maxLength={6} placeholder="숫자 6자리" value={code} readOnly={pending||!seconds}
-            onChange={e=>{setCode(e.target.value.replace(/[^0-9]/g,""));setNote("")}}
+            maxLength={6} placeholder="6자리" value={code} readOnly={pending||!seconds}
+            onChange={e=>{const digits=e.target.value.replace(/[^0-9]/g,"");setCode(digits);setNote("");if(onVerified&&digits.length===6)void confirm(digits)}}
             onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void confirm()}}}/>
           <span className="otpClock" role="timer">{String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")}</span>
-          <button type="button" disabled={pending||code.length!==6||!seconds} onClick={confirm}>{checking?"확인 중…":"인증하기"}</button>
+          <button type="button" disabled={pending||code.length!==6||!seconds} onClick={()=>confirm()}>{checking?"확인 중…":"인증하기"}</button>
         </div>
       </div>}
       {verify&&<input type="hidden" name="grant" value={grant}/>}
