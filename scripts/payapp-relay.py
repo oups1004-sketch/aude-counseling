@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 HEX = re.compile(r"[a-f0-9]{64}")
 NUM = re.compile(r"[1-9][0-9]{0,19}")
@@ -62,6 +62,9 @@ def db_connect(path):
 
 def init_db(path):
     with db_connect(path) as c:
+        c.execute("""CREATE TABLE IF NOT EXISTS cancellations (
+          intent TEXT, baseline INTEGER, amount INTEGER, result TEXT, created TEXT,
+          PRIMARY KEY(intent,baseline))""")
         c.execute("""CREATE TABLE IF NOT EXISTS intents (
           id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, noncehash TEXT NOT NULL,
           amount INTEGER NOT NULL, state TEXT NOT NULL, mul_no TEXT UNIQUE,
@@ -153,6 +156,39 @@ def request_intent(values, token, dbpath, payload, send=call_api):
     except (OSError, ValueError, sqlite3.Error, http.client.HTTPException, TypeError, KeyError):
         pass
     return 502, {"state":"unknown","error":"reconcile_before_retry"}
+
+
+def cancel_intent(values, dbpath, payload, send=call_api):
+    ident, base, amount = (payload.get(k) for k in ("id","refunded","amount"))
+    if not isinstance(ident,str) or not UUID.fullmatch(ident) or type(base)!=int or type(amount)!=int:
+        return 400, {}
+    with db_connect(dbpath) as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT * FROM intents WHERE id=?", (ident,)).fetchone()
+        if not row or row["state"]!="accepted" or not row["mul_no"]:
+            return 409, {}
+        total=row["amount"]
+        if not ((base==-1 and amount==0) or (0<=base<total and 0<amount<=total-base)):
+            return 400, {}
+        now=datetime.datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y%m%d%H%M%S")
+        # One attempt per verified ledger balance, even across crashes or timeouts.
+        if c.execute("INSERT OR IGNORE INTO cancellations VALUES(?,?,?,'pending',?)",
+                     (ident,base,amount,now)).rowcount!=1:
+            return 409, {"state":"check"}
+    fields={"cmd":"paycancel","userid":values["PAYAPP_USER_ID"],"linkkey":values["PAYAPP_LINK_KEY"],
+            "requestdate":now,"hash":signature(values,now),"mul_no":row["mul_no"],
+            "cancelmemo":"결제 요청 철회" if base==-1 else "센터 환불 처리"}
+    if base==-1:
+        fields["cancelmode"]="ready"
+    elif amount<total:
+        fields.update(partcancel="1",cancelprice=str(amount))
+    else:
+        fields["partcancel"]="0"
+    result=send(fields)
+    state={"1":"accepted","0":"rejected"}.get(result.get("state"),"unknown")
+    with db_connect(dbpath) as c:
+        c.execute("UPDATE cancellations SET result=? WHERE intent=? AND baseline=?", (state,ident,base))
+    return (200 if state=="accepted" else 422 if state=="rejected" else 502), {"state":state}
 
 
 def verify_feedback(values, dbpath, fields):
@@ -253,7 +289,11 @@ class Relay(BaseHTTPRequestHandler):
             if self.path == "/payapp/request":
                 if self.headers.get_content_type()!="application/json":
                     return self.reply(415,{"error":"content_type"})
-                status,data=request_intent(self.server.values,self.server.token,self.server.dbpath,json.loads(body))
+                payload=json.loads(body)
+                if isinstance(payload,dict) and payload.get("action")=="cancel":
+                    status,data=cancel_intent(self.server.values,self.server.dbpath,payload)
+                else:
+                    status,data=request_intent(self.server.values,self.server.token,self.server.dbpath,payload)
                 return self.reply(status,data)
             if self.headers.get_content_type()!="application/x-www-form-urlencoded":
                 return self.reply(415,{"error":"content_type"})

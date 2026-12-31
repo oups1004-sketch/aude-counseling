@@ -22,7 +22,7 @@ async function relay(path:'health'|'request',payload?:object){
  return fetch(base+'/'+path,{method:payload?'POST':'GET',headers:{'X-Aude-PayApp-Token':token,'Content-Type':'application/json'},...(payload?{body:JSON.stringify(payload)}:{}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(payload?18000:6000)})
 }
 export async function payappHealth(){
- try{const r=await relay('health'),h=await r.json();return {ready:r.ok&&h.ready===true,live:r.ok&&h.live===true,enabled:payappEnabled()}}catch{return {ready:false,live:false,enabled:payappEnabled()}}
+ try{const r=await relay('health'),h=await r.json();return {cancelSupported:r.ok&&h.version==="1.1.0",ready:r.ok&&h.ready===true,live:r.ok&&h.live===true,enabled:payappEnabled()}}catch{return {cancelSupported:false,ready:false,live:false,enabled:payappEnabled()}}
 }
 export async function inspectPayment(row:OperationRow){
  const h=await payappHealth()
@@ -57,4 +57,21 @@ export async function memberPaymentLinks(memberId:string){
   const list=await (await db('/rest/v1/aude_payapp_intents?select=charge_id,pay_url&member_id=eq.'+memberId+'&state=eq.requested')).json() as {charge_id:string;pay_url:string}[]
   return new Map(list.filter(r=>providerLink(r.pay_url)).map(r=>[r.charge_id,r.pay_url]))
  }catch{return new Map<string,string>()}
+}
+
+export async function cancelPayment(id:string,version:number,action:unknown,amount:number,intent:string){
+ const row=await getOperation(id),d=row.data,p=d.payapp
+ if(d.type!=='aude-charge'||d.archived||d.version!==version||!p||p.id!==intent||p.amount!==d.amount||!Number.isSafeInteger(amount))throw Error('최신 결제 내역을 확인해 주세요.')
+ const t=chargeTotals(d)
+ if(action==='withdraw'){
+  if(p.state!=='requested'||amount!==0||t.received!==0)throw Error('미결제 요청만 취소할 수 있어요.')
+ }else if(action!=='refund'||!['paid','partial'].includes(p.state)||t.received!==p.amount||amount<=0||amount>t.net||!d.payments?.some(r=>r.id===p.id&&r.provider==='payapp'&&!r.voided&&r.direction==='receipt'&&r.amount===p.amount)){
+  throw Error('환불 가능 금액과 결제 상태를 확인해 주세요.')
+ }
+ const h=await payappHealth()
+ if(!h.enabled||!h.live||!h.ready||!h.cancelSupported)throw Error('중계 서버 업데이트와 연결 상태를 확인해 주세요.')
+ const r=await relay('request',{action:'cancel',id:p.id,refunded:action==='withdraw'?-1:t.refunded,amount})
+ if(r.status===422)throw Error('취소가 거절됐어요. 정산 여부와 거래 내역을 페이앱 판매자센터에서 확인해 주세요.')
+ if(!r.ok||(await r.json()).state!=='accepted')throw Error('이미 요청했거나 결과가 불확실해요. 판매자센터에서 확인해 주세요.')
+ return getOperation(id)
 }
