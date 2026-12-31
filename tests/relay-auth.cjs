@@ -29,11 +29,17 @@ function load(env, fail=false){
   return {out,calls};
 }
 (async()=>{
-  const sms=load({...base,AUDE_SIGNUP_SMS_ENABLED:"true",SOLAPI_SENDER:"01000000000"});
+  const sms=load({...base,...ready,SOLAPI_SENDER:"070-4507-1330"});
+  const fallback=load({...ready});
+  assert.ok(await fallback.out.sendCode("sms","01012345678"));
+  assert.equal(JSON.parse(fallback.calls[0].opts.body).messages[0].from,"07045071330");
+  assert.equal(load({...base,AUDE_SMS_ENABLED:"false"}).out.signupChannels.sms,false);
+  assert.equal(load({...base,SOLAPI_SENDER:"invalid"}).out.signupChannels.sms,false);
   const phone="01012345678";
   const smsTicket=await sms.out.sendCode("sms",phone);
   const msg=JSON.parse(sms.calls[0].opts.body).messages[0];
   assert.equal(msg.type,"SMS");
+  assert.equal(msg.from,"07045071330");
   const grantSms=await sms.out.exchangeCode("sms",phone,smsTicket,msg.text.match(/[0-9]{6}/)[0],false);
   assert.ok(grantSms);
   assert.equal(await sms.out.consumeGrant("sms",phone,grantSms,false),true);
@@ -68,7 +74,7 @@ function load(env, fail=false){
   assert.equal(ata.type,"ATA");
   assert.equal(ata.kakaoOptions.templateId,ids.alerts.otp.id);
   assert.match(ata.kakaoOptions.variables["#{인증번호}"],/^\d{6}$/);
-  d=load({...base,...ready,AUDE_KAKAO_ENABLED:"false"});
+  d=load({...base,...ready,AUDE_SMS_ENABLED:"false"});
   assert.deepEqual(d.out.channels,{sms:false,kakao:true,email:false});
   assert.equal(await d.out.sendCode("sms","01012345678"),"");
   assert.equal(await d.out.sendCode("email","x@example.com"),"");
