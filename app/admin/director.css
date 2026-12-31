@@ -1,0 +1,21 @@
+.officeHome .homeActions .director{position:relative;padding:0;text-align:left}
+.director button,.director dialog>div{display:flex;align-items:center;gap:9px}
+.director button{font:inherit;color:#253753;border:0;background:transparent;border-radius:9px;padding:9px;cursor:pointer;text-align:left}
+.director button:hover{background:#eef5ff}
+.director button:disabled{opacity:.55;cursor:wait}
+.director b{display:grid;place-items:center;background:#e6efff;color:#2159bd;border-radius:50%;width:34px;height:34px}
+.director small{display:block;color:#61738b}
+.directorList,.director dialog{background:white;color:#192536;border:1px solid #e5eaf0;box-shadow:0 12px 40px #1925361c;border-radius:16px;white-space:normal}
+.directorList{position:absolute;right:0;top:calc(100% + 6px);width:202px;padding:7px;z-index:10}
+.directorList button{width:100%;padding:12px}
+.directorList button:last-child{border-top:1px solid #eef1f6}
+.director svg{width:17px;height:17px;stroke-width:1.7}
+.director dialog{margin:auto;padding:24px;width:min(400px,92vw);font-size:14px;line-height:1.6;cursor:default}
+.director dialog::backdrop{background:#10233e55}
+.director dialog>div{justify-content:space-between;font-size:18px;margin-bottom:16px}
+.director dialog p{color:#52647c;line-height:1.7;margin:14px 0;word-break:keep-all}
+.director input:not([type=checkbox]){display:block;width:100%;border:1px solid #ccd6e3;border-radius:9px;padding:10px;margin:6px 0 16px}
+.director form button{margin-top:18px;width:100%;justify-content:center;color:white;background:#2563eb}
+.director form .reset{background:#b33b43}
+@media(max-width:600px){.director>button span{display:none}.director>button{padding:4px}}
+@media(prefers-reduced-motion:no-preference){.directorList{animation:directorOpen .14s ease-out}@keyframes directorOpen{from{opacity:0;transform:translateY(-4px)}}}

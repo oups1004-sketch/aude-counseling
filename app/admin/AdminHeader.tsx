@@ -1,4 +1,5 @@
 "use client";
+import DirectorMenu from "./DirectorMenu";
 import { usePathname,useRouter } from "next/navigation";
 import {Count} from './members/Tabs'
 import {forgetPeople} from "./PeopleSearch";
@@ -131,9 +132,7 @@ export function HomeActions() {
         <Link href="/" target="_blank" rel="noopener noreferrer">
           홈페이지 보기 <ArrowUpRight size={15} />
         </Link>
-        <button type="button" onClick={onLogout}>
-          로그아웃
-        </button>
+        <DirectorMenu logout={onLogout}/>
       </div>
   );
 }
