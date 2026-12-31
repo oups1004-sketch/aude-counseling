@@ -16,8 +16,10 @@ import { contactValue, type Channel } from "./contact";
 const pfId="KA01PF261222015125790vWiYm6JMt6A";
 const templateId=alerts.otp.id;
 export const channels={kakao:providerReady,email:false,sms:false};
-const sender=process.env.SOLAPI_SENDER?.replace(/[- ]/g,"")||"";
-export const signupChannels={...channels,sms:providerReady&&process.env.AUDE_SIGNUP_SMS_ENABLED==="true"&&/^\d{8,11}$/.test(sender)};
+// Use the office sender when no separate SOLAPI sender is configured.
+const sender=process.env.SOLAPI_SENDER?.replace(/[\s-]/g,"")||"07045071330";
+const smsEnabled=(process.env.AUDE_SMS_ENABLED??"true").trim()==="true";
+export const signupChannels={...channels,sms:providerReady&&smsEnabled&&/^\d{8,12}$/.test(sender)};
 // Existing site entry points use this flag for the guest/registration switch.
 export const smsReady=channels.kakao || channels.sms;
 
