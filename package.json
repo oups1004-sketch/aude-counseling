@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/operations-check.cjs && node tests/story-api-check.cjs && node tests/finance-regressions.cjs && node tests/rorschach-api-check.cjs && node tests/assessment-hub-check.cjs && node tests/student-verification-check.cjs && node tests/visitor-check.cjs && node tests/account-session-check.cjs && node tests/relay-auth.cjs && node tests/forms-check.cjs && node tests/room-history.cjs && node tests/aude-phone-check.cjs",
+    "test": "node tests/operations-check.cjs && node tests/story-api-check.cjs && node tests/finance-regressions.cjs && node tests/rorschach-api-check.cjs && node tests/assessment-hub-check.cjs && node tests/student-verification-check.cjs && node tests/visitor-check.cjs && node tests/account-session-check.cjs && node tests/test-account-reset-check.cjs && node tests/test-account-reset-db-check.cjs && node tests/relay-auth.cjs && node tests/forms-check.cjs && node tests/room-history.cjs && node tests/aude-phone-check.cjs",
     "test:payapp": "node tests/payapp-office-check.cjs && python3 tests/payapp-relay-check.py"
   },
   "dependencies": {

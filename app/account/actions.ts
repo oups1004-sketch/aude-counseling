@@ -14,6 +14,10 @@ import { encodePassword, passwordMatches } from "../lib/room-login";
 import { supabaseAdminRequest } from "../lib/supabase";
 
 const base = "/rest/v1/aude_members";
+function isConfiguredTestPhone(phone:string){
+  return phone!=="" && phone===contactValue("kakao",process.env.AUDE_TEST_PHONE)
+    && Boolean(contactValue("email",process.env.AUDE_TEST_EMAIL)) && (process.env.AUDE_DIRECTOR_RESET_KEY?.length??0)>=16;
+}
 export async function requestCode(channel:Channel,value:string,reset=false,legacy=false) {
   return sendCode(channel,value,legacy===true?"convert":reset===true).catch(()=>"");
 }
@@ -23,7 +27,9 @@ export async function confirmPhone(channel:Channel,value:string,ticket:string,co
   const grant=await exchangeCode(channel,value,ticket,code,legacy===true?"convert":reset===true).catch(()=>"");
   if(grant && legacy!==true && reset!==true){
     const phone=contactValue(channel,value);
-    const found=await supabaseAdminRequest(base+"?select=id&email=is.null&withdrawn_at=is.null&phone=eq."+encodeURIComponent(phone)+"&limit=1");
+    // Only the configured test number may coexist with its Office preview account.
+    const isTestPhone=isConfiguredTestPhone(phone);
+    const found=await supabaseAdminRequest(base+"?select=id&email=is.null&withdrawn_at=is.null&phone=eq."+encodeURIComponent(phone)+(isTestPhone?"&preview=is.false":"")+"&limit=1");
     if((await found.json()).length)return "duplicate";
   }
   return grant;
@@ -110,7 +116,7 @@ export async function submitAccount(form: FormData) {
     const member=await currentMember();
     const token=jar.get(cookie)?.value;
     if(!member||!token||!form.has("confirmWithdrawal"))redirect("/account");
-    const r=await supabaseAdminRequest(base+"?id=eq."+member.id+"&session_hash=eq."+digest(token)+"&withdrawn_at=is.null&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({withdrawn_at:new Date().toISOString(),delivery_email:null,room_signal:randomUUID(),session_hash:null,session_until:null,password_digest:await encodePassword(randomBytes(32).toString("hex"))})}).catch(()=>null);
+    const r=await supabaseAdminRequest(base+"?id=eq."+member.id+"&session_hash=eq."+digest(token)+"&withdrawn_at=is.null&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({withdrawn_at:new Date().toISOString(),delivery_email:null,session_hash:null,session_until:null,password_digest:await encodePassword(randomBytes(32).toString("hex"))})}).catch(()=>null);
     if(!r||!(await r.json()).length)redirect("/account?error=withdraw");
     forget();jar.delete(cookie);jar.delete({name:"aude_login_retry",path:"/account"});redirect("/account?withdrawn=1");
   }
@@ -166,6 +172,7 @@ export async function submitAccount(form: FormData) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
         name, phone, region:regionValue(form), email:null,delivery_email:email,
         phone_verified_at:!preview && column==="phone"?new Date().toISOString():null,
+        ...(!preview && isConfiguredTestPhone(phone) && email===contactValue("email",process.env.AUDE_TEST_EMAIL)?{test_signup:true}:{}),
         preview, gender, privacy_version:"aude-phone-v6", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});
