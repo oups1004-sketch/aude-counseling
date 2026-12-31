@@ -8,7 +8,7 @@ export type Answers=Record<string,string[]>
 export type Receipt={name:string,at:string,answers:Answers,ink:string,hash:string,member:string,ref:string}
 export const linked=['counseling','assessment','privacy']
 const note=(id:string,label:string,type='안내문',required=false):Field=>({id,label,type,required})
-const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026123001:20261217})
+const doc=(key:string,title:string,fields:Field[],sign=false):Doc=>({key,title,fields,sign,rev:linked.includes(key)?2026123101:20261217})
 const choose=(id:string,label:string,choices:string,multi=false,required=false):Field=>({...note(id,label,multi?'복수 선택':'단일 선택',required),choices})
 const timing=[
  note('schedule','04  희망 일정','제목'),
@@ -22,7 +22,6 @@ const deliveryEmail:Field={...note('deliveryEmail','결과지 수신 이메일',
 export const closeness=['매우 멂','다소 멂','보통','가까움','매우 가까움']
 const basic=[
  note('about','03  나와 가족','제목'),
- note('region','거주지역','단답형',true),
  note('job','직업 또는 현재 하는 일','단답형',true),
  choose('marriage','현재 결혼 상태는 어떻게 되세요?','미혼|기혼|사실혼|별거|이혼|사별|기타|답변하지 않을래요',false,true),
  note('familyMembers','가족 구성원과 친밀도','장문형',true)
@@ -54,7 +53,7 @@ export const defaults:Doc[]=[
  ...basic,...timing]),
  doc('privacy','개인정보 및 민감정보 수집·이용 동의서',[
  note('personal','개인정보 수집·이용','제목'),
- note('info','거주지역(필수, 시·도 및 시·군·구)은 지역별 상담 안내와 대면상담 장소 협의, 필요 시 지역 지원기관 안내에 이용합니다. 회원정보에 반영된 거주지역은 탈퇴 시까지 보관합니다. 이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(결혼 상태(답변 유보 가능), 가족관계와 친밀도 포함)을 신청 내용 확인, 일정 조율, 연락, 심리검사 결과지 및 상담 자료 발송에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 예약이 확정되면 상담·검사 기록으로 관리할 항목과 보유기간을 별도로 안내하고 동의를 받습니다. 동의를 거부할 수 있으나 거부 시 온라인 신청서를 제출할 수 없습니다.'),
+ note('info','회원가입 시 입력한 거주지역은 지역별 상담 안내와 대면상담 장소 협의, 필요 시 지역 지원기관 안내에 이용합니다. 회원정보에 반영된 거주지역은 탈퇴 시까지 보관합니다. 이름, 연락처, 이메일, 연령대, 직업, 신청 항목, 희망 일정, 작성한 답변(결혼 상태(답변 유보 가능), 가족관계와 친밀도 포함)을 신청 내용 확인, 일정 조율, 연락, 심리검사 결과지 및 상담 자료 발송에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 예약이 확정되면 상담·검사 기록으로 관리할 항목과 보유기간을 별도로 안내하고 동의를 받습니다. 동의를 거부할 수 있으나 거부 시 온라인 신청서를 제출할 수 없습니다.'),
  note('consent','개인정보 수집·이용에 동의합니다.','동의',true),
  note('health','민감정보 수집·이용','제목'),
  note('healthInfo','상담·심리검사 신청 사유와 현재 심리 상태에 포함된 건강정보를 신청 검토 및 적합한 상담·검사 준비에 이용합니다. 미확정 신청은 접수일부터 최대 3개월간 보관하며 목적 달성 시 지체 없이 파기합니다. 예약이 확정되면 상담·검사 기록으로 관리할 항목과 보유기간을 별도로 안내하고 동의를 받습니다. 동의를 거부할 수 있으며, 거부 시 이 온라인 신청서를 제출할 수 없습니다. 일반 문의는 '+contactEmail+'으로 가능합니다.'),
