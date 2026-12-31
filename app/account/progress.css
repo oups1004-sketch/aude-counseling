@@ -1,11 +1,3 @@
-.memberPreview .arDesk .auDone{max-width:590px;margin:7vh auto;text-align:center;line-height:1.75;word-break:keep-all;padding:clamp(22px,5vw,48px)}
-.auDone svg{display:block;box-sizing:content-box;margin:0 auto 18px;background:#edf1e6;color:#516644;border-radius:50%;padding:15px}
-@media(prefers-reduced-motion:no-preference){.auDone svg{animation:auAppear .32s ease-out}@keyframes auAppear{from{transform:scale(.84);opacity:.2}}}
-.arDesk .auDone h1{font-size:clamp(20px,4vw,26px);letter-spacing:-.05em}
-.arDesk .auDone p{margin:18px 0;color:#625c52;font-size:15px}
-.auDone strong{color:#394f34}
-.arDesk .auDone a{display:block;font-size:14px;padding:14px}
-.arDesk .auDone a:first-of-type{background:#ffeb84;color:#3c3319;border-radius:14px;font-size:16px;font-weight:650;margin:28px 0 4px}
 .arDesk .auProgress{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;padding:21px 0;border-bottom:1px solid #ede9e0;font-size:15px}
 .auProgress>div:first-child{grid-column:1/-1}
 .auProgress ol{display:flex;list-style:none;align-items:flex-start;margin:10px 0;padding:0;min-width:0}
@@ -38,3 +30,14 @@ body:has(.auCancelModal[open]){overflow:hidden}
 .auPaperNudge>div{flex:1;min-width:0;display:grid;gap:4px;font-size:17px}
 .auPaperNudge small{font-size:14px;color:#586851}
 @media(prefers-reduced-motion:no-preference){.auPaperNudge>span{animation:auPaperGlow 2.4s ease-out 3}@keyframes auPaperGlow{0%{box-shadow:0 0 0 0 #79976347}75%,100%{box-shadow:0 0 0 10px #79976300}}}
+
+.memberPreview .arDesk .auDone{box-sizing:border-box;width:100%;max-width:480px;margin:clamp(16px,4vh,40px) auto;text-align:center;gap:0;background:#faf9f5;padding:clamp(32px,5vw,46px) clamp(16px,5vw,44px) 22px}
+.auDone .auReceiptBrand{color:#354f40;font:400 clamp(34px,9vw,42px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.18em;text-indent:.18em;margin:0 auto 26px}
+.auDone .auReceiptBrand span{display:block;margin-top:8px;color:#536b5c;font:500 10px/1.5 Arial,sans-serif;letter-spacing:.15em;text-indent:.15em;text-transform:uppercase}
+.memberPreview .arDesk .auDone h1{margin:0;color:#303a32;font-size:clamp(21px,5vw,25px);font-weight:600;letter-spacing:-.045em;line-height:1.4}
+.memberPreview .arDesk .auDone p{margin:8px 0 0;font-size:14px;line-height:1.7;color:#676c64}
+.memberPreview .arDesk .auDone p+p{margin:20px 0 24px;color:#464f46}
+.memberPreview .arDesk .auDone a{display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 4px;color:#536258;font-size:14px;line-height:1.5}
+.memberPreview .arDesk .auDone a:first-of-type{background:#35483e;color:white;border-radius:12px;font-size:15px;font-weight:600;margin-bottom:4px}
+.memberPreview .arDesk .auDone a:first-of-type:hover{background:#26392f}
+.memberPreview .arDesk .auDone a:last-of-type:hover{text-decoration:underline}

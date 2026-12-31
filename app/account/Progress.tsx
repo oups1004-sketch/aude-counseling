@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import {Check,Clock3} from 'lucide-react'
+import {ArrowRight,ArrowUpRight,Clock3} from 'lucide-react'
 import {Cancel} from './History'
 
 import {kakaoChat} from '../office-contact'
@@ -9,14 +9,14 @@ export type Intake={id:string;state:string;sent_at:string;service:string;body:st
 type Booking={id:string;kind:string;start:string;paymentPending?:boolean}
 type Paper={created_at:string;signed_at:string|null}
 const day=(s:string)=>new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'})
-export function Done({service,auto}:{service:string;auto:boolean}){
+export function Done({service}:{service:string;auto:boolean}){
  return <section className="arBlock auDone" role="status">
- <Check size={32} aria-hidden="true"/>
- <h1>{service} 신청이 완료되었어요.</h1>
- <p>신청 내용을 확인한 뒤 일정과 진행 방법을 안내해 드릴게요.</p>
- <p>{auto?'카카오톡으로 받은 신청 접수 알림톡에':'아래 카카오톡 채널에'} <strong>신청자 성함을 남겨 주세요.</strong><br/>{auto?'알림톡이 오지 않으면 아래 버튼을 이용해 주세요.':'메시지를 남기시면 같은 채팅방에서 일정을 조율할 수 있어요.'}</p>
- <a href={kakaoChat} target="_blank" rel="noreferrer">카카오톡으로 일정 조율하기 ↗</a>
- <Link replace href="/account">아우데룸에서 신청 상태 보기</Link>
+ <div className="auReceiptBrand" lang="en">AUDE<span>Psychological Counseling</span></div>
+ <h1>신청이 완료되었습니다.</h1>
+ <p>신청해 주셔서 감사합니다.</p>
+ <p>카카오톡 채널에 성함을 남겨 주시면<br/>{service==='심리검사'?'검사':'상담'} 일정을 안내해 드리겠습니다.</p>
+ <a href={kakaoChat} target="_blank" rel="noopener noreferrer">카카오톡으로 일정 조율하기 <ArrowUpRight size={17} aria-hidden="true"/></a>
+ <Link replace href="/account">나의 상담실로 이동 <ArrowRight size={15} aria-hidden="true"/></Link>
  </section>
 }
 export function Progress({row,booking,paper,waiting}:{row?:Intake;booking?:Booking;paper?:Paper;waiting:string[]}){
