@@ -10,7 +10,7 @@ import {Privacy} from "../Privacy";
 import MemberRoom from "./MemberRoom";
 import {roomIntent,roomReturnView,roomReturnDocument,roomReturnQuery} from "./room-links";
 import PhoneField from "./PhoneField";
-import {smsReady,channels} from "./phone";
+import {smsReady,channels,signupChannels} from "./phone";
 import { admin } from "../lib/tat";
 import { currentMember, submitAccount } from "./actions";
 import "./account.css";
@@ -51,8 +51,9 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   if(member&&saved==="joined")return <main className="memberPreview authCard joinDone">
    <Check size={52} aria-hidden="true"/><h1>{member.name}님, 환영합니다.</h1>
    <p>아우데 회원가입이 완료되었습니다.</p>
-   <p>아우데 룸에서 상담을 신청하고 일정을 확인하세요.<br/>일정 조율은 카카오톡 채널에서 도와드려요.</p>
+
    <a href="/account">나의 상담실로 이동</a>
+   <a className="channelLink" href="https://pf.kakao.com/_leZDX" target="_blank" rel="noopener noreferrer">카카오톡 채널 보기</a>
   </main>
   return <main className={member?"memberPreview hasDesk":"memberPreview authCard"}>
     {!member&&<div className="accountHeading"><small>AUDE</small>
@@ -66,7 +67,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
 
       {preview&&!signup&&!reset&&<p role="status">테스트 회원으로 로그인합니다.</p>}
       {signup ? <>{error&&<p role="alert">{errors[error]}</p>}
-      <Signup {...{preview:!!preview,channels,intent,returnView,returnDocument,needsCode}}><Privacy scope="account"/></Signup></>:<form action={submitAccount}>
+      <Signup {...{preview:!!preview,channels:signupChannels,intent,returnView,returnDocument,needsCode}}><Privacy scope="account"/></Signup></>:<form action={submitAccount}>
         <input type="hidden" name="apply" value={intent}/>
         <input type="hidden" name="view" value={returnView}/>
         <input type="hidden" name="return" value={returnDocument}/>
@@ -78,9 +79,9 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
           <label>비밀번호 확인<Password fresh confirm/></label>
         </>}
         {!signup&&!reset&&<div className="loginOptions">
-          <label className="ageCheck"><input type="checkbox" name="remember" value="yes" defaultChecked={checked}/>아이디 저장</label>
-          {!preview&&<><label className="ageCheck"><input type="checkbox" name="keepSession" value="yes" defaultChecked={keepChecked} aria-describedby="keepSessionHint"/>로그인 상태 유지</label>
-          <small id="keepSessionHint">이 기기에서 최대 30일간 로그인 상태를 유지합니다. 공용 기기에서는 선택하지 마세요.</small></>}
+          <label className="ageCheck"><input type="checkbox" name="remember" value="yes" defaultChecked={checked}/>{legacy?"이메일 저장":"번호 저장"}</label>
+          {!preview&&<><label className="ageCheck"><input type="checkbox" name="keepSession" value="yes" defaultChecked={keepChecked} aria-describedby="keepSessionHint"/>로그인 유지</label>
+          <small id="keepSessionHint">로그인 유지는 개인 기기에서만 선택해 주세요. (최대 30일)</small></>}
         </div>}
         {error && <p role="alert">{errors[error]}</p>}
         <AuthButton disabled={needsCode} action={reset?"reset":"login"}/>
