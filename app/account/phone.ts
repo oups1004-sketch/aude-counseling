@@ -16,6 +16,8 @@ import { contactValue, type Channel } from "./contact";
 const pfId="KA01PF261222015125790vWiYm6JMt6A";
 const templateId=alerts.otp.id;
 export const channels={kakao:providerReady,email:false,sms:false};
+const sender=process.env.SOLAPI_SENDER?.replace(/[- ]/g,"")||"";
+export const signupChannels={...channels,sms:providerReady&&process.env.AUDE_SIGNUP_SMS_ENABLED==="true"&&/^\d{8,11}$/.test(sender)};
 // Existing site entry points use this flag for the guest/registration switch.
 export const smsReady=channels.kakao || channels.sms;
 
@@ -56,17 +58,20 @@ async function submitMessage(message:object){
 
 export async function sendCode(channel:Channel,raw:string,reset:boolean|"profile"|"convert"=false) {
   const value=contactValue(channel,raw);
-  if(!value || channel!=="kakao" || !channels[channel]) return "";
+  if(!value || !(reset===false?signupChannels:channels)[channel]) return "";
   const ticket=randomUUID();
   const code=String(randomInt(100000,1000000));
   const signature=proof(channel,reset,ticket,value,code);
   const recipient=sign("sms:"+value);
   if (!await rpc("reserve_signup_code",{ticket,recipient,signature})) return "";
-  return await deliver(value,code)?ticket:"";
+  const sent=channel==="sms"
+    ?await submitMessage({type:"SMS",from:sender,to:value,text:"[아우데] 인증번호 "+code+" (3분 이내 입력)"})
+    :await deliver(value,code);
+  return sent?ticket:"";
 }
 
 export async function verifyCode(channel:Channel,ticket:string,value:string,code:string,reset:boolean|"profile"|"convert"=false) {
-  return Boolean(contactValue(channel,value)) && channels[channel] &&
+  return Boolean(contactValue(channel,value)) && (reset===false?signupChannels:channels)[channel] &&
     /^[0-9a-f-]{36}$/.test(ticket) && /^\d{6}$/.test(code) &&
     rpc("check_signup_code",{ticket,signature:proof(channel,reset,ticket,value,code)});
 }
@@ -83,6 +88,6 @@ export async function exchangeCode(channel:Channel,raw:string,ticket:string,code
   return await rpc("reserve_signup_code",{ticket:grant,recipient:sign("grant:"+ticket),signature})?grant:"";
 }
 export async function consumeGrant(channel:Channel,value:string,grant:string,purpose:boolean|"convert"){
-  return !!channels[channel] && /^[a-f0-9-]{36}$/.test(grant) &&
+  return !!(purpose===false?signupChannels:channels)[channel] && /^[a-f0-9-]{36}$/.test(grant) &&
     rpc("check_signup_code",{ticket:grant,signature:grantSignature(channel,purpose,grant,value)});
 }
