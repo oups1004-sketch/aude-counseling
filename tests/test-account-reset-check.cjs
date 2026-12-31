@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),ts=require("typescript");
-const env={phone:process.env.AUDE_TEST_PHONE,email:process.env.AUDE_TEST_EMAIL,key:process.env.AUDE_DIRECTOR_RESET_KEY};
-const phone="01000000000",email="test@example.com",key="fake-secret-for-test-only";
-Object.assign(process.env,{AUDE_TEST_PHONE:phone,AUDE_DIRECTOR_RESET_KEY:key});
+const env={phone:process.env.AUDE_TEST_PHONE,email:process.env.AUDE_TEST_EMAIL,key:process.env.ADMIN_PASSWORD};
+const phone="01000000000",email="test@example.com",key="fake-office-password";
+Object.assign(process.env,{AUDE_TEST_PHONE:phone,ADMIN_PASSWORD:key});
 delete process.env.AUDE_TEST_EMAIL;
 function load(path,mocks){
  const r=ts.transpileModule(fs.readFileSync(path,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},reportDiagnostics:true});
@@ -19,7 +19,7 @@ const route=load("app/api/admin/test-account/route.ts",{
    assert.ok(path.includes("preview=is.false"));
    assert.ok(path.includes("test_reset_at=is.null"));
    if(opts.method==="PATCH"){
-     assert.ok(path.includes("id=eq.real")&&path.includes("linked_case=is.null")&&!path.includes("delivery_email=eq."));
+     assert.ok(path.includes("id=eq.real")&&!path.includes("linked_case=is.null")&&!path.includes("delivery_email=eq."));
      const body=JSON.parse(opts.body);assert.ok(body.test_reset_at);assert.equal(body.withdrawn_at,real.withdrawn_at||body.test_reset_at);
      assert.equal(body.session_hash,null);assert.equal(body.session_until,null);
      writes++;real=null;return Response.json([{id:"real"}]);
@@ -37,15 +37,15 @@ const actions=load("app/account/actions.ts",{
  }}
 });
 const request=()=>new Request("https://test.example/api");
-const post=(id="real",secret=key,origin="https://test.example")=>new Request("https://test.example/api",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({id,key:secret,confirm:true})});
+const post=(id="real",confirm=true,origin="https://test.example")=>new Request("https://test.example/api",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({id,confirm})});
 (async()=>{
  assert.equal((await route.GET(request())).status,401);admin=true;
  assert.equal((await (await route.GET(request())).json()).id,"real");
- assert.equal((await route.POST(post("real","wrong"))).status,403);
- assert.equal((await route.POST(post("real",key,"https://evil.example"))).status,403);
+ assert.equal((await route.POST(post("real",false))).status,403);
+ assert.equal((await route.POST(post("real",true,"https://evil.example"))).status,403);
  assert.equal((await route.POST(post("old"))).status,409);
  real.delivery_email="other@example.com";assert.equal((await route.GET(request())).status,200);
- real.linked_case="case";assert.equal((await route.POST(post())).status,409);real.linked_case=null;
+ real.linked_case="case"; // The related case is preserved; only the member is retired.
  assert.equal((await route.POST(post())).status,200);assert.equal(writes,1);
  assert.match((await (await route.GET(request())).json()).message,/가입 가능한/);
  assert.equal((await route.POST(post())).status,409);assert.equal(writes,1);
@@ -64,10 +64,10 @@ const post=(id="real",secret=key,origin="https://test.example")=>new Request("ht
  await signup("01011111111",email);assert.equal(signupBody.test_signup,undefined);
  signupPreview=true;await signup(phone,email);assert.equal(signupBody.test_signup,undefined);
  assert.equal(await actions.confirmPhone("sms",phone,"ticket","123456"),"grant");
- delete process.env.AUDE_DIRECTOR_RESET_KEY;
+ delete process.env.AUDE_TEST_PHONE;
  assert.equal((await route.GET(request())).status,503);
  assert.equal(await actions.confirmPhone("sms",phone,"ticket","123456"),"duplicate");
  console.log("PASS test reset authorization, real account scope, preview isolation, ordinary duplicate prevention");
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
- for(const [k,v] of Object.entries({AUDE_TEST_PHONE:env.phone,AUDE_TEST_EMAIL:env.email,AUDE_DIRECTOR_RESET_KEY:env.key}))if(v===undefined)delete process.env[k];else process.env[k]=v;
+ for(const [k,v] of Object.entries({AUDE_TEST_PHONE:env.phone,AUDE_TEST_EMAIL:env.email,ADMIN_PASSWORD:env.key}))if(v===undefined)delete process.env[k];else process.env[k]=v;
 });

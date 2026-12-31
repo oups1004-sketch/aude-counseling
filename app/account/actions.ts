@@ -16,7 +16,7 @@ import { supabaseAdminRequest } from "../lib/supabase";
 const base = "/rest/v1/aude_members";
 function isConfiguredTestPhone(phone:string){
   return phone!=="" && phone===contactValue("kakao",process.env.AUDE_TEST_PHONE)
-    && (process.env.AUDE_DIRECTOR_RESET_KEY?.length??0)>=16;
+    && Boolean(process.env.ADMIN_PASSWORD);
 }
 export async function requestCode(channel:Channel,value:string,reset=false,legacy=false) {
   return sendCode(channel,value,legacy===true?"convert":reset===true).catch(()=>"");

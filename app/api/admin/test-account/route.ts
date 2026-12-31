@@ -11,20 +11,19 @@ function reply(data: object, status = 200) {
 async function manage(request: Request, reset: boolean) {
   if (!await admin()) return reply({}, 401);
   const phone = contactValue("kakao", process.env.AUDE_TEST_PHONE);
-  const key = process.env.AUDE_DIRECTOR_RESET_KEY;
-  if (!phone || !key || key.length < 16) {
+  if (!phone) {
     return reply({ message: "센터장 전용 테스트 설정이 필요합니다." }, 503);
   }
   const body = reset ? await request.json().catch(() => null) : null;
   if (reset && (request.headers.get("origin") !== new URL(request.url).origin ||
       request.headers.get("content-type") !== "application/json" ||
-      body?.key !== key || body?.confirm !== true)) {
-    return reply({ message: "센터장 확인 키를 확인해 주세요." }, 403);
+      body?.confirm !== true)) {
+    return reply({ message: "요청을 확인할 수 없습니다. 다시 열어 주세요." }, 403);
   }
   const mask = "010-****-" + phone.slice(-4);
   const reserved = "/rest/v1/aude_members?preview=is.false&test_reset_at=is.null&email=is.null&phone=eq." + phone;
   try {
-    const rows = await (await supabaseAdminRequest(reserved + "&select=id,linked_case,withdrawn_at&limit=2")).json();
+    const rows = await (await supabaseAdminRequest(reserved + "&select=id,withdrawn_at&limit=2")).json();
     if (!rows.length && !reset) {
       return reply({ mask, message: "가입 가능한 상태입니다. 미리보기 계정과 별도로 가입할 수 있습니다." });
     }
@@ -32,12 +31,8 @@ async function manage(request: Request, reset: boolean) {
     if (rows.length !== 1 || (reset && row.id !== body.id)) {
       return reply({ mask, message: "실제 가입 계정이 없거나 상태가 변경되었습니다. 다시 확인해 주세요." }, 409);
     }
-    if (row.linked_case !== null) {
-      return reply({ mask, message: "실제 가입 계정에 연결된 상담 사례가 있어 초기화할 수 없습니다." }, 409);
-    }
     if (!reset) return reply({ mask, id: row.id, message: row.withdrawn_at ? "기존 탈퇴 계정 · 초기화 가능" : "실제 회원가입 완료 · 초기화 가능" });
-    const filter = reserved + "&id=eq." + encodeURIComponent(row.id) +
-      "&linked_case=is.null&select=id";
+    const filter = reserved + "&id=eq." + encodeURIComponent(row.id) + "&select=id";
     const now = new Date().toISOString();
     const updated = await (await supabaseAdminRequest(filter, {
       method: "PATCH", headers: { Prefer: "return=representation" },

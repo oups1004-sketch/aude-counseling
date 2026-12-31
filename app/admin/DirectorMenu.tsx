@@ -25,12 +25,12 @@ export default function DirectorMenu({ logout }: { logout: () => void }) {
       document.removeEventListener("focusin", outside);
     };
   }, []);
-  async function check(key?: string) {
+  async function check(reset = false) {
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/test-account", key === undefined ? {cache:"no-store"} : {
+      const res = await fetch("/api/admin/test-account", !reset ? {cache:"no-store"} : {
         method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({key,id:state.id,confirm:true})
+        body:JSON.stringify({id:state.id,confirm:true})
       });
       const result = await res.json();
       setState({...result,message:result.message || "다시 로그인해 주세요."});
@@ -71,15 +71,10 @@ export default function DirectorMenu({ logout }: { logout: () => void }) {
         <p role="status">{state.mask} {state.message}</p>
         {state.id && <form onSubmit={e=>{
           e.preventDefault();
-          if(busy)return;
-          const key=String(new FormData(e.currentTarget).get("key"));
-          e.currentTarget.reset();
-          void check(key);
+          if(!busy)void check(true);
         }}>
-          <p>지정된 번호의 실제 테스트 회원을 초기화합니다. 이메일은 상관없이 동일 번호로 다시 가입할 수 있습니다. 미리보기 계정은 유지됩니다. 신청·예약·결제·서류 기록과 예정된 예약 알림은 남습니다.</p>
-          <label>센터장 확인 키<input type="password" autoComplete="off" name="key" required/></label>
-          <label><input type="checkbox" required/> 테스트 전용 계정임을 확인했습니다.</label>
-          <button disabled={busy} className="reset">{busy?"처리 중…":"계정 초기화"}</button>
+          <p>실제 테스트 계정만 초기화됩니다. 미리보기 계정과 신청·예약·결제·서류 기록은 유지되며, 예정된 예약 알림은 취소되지 않습니다.</p>
+          <button disabled={busy} className="reset">{busy?"처리 중…":"테스트 계정 초기화"}</button>
         </form>}
         <p>실제 휴대전화 인증은 오피스에 로그인하지 않은 시크릿 창에서 진행해 주세요.</p>
       </>}
