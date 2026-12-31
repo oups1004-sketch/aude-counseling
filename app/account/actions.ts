@@ -16,7 +16,7 @@ import { supabaseAdminRequest } from "../lib/supabase";
 const base = "/rest/v1/aude_members";
 function isConfiguredTestPhone(phone:string){
   return phone!=="" && phone===contactValue("kakao",process.env.AUDE_TEST_PHONE)
-    && Boolean(contactValue("email",process.env.AUDE_TEST_EMAIL)) && (process.env.AUDE_DIRECTOR_RESET_KEY?.length??0)>=16;
+    && (process.env.AUDE_DIRECTOR_RESET_KEY?.length??0)>=16;
 }
 export async function requestCode(channel:Channel,value:string,reset=false,legacy=false) {
   return sendCode(channel,value,legacy===true?"convert":reset===true).catch(()=>"");
@@ -172,7 +172,7 @@ export async function submitAccount(form: FormData) {
       await supabaseAdminRequest(base, {method:"POST", body:JSON.stringify({
         name, phone, region:regionValue(form), email:null,delivery_email:email,
         phone_verified_at:!preview && column==="phone"?new Date().toISOString():null,
-        ...(!preview && isConfiguredTestPhone(phone) && email===contactValue("email",process.env.AUDE_TEST_EMAIL)?{test_signup:true}:{}),
+        ...(!preview && isConfiguredTestPhone(phone)?{test_signup:true}:{}),
         preview, gender, privacy_version:"aude-phone-v6", birth_date:birth, verified_at:preview?null:new Date().toISOString(), age_confirmed_at:new Date().toISOString(),
         password_digest:await encodePassword(password), ...session,
       })});

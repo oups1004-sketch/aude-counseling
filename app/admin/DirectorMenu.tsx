@@ -76,7 +76,7 @@ export default function DirectorMenu({ logout }: { logout: () => void }) {
           e.currentTarget.reset();
           void check(key);
         }}>
-          <p>실제 가입한 테스트 회원의 로그인 세션을 종료하고 동일 번호로 재가입할 수 있도록 초기화합니다. 미리보기 계정은 유지됩니다. 신청·예약·결제·서류 기록과 예정된 예약 알림은 남습니다.</p>
+          <p>지정된 번호의 실제 테스트 회원을 초기화합니다. 이메일은 상관없이 동일 번호로 다시 가입할 수 있습니다. 미리보기 계정은 유지됩니다. 신청·예약·결제·서류 기록과 예정된 예약 알림은 남습니다.</p>
           <label>센터장 확인 키<input type="password" autoComplete="off" name="key" required/></label>
           <label><input type="checkbox" required/> 테스트 전용 계정임을 확인했습니다.</label>
           <button disabled={busy} className="reset">{busy?"처리 중…":"계정 초기화"}</button>
