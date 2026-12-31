@@ -106,6 +106,6 @@ function Consent({children}:{children:ReactNode}){
  return <>
  {<details className="accountPolicy"><summary>회원가입 개인정보 처리 안내</summary>{children}</details>}
           {<label className="ageCheck"><input name="privacy" type="checkbox" required/> 개인정보 수집·이용에 동의합니다. (필수)</label>}
-          {<label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다.</label>}
+          {<label className="ageCheck"><input name="age" type="checkbox" required/> 만 14세 이상입니다. (필수)</label>}
  </>
 }

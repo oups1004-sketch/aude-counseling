@@ -1,5 +1,4 @@
 import Signup from './Signup'
-import {Check} from 'lucide-react'
 import {Password} from './RoomControls'
 import {Suspense} from "react";
 import AuthButton from "./AuthButton";
@@ -49,7 +48,8 @@ export default async function Account({searchParams}:{searchParams:Promise<{view
   if(member&&returnDocument)redirect(returnDocument);
 
   if(member&&saved==="joined")return <main className="memberPreview authCard joinDone">
-   <Check size={52} aria-hidden="true"/><h1>{member.name}님, 환영합니다.</h1>
+   <div className="joinWordmark" lang="en">AUDE<span>Psychological Counseling</span></div>
+   <h1>{member.name}님, 환영합니다.</h1>
    <p>아우데 회원가입이 완료되었습니다.</p>
 
    <a href="/account">나의 상담실로 이동</a>

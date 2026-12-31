@@ -191,16 +191,17 @@ main.authCard:has(.joinFlow){scroll-margin-top:85px}
 .joinBody[data-back=true]{--joinShift:-16px}
 .joinPanel input{scroll-margin-block:100px}
 .joinPanel .phoneBlock+small{margin-top:-10px}
-.joinPanel .otpOK,.joinDone svg{animation:joinCheck .25s ease-out}
+.joinPanel .otpOK{animation:joinCheck .25s ease-out}
 .authCard .joinFlow>button,.authCard.joinDone a{display:block;text-align:center;padding:15px;background:#405946;color:white;border-radius:12px;text-decoration:none;font-weight:600;margin:4px 0 0}
 .authCard .joinFlow>button:disabled{opacity:.55}
 main.authCard.joinDone{padding-block:44px;text-align:center;overflow-wrap:anywhere}
-.joinDone svg{padding:12px;border-radius:50%;color:#42614c;background:#ebf1ea}
+.joinDone .joinWordmark{margin:0 auto 30px;color:#354f40;font:400 clamp(36px,10vw,44px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.18em;text-indent:.18em}
+.joinDone .joinWordmark span{display:block;margin-top:8px;color:#536b5c;font:500 10px/1.5 Arial,sans-serif;letter-spacing:.15em;text-indent:.15em;text-transform:uppercase}
 .joinDone p{margin:16px 0}
 @keyframes joinEnter{from{opacity:0;transform:translateX(var(--joinShift,16px))}to{opacity:1;transform:none}}
 @keyframes joinCheck{from{opacity:0;transform:scale(.85)}}
 @media(max-width:520px){main.authCard:has(.joinFlow){margin-block:12px}.joinPanel:not([hidden]){gap:13px}.authCard form.joinFlow{gap:14px}}
-@media(prefers-reduced-motion:reduce){.joinPanel:not([hidden]),.joinPanel .otpOK,.joinDone svg{animation:none}.joinBar div{transition:none}}
+@media(prefers-reduced-motion:reduce){.joinPanel:not([hidden]),.joinPanel .otpOK{animation:none}.joinBar div{transition:none}}
 
 .authCard .loginOptions{display:grid;gap:8px;justify-items:start}
 .authCard .loginOptions .ageCheck{cursor:pointer;font-size:14px;color:#554f45;min-height:28px;width:fit-content}
