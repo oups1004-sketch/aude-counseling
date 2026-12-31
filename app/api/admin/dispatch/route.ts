@@ -33,7 +33,12 @@ export async function GET(req:Request){
  const res=await relay(path,undefined,cursor)
  if(!res.ok)return fail(res.status===404?'고정 IP 서버 업데이트 필요':'조회 실패 · '+res.status,502)
  const d=await res.json()
- return json(path==='balance'?{balance:d.balance}:{rows:d.rows,nextKey:d.nextKey})
+ if(path==='balance'){
+  const {balanceOnly,deposit}=d
+  if(!Number.isFinite(balanceOnly)||!Number.isFinite(deposit))return fail('합산 잔액 조회 불가',502)
+  return json({balance:Math.round(balanceOnly+deposit)})
+ }
+ return json({rows:d.rows,nextKey:d.nextKey})
  }catch{return fail('조회에 실패했습니다.',502)}
 }
 export async function POST(req:Request){
