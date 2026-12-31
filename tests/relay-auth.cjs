@@ -29,6 +29,16 @@ function load(env, fail=false){
   return {out,calls};
 }
 (async()=>{
+  const sms=load({...base,AUDE_SIGNUP_SMS_ENABLED:"true",SOLAPI_SENDER:"01000000000"});
+  const phone="01012345678";
+  const smsTicket=await sms.out.sendCode("sms",phone);
+  const msg=JSON.parse(sms.calls[0].opts.body).messages[0];
+  assert.equal(msg.type,"SMS");
+  const grantSms=await sms.out.exchangeCode("sms",phone,smsTicket,msg.text.match(/[0-9]{6}/)[0],false);
+  assert.ok(grantSms);
+  assert.equal(await sms.out.consumeGrant("sms",phone,grantSms,false),true);
+  assert.equal(await sms.out.consumeGrant("sms",phone,grantSms,false),false);
+  assert.equal(await sms.out.sendCode("sms",phone,true),"");
   let d=load(base);
   const ticket=await d.out.sendCode("kakao","01012345678");
   assert.ok(ticket);
