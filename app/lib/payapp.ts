@@ -1,7 +1,7 @@
 import {randomBytes,randomUUID} from 'node:crypto'
 import {supabaseAdminRequest as db} from './supabase'
 import {getOperation,updateOperation} from './operations'
-import {rules,refundAmount,chargeTotals,type OperationRow} from './operations-model'
+import {cleared,rules,refundAmount,chargeTotals,type OperationRow} from './operations-model'
 import {providerLink} from './payapp-protocol'
 import {validId} from './tat'
 
@@ -27,7 +27,7 @@ export async function payappHealth(){
 export async function inspectPayment(row:OperationRow){
  const h=await payappHealth()
  let eligible=false
- if(row.data.type==='aude-charge'&&row.data.clientId&&validId(row.data.clientId)&&!row.data.archived&&!row.data.payapp&&!(row.data.payments||[]).length&&chargeTotals(row.data).due>=1000){
+ if(row.data.type==='aude-charge'&&row.data.clientId&&validId(row.data.clientId)&&!row.data.archived&&!row.data.payapp&&cleared(row.data)&&chargeTotals(row.data).due>=1000){
   const list=await (await db('/rest/v1/aude_members?select=id&linked_case=eq.'+row.data.clientId+'&preview=eq.false&withdrawn_at=is.null&phone_verified_at=not.is.null&limit=1')).json()
   eligible=list.length===1
  }
@@ -35,7 +35,7 @@ export async function inspectPayment(row:OperationRow){
 }
 export async function requestPayment(chargeId:string,version:number){
  const row=await getOperation(chargeId)
- if(row.data.type!=='aude-charge'||row.data.version!==version||row.data.payapp||row.data.archived||(row.data.payments||[]).length||chargeTotals(row.data).due<1000)throw Error('결제 항목을 다시 확인해 주세요.')
+ if(row.data.type!=='aude-charge'||row.data.version!==version||row.data.payapp||row.data.archived||!cleared(row.data)||chargeTotals(row.data).due<1000)throw Error('결제 항목을 다시 확인해 주세요.')
  const health=await payappHealth()
  if(!health.enabled||!health.ready||!health.live)throw Error('실결제가 아직 잠겨 있어요.')
  const id=randomUUID(),nonce=randomBytes(32).toString('hex')

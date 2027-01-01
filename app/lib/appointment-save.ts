@@ -23,7 +23,7 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   if(settlement){
     if(!charge||charge.data.version!==settlement.version)throw Error('수납 내역이 변경되었습니다. 다시 확인해 주세요.')
     if(settlement.refund){
-      const receipt=charge.data.payments?.filter(p=>!p.voided&&p.direction==='receipt').at(-1)
+      const receipt=charge.data.payments?.filter(p=>!p.voided&&!p.switched&&p.direction==='receipt').at(-1)
       if(!receipt||String(settlement.refund.date)<receipt.date)throw Error('환불일은 입금일 이후로 선택해 주세요.')
       settlement.refund.method=receipt.method
       if(!cancelling||charge.data.payments?.some(p=>p.id===settlement.refund?.paymentId))throw Error('환불 기록을 다시 확인해 주세요.')

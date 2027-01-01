@@ -110,3 +110,12 @@
 .opsWorkspace .opsDialog .opsFormActions button{white-space:normal}
 .opsWorkspace .calendarTools{flex-wrap:wrap}
 }
+.opsWorkspace .opsForm .bookingTransfer{background:#f5f8fc;border:1px solid #e5ebf3;padding:16px;gap:16px;grid-template-columns:minmax(0,1fr);border-radius:16px}
+.opsWorkspace .opsForm .bookingTransfer label:not(:first-child),.opsWorkspace .opsForm .bookingTransfer .transferDates label,.opsWorkspace .opsForm .transferChange label{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;font-size:13px;line-height:20px}
+.opsWorkspace .opsForm .bookingTransfer :is(input:not([type=checkbox]),select){background:white;margin:0;width:100%;min-width:0;max-width:none}
+.opsWorkspace .bookingTransfer input[type=checkbox]{accent-color:#2466d9}
+.transferDates{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+.transferChange{display:grid;gap:12px;min-width:0}
+.transferSum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e0e7f1;padding-top:14px;font-size:13px;color:#596980}
+.transferSum strong{font-size:19px;letter-spacing:-.035em;color:#215ec9}
+@media(max-width:440px){.transferDates{grid-template-columns:minmax(0,1fr)}}

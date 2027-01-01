@@ -4,7 +4,7 @@ import { saveAppointment } from '../../../lib/appointment-save';
 import { NextResponse } from 'next/server';
 import { admin,error,privateHeaders,validId } from '../../../lib/tat';
 import { getOperation,getOperations,validateOperation,insertOperation,updateOperation,addPayment } from '../../../lib/operations';
-import { OperationType,correctableReceipt,chargeTotals,balances,corrections,seoulDate } from '../../../lib/operations-model';
+import { OperationType,paymentMethods,validDate,seoulLocal,correctableReceipt,chargeTotals,balances,corrections,seoulDate } from '../../../lib/operations-model';
 import {assessmentSources,stockMovements} from '../../../lib/assessment-hub'
 import {stockSummary} from '../../../lib/assessment-hub-model'
 export const runtime='nodejs';
@@ -28,6 +28,19 @@ export async function PATCH(request:Request){if(!await admin())return NextRespon
    throw Error('수납 내역이 바뀌었어요. 일정을 다시 열어 주세요.')
   const intents=await supabaseAdminRequest('/rest/v1/aude_payapp_intents?select=id&limit=1&charge_id=eq.'+charge.id)
   if((await intents.json()).length)throw Error('페이앱 내역을 먼저 확인해 주세요.')
+  if(i.switchMode){
+   if(data.status!=='예약'||charge.data.archived||charge.data.refundRequest||!paymentMethods.slice(0,2).some(m=>m===receipt.method)
+    ||(charge.data.amount||0)<1000||!['error','returned'].includes(i.switchMode))throw Error('전환 가능한 예약과 계좌이체 내역을 확인해 주세요.')
+   const members=await supabaseAdminRequest('/rest/v1/aude_members?select=id&linked_case=eq.'+data.clientId+'&preview=eq.false&withdrawn_at=is.null&phone_verified_at=not.is.null&limit=1')
+   if(!(await members.json()).length)throw Error('휴대전화 인증 회원과 연결한 뒤 전환해 주세요.')
+   const returned=i.switchMode==='returned'
+   if(returned&&(!validDate(i.date)||typeof i.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(i.time)
+    ||i.date+'T'+i.time<receipt.date+'T'+(receipt.time||'00:00')||i.date+'T'+i.time>seoulLocal(new Date().toISOString())))throw Error('반환 일시를 확인해 주세요.')
+   const payments=charge.data.payments!.map(p=>p!==receipt?p:returned?{...p,switched:true}:{...p,voided:true,voidedAt:new Date().toISOString(),voidReason:'계좌이체 오입력 · 페이앱 전환'})
+   if(returned)payments.push({id:crypto.randomUUID(),direction:'refund',receiptId:receipt.id,method:receipt.method,account:receipt.account,amount:receipt.amount,date:i.date,time:i.time,evidence:'해당 없음',memo:'',refundReason:'페이앱 전환 · 이체 전액 반환',switched:true})
+   const linkedCharge=await updateOperation(charge,{...charge.data,payments})
+   return NextResponse.json({...row,linkedCharge,notice:'미수납으로 변경했어요. 페이앱 결제 요청을 눌러 발송해 주세요.'},{headers:privateHeaders})
+  }
   const linkedCharge=await updateOperation(charge,{...charge.data,payments:charge.data.payments!.map(p=>p===receipt?
     {...p,voided:true,voidedAt:new Date().toISOString(),voidReason:'수납 완료 오입력'}:p)})
   return NextResponse.json({...row,linkedCharge,notice:'수납을 되돌렸어요.'},{headers:privateHeaders})

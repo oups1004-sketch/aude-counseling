@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import RefundFields,{useRefund} from './RefundFields'
 import {CreditCard,RefreshCw} from 'lucide-react'
 import {officeFetch} from './officeData'
-import {chargeTotals,payappPending,won,type OperationRow,type PayAppState} from '../lib/operations-model'
+import {cleared,chargeTotals,payappPending,won,type OperationRow,type PayAppState} from '../lib/operations-model'
 import './payapp.css'
 const labels:Record<PayAppState,string>={sending:'요청 결과 확인 중',requested:'결제 대기',unknown:'발송 확인 필요',rejected:'요청 거절',cancelled:'결제 요청 취소',paid:'결제 완료',partial:'부분 환불',refunded:'전액 환불',review:'거래 확인 필요'}
 type Health={cancelSupported:boolean;ready:boolean;live:boolean;enabled:boolean;eligible:boolean}
@@ -12,7 +12,7 @@ export default function PayAppPanel({row,busy,lock,update,visit,status,back,pers
  const [editing,edit]=useState(false),[notice,tell]=useState('')
  const active=useRef(false),latest=useRef(row),onUpdate=useRef(update),inflight=useRef(false)
  latest.current=row;onUpdate.current=update
- const p=row.data.payapp,due=chargeTotals(row.data).due,canStart=!p&&!row.data.archived&&due>=1000&&!(row.data.payments||[]).length
+ const p=row.data.payapp,due=chargeTotals(row.data).due,canStart=!p&&!row.data.archived&&due>=1000&&cleared(row.data)
  const activePayment=!!p
  const poll=payappPending(row.data)||p?.state==='paid'||p?.state==='partial'
  async function refresh(signal?:AbortSignal){
