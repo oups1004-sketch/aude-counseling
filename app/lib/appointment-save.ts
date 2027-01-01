@@ -3,7 +3,7 @@ import {defaults} from '../forms/model'
 import { createHash } from 'node:crypto';
 import { supabaseAdminRequest } from './supabase';
 import { addPayment, getOperation, newOperation, trustedOperation } from './operations';
-import { Operation, OperationRow, chargeTotals, payappPending, seoulDate } from './operations-model';
+import { Operation, OperationRow, chargeTotals, payappPending, seoulDate, seoulLocal, paymentMethods, validDate } from './operations-model';
 
 // Stable across retries without collapsing UUIDs that differ only in their last digit.
 function chargeIdFor(id: string) {
@@ -11,7 +11,7 @@ function chargeIdFor(id: string) {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
-export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { method: string; date: string }, retainPayment=false, settlement?:{version:number;refund?:Record<string,unknown>}) {
+export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { time: string; depositor:string; date: string }, retainPayment=false, settlement?:{version:number;refund?:Record<string,unknown>}) {
   const charge = old?.data.chargeId ? await getOperation(old.data.chargeId) : undefined;
   if (charge && (charge.data.type !== 'aude-charge' || charge.data.clientId !== fields.clientId)) {
     throw new Error('연결된 수납 항목을 확인해 주세요.');
@@ -56,11 +56,15 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
     : newOperation('aude-charge', chargeFields, chargeId);
 
   if (!old && prepayment && fields.status !== '취소') {
+    const {date,time,depositor}=prepayment;
+    if(!validDate(date)||typeof time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+      ||date+'T'+time>seoulLocal(new Date().toISOString()))throw Error('실제 입금된 날짜와 시간을 확인해 주세요.');
+    if(typeof depositor!=='string'||!depositor.trim()||depositor.length>60)throw Error('입금자명을 확인해 주세요.');
     chargeData = addPayment(chargeData, {
       paymentId: requestId, direction: 'receipt', amount: fields.amount,
-      method: prepayment.method, date: prepayment.date,
-      evidence: prepayment.method === '카드결제' ? '해당 없음' : '확인 필요',
+      method: paymentMethods[1], date, evidence:'확인 필요',
     });
+    chargeData.payments=chargeData.payments!.map(p=>({...p,time,depositor:depositor.trim()}));
   }
 
   // A single PostgreSQL transaction checks both versions and commits both rows.
@@ -100,6 +104,3 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   }
   return { ...saved.appointment, linkedCharge: saved.charge,consentWarning,notice };
 }
-
-
-

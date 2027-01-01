@@ -56,7 +56,7 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  <div><strong>{p.direction==='refund'?'환불':'입금'}　{won(p.amount)}</strong>
  {p.direction==='receipt'&&!d.archived&&options.some(o=>o.r.id===row.id&&o.p.id===p.id&&o.left===p.amount)&&<button disabled={busy} onClick={()=>{pick(p.id);go('cancel')}}>수납 취소</button>}</div>
  <small>{p.date} · {paymentLabel(p)}</small>
- {p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
+ {p.depositor&&<p>입금자 {p.depositor} · {p.time}</p>}{p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
  {d.memo&&<aside>{d.memo}</aside>}
  {d.payments?.some(p=>p.voided)&&<button onClick={()=>go('history')}>취소 이력 보기</button>}
  <PayAppPanel row={row} busy={busy} lock={lock} update={update}/>
@@ -70,7 +70,7 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  {!d.payments?.length&&!d.memoHistory?.length&&<small>변경 이력이 없습니다.</small>}
  {d.payments?.map(p=><article key={p.id}>{p.date} · {p.direction==='refund'?'환불':'입금'} · {won(p.amount)} · {paymentLabel(p)}
  {p.voided&&<small>{p.voidedAt&&seoulDate(p.voidedAt)} 취소 · {p.voidReason||'기존 기록'}</small>}
- {p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
+ {p.depositor&&<p>입금자 {p.depositor} · {p.time}</p>}{p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
  {d.memoHistory?.map(m=><article key={m.at}>{seoulDate(m.at)} · 이전 메모　{m.memo||'없음'}</article>)}</>}
  {view==='memo'&&<form onSubmit={e=>{e.preventDefault();void save('charge-memo',{memo:new FormData(e.currentTarget).get('memo')})}}><label>메모<textarea name="memo" maxLength={1000} defaultValue={d.memo}/></label><div className="receiptActions">{back}<button disabled={busy} className="main">저장</button></div></form>}
  {view==='cancel'&&<form onSubmit={e=>{e.preventDefault();void save('cancel-receipt',{paymentId:id,reason,note:new FormData(e.currentTarget).get('note')})}}>
@@ -107,4 +107,3 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  </form>)}
  </section>
 }
-

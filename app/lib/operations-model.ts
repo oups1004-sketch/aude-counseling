@@ -14,9 +14,9 @@ export function expenseAccount(d:{account?:string}):FinanceAccount { return d.ac
 export function paymentLabel(p:{method:string}) { if(p.method==='페이앱')return '아우데 · 페이앱';const a=paymentAccount(p);return a==='unknown'?p.method:accountLabel(a).replace(' 계좌','')+' · '+(p.method==='카드결제'?'카드':'이체'); }
 export type PayAppState='sending'|'requested'|'unknown'|'rejected'|'cancelled'|'paid'|'partial'|'refunded'|'review';
 export const payappPending=(d?:Operation)=>!!d?.payapp&&['sending','requested','unknown','review'].includes(d.payapp.state);
-export type Payment={provider?:'payapp';batchId?:string;receiptId?:string;voidReason?:string;voidedAt?:string;account?:FinanceAccount;id:string;date:string;amount:number;direction:'receipt'|'refund';method:string;evidence:string;memo:string;refundReason?:string;voided?:boolean};
+export type Payment={depositor?:string;time?:string;provider?:'payapp';batchId?:string;receiptId?:string;voidReason?:string;voidedAt?:string;account?:FinanceAccount;id:string;date:string;amount:number;direction:'receipt'|'refund';method:string;evidence:string;memo:string;refundReason?:string;voided?:boolean};
 export type Attachment={id:string;name:string;mime:string;size:number};
-export type Operation={payapp?:{id:string;state:PayAppState;amount:number};memoHistory?:{at:string;memo:string}[];examOrder?:string;meet?:string;stockPurchase?:import("./assessment-hub-model").StockMovement;purchaseMethod?:string;account?:FinanceAccount;type:OperationType;creationNonce:string;creationSignature:string;version:number;clientId?:string;clientName?:string;title:string;memo:string;startAt?:string;duration?:number;kind?:string;status?:string;sessionNo?:number;assessmentKeys?:string[];chargeId?:string;date?:string;amount?:number;payments?:Payment[];category?:string;attachments?:Attachment[];archived?:boolean;archiveSource?:'manual'|'appointment';updatedAt?:string};
+export type Operation={deletedAt?:string;payapp?:{id:string;state:PayAppState;amount:number};memoHistory?:{at:string;memo:string}[];examOrder?:string;meet?:string;stockPurchase?:import("./assessment-hub-model").StockMovement;purchaseMethod?:string;account?:FinanceAccount;type:OperationType;creationNonce:string;creationSignature:string;version:number;clientId?:string;clientName?:string;title:string;memo:string;startAt?:string;duration?:number;kind?:string;status?:string;sessionNo?:number;assessmentKeys?:string[];chargeId?:string;date?:string;amount?:number;payments?:Payment[];category?:string;attachments?:Attachment[];archived?:boolean;archiveSource?:'manual'|'appointment';updatedAt?:string};
 export type OperationRow={cancelRequest?:{at:string;reason:string};id:string;created_at:string;data:Operation};
 export type Operations={appointments:OperationRow[];charges:OperationRow[];expenses:OperationRow[]};
 const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
@@ -64,5 +64,3 @@ export function allocate(values:number[],target:number){
  })
 }
 export const corrections=['중복 등록','금액 오입력','내담자 오선택','기타']
-
-

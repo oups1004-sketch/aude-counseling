@@ -88,7 +88,22 @@ export async function DELETE(request:Request){
  }else{
   const row=await getOperation(id),d=row.data
   if(d.payapp)throw Error('페이앱 거래 이력은 삭제할 수 없습니다.');
-  if(d.version!==version||d.type==='aude-appointment')throw Error('내역을 다시 확인해 주세요.')
+  if(d.type==='aude-appointment'){
+   if(d.version!==version)throw Error('변경된 일정입니다. 다시 열어 주세요.')
+   const charge=d.chargeId?await getOperation(d.chargeId):null
+   const result:string=await (await db('/rest/v1/rpc/aude_hide_appointment',{method:'POST',body:JSON.stringify({
+    p_id:id,p_version:version,p_charge_version:charge?.data.version??null
+   })})).json()
+   const reasons:Record<string,string>={
+    session:'이 회기에 상담 기록이 있어 삭제할 수 없어요.',
+    linked:'검사나 문서 등 연결된 기록이 있어 삭제할 수 없어요.',
+    history:'수납 또는 결제 이력이 있어 삭제할 수 없어요.',
+    request:'내담자의 취소 요청을 먼저 처리해 주세요.'
+   }
+   if(result!=='ok')throw Error(reasons[result]||'연결된 내역이 변경됐어요. 일정을 다시 열어 주세요.')
+   return Response.json({ok:true})
+  }
+  if(d.version!==version)throw Error('내역을 다시 확인해 주세요.')
   if(d.attachments?.length)throw Error('영수증이 첨부된 내역은 취소로 처리해 주세요.')
   const ops=await getOperations()
   if(d.type==='aude-charge'){
@@ -106,5 +121,3 @@ export async function DELETE(request:Request){
  return Response.json({ok:true})
  }catch(e){return Response.json({error:error(e)},{status:400})}
 }
-
-
