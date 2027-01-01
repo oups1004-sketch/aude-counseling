@@ -228,17 +228,17 @@
 
 /* Monthly overview */
 .audeCalendar .monthLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,29%,390px);gap:18px;align-items:start;color:#20334d}
-.monthLayout :is(.monthPaper,.dayPanel){background:white;border:1px solid #e4eaf2;border-radius:20px;box-shadow:0 5px 20px #17355f08;min-width:0;overflow:hidden}
+.monthLayout :is(.monthPaper,.dayPanel){background:white;border:1px solid #edf1f6;border-radius:20px;box-shadow:0 4px 16px #17355f05;min-width:0;overflow:hidden}
 .monthLayout .dotMonth{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));touch-action:pan-y pinch-zoom;padding:0 8px 8px;gap:3px}
 .audeCalendar .monthLayout .dotMonth .opsWeekday{background:white;border:none;text-align:center;padding:17px 0 9px;font-size:12px}
 .audeCalendar .monthLayout button{font-family:inherit;cursor:pointer;transition:background .16s,transform .16s,opacity .16s;box-shadow:none;border:0;background:transparent;margin:0;min-width:0}
 .audeCalendar .monthLayout button:focus-visible{outline:2px solid #4680d7;outline-offset:-2px}
 .audeCalendar .monthLayout button:active{transform:scale(.97)}
-.audeCalendar .monthLayout .dotDate{display:flex;flex-direction:column;align-items:center;justify-content:center;height:clamp(68px,8vh,86px);gap:4px;color:#273750;padding:0;border-radius:15px;font-size:15px;font-weight:550;line-height:1;font-variant-numeric:tabular-nums}
+.audeCalendar .monthLayout .dotDate{display:flex;flex-direction:column;align-items:center;justify-content:center;height:clamp(60px,7vh,74px);gap:4px;color:#273750;padding:0;border-radius:15px;font-size:15px;font-weight:550;line-height:1;font-variant-numeric:tabular-nums}
 .audeCalendar .dotDate>span:first-child{display:grid;place-items:center;width:31px;height:31px;border:1px solid transparent;border-radius:50%}
 .audeCalendar .monthLayout .dotDate[data-red=true]{color:#bb5764}
 .audeCalendar .monthLayout .dotDate[aria-pressed=true]{background:#eaf2ff;color:#205abc;font-weight:700}
-.audeCalendar .dotDate[aria-current=date]>span:first-child{border-color:#568ce4;color:#205abc}
+.audeCalendar .dotDate[aria-current=date]:not([aria-pressed=true])>span:first-child{border-color:#568ce4;color:#205abc}
 .dotLine{display:flex;align-items:center;height:13px;gap:3px;max-width:100%}
 .dotLine small{color:#64748b;font-size:10px;letter-spacing:-.5px}
 .monthLayout i[data-payment]{display:block;width:6px;height:6px;background:var(--tone);border-radius:50%;opacity:.8;transition:opacity .18s}
@@ -275,8 +275,8 @@ body:has(.daySheet[open]){overflow:hidden}
 }
 @media(max-width:600px){
  .monthLayout .dotMonth{gap:1px;padding:0 3px 6px}
- .audeCalendar .monthLayout .dotDate{height:56px;gap:1px;font-size:14px;border-radius:12px}
- .monthLayout .dotKey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:7px}
+ .audeCalendar .monthLayout .dotDate{height:52px;gap:1px;font-size:14px;border-radius:12px}
+ .audeCalendar .monthLayout .dotKey button{padding:6px;gap:4px}
  .monthLayout .dotLine{gap:2px}
  .monthLayout .dotLine i{width:5px;height:5px}
  .monthLayout .dotLine small{font-size:9px}
@@ -287,3 +287,24 @@ body:has(.daySheet[open]){overflow:hidden}
 }
 @keyframes dayRise{from{transform:translateY(100%)}}
 @keyframes dayReveal{from{opacity:0;transform:translateY(5px)}}
+
+/* Compact calendar navigation and four overview states. */
+.officeFrame .audeCalendar .audeDates{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.officeFrame .audeCalendar .audeDates :is(.periodTitle,.calendarTools){display:flex;align-items:center;gap:6px;margin:0;flex-wrap:nowrap}
+.officeFrame .audeCalendar .periodTitle button.monthName{min-width:0;padding:4px}
+.officeFrame .audeCalendar .periodTitle .monthName strong{font-size:20px;white-space:nowrap;letter-spacing:-.035em}
+.officeFrame .audeCalendar .dotMonth .opsWeekday{background:transparent!important;border:0;box-shadow:none}
+.audeCalendar :is(.monthLayout,.opsWeekGrid) [data-payment="완료"]{--tone:#15735f!important;--tint:#e5f6f0!important}
+.audeCalendar :is(.monthLayout,.opsWeekGrid) [data-payment="취소"]{--tone:#ba3e4c!important;--tint:#fff0f1!important}
+.audeCalendar .monthLayout i[data-payment]{opacity:1}
+.audeCalendar .monthLayout i[data-payment="결제 대기"]{background:#d9a253}
+.audeCalendar .monthLayout i[data-payment="예약"]{background:#5287e5}
+.audeCalendar .monthLayout i[data-payment="완료"]{background:#55a58e}
+.audeCalendar .monthLayout i[data-payment="취소"]{background:#e35a62}
+.audeCalendar .monthLayout i[data-muted=true]{opacity:.14}
+@media(max-width:520px){
+ .officeFrame .audeCalendar .audeDates :is(.periodTitle,.calendarTools){gap:2px}
+ .officeFrame .audeCalendar .audeDates .periodTitle>button:not(.monthName){min-width:30px;width:30px;padding:0}
+ .officeFrame .audeCalendar .periodTitle .monthName strong{font-size:16px}
+ .officeFrame .audeCalendar .audeDates .calendarTools :is(button,.opsTabs button){padding:8px 6px;font-size:12px}
+}
