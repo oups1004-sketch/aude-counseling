@@ -14,10 +14,10 @@ export function expenseAccount(d:{account?:string}):FinanceAccount { return d.ac
 export function paymentLabel(p:{method:string}) { if(p.method==='페이앱')return '아우데 · 페이앱';const a=paymentAccount(p);return a==='unknown'?p.method:accountLabel(a).replace(' 계좌','')+' · '+(p.method==='카드결제'?'카드':'이체'); }
 export type PayAppState='sending'|'requested'|'unknown'|'rejected'|'cancelled'|'paid'|'partial'|'refunded'|'review';
 export const payappPending=(d?:Operation)=>!!d?.payapp&&['sending','requested','unknown','review'].includes(d.payapp.state);
-export type Payment={depositor?:string;time?:string;provider?:'payapp';batchId?:string;receiptId?:string;voidReason?:string;voidedAt?:string;account?:FinanceAccount;id:string;date:string;amount:number;direction:'receipt'|'refund';method:string;evidence:string;memo:string;refundReason?:string;voided?:boolean};
+export type Payment={basis?:string;depositor?:string;time?:string;provider?:'payapp';batchId?:string;receiptId?:string;voidReason?:string;voidedAt?:string;account?:FinanceAccount;id:string;date:string;amount:number;direction:'receipt'|'refund';method:string;evidence:string;memo:string;refundReason?:string;voided?:boolean};
 export type Attachment={id:string;name:string;mime:string;size:number};
-export type Operation={deletedAt?:string;payapp?:{id:string;state:PayAppState;amount:number};memoHistory?:{at:string;memo:string}[];examOrder?:string;meet?:string;stockPurchase?:import("./assessment-hub-model").StockMovement;purchaseMethod?:string;account?:FinanceAccount;type:OperationType;creationNonce:string;creationSignature:string;version:number;clientId?:string;clientName?:string;title:string;memo:string;startAt?:string;duration?:number;kind?:string;status?:string;sessionNo?:number;assessmentKeys?:string[];chargeId?:string;date?:string;amount?:number;payments?:Payment[];category?:string;attachments?:Attachment[];archived?:boolean;archiveSource?:'manual'|'appointment';updatedAt?:string};
-export type OperationRow={cancelRequest?:{at:string;reason:string};id:string;created_at:string;data:Operation};
+export type Operation={checkVisit?:boolean;refundRequest?:{intent:string;amount:number;reason:string;basis:string;visit?:string;version?:number;status?:string};deletedAt?:string;payapp?:{id:string;state:PayAppState;amount:number};memoHistory?:{at:string;memo:string}[];examOrder?:string;meet?:string;stockPurchase?:import("./assessment-hub-model").StockMovement;purchaseMethod?:string;account?:FinanceAccount;type:OperationType;creationNonce:string;creationSignature:string;version:number;clientId?:string;clientName?:string;title:string;memo:string;startAt?:string;duration?:number;kind?:string;status?:string;sessionNo?:number;assessmentKeys?:string[];chargeId?:string;date?:string;amount?:number;payments?:Payment[];category?:string;attachments?:Attachment[];archived?:boolean;archiveSource?:'manual'|'appointment';updatedAt?:string};
+export type OperationRow={paymentState?:string;cancelRequest?:{at:string;reason:string};id:string;created_at:string;data:Operation};
 export type Operations={appointments:OperationRow[];charges:OperationRow[];expenses:OperationRow[]};
 const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
 export function seoulDate(value:Date|string=new Date()){
@@ -72,4 +72,10 @@ export function correctableReceipt(d?:Operation){
  if(!d||d.type!=='aude-charge'||d.payapp||!d.payments?.every(manualReceipt))return
  const active=d.payments.filter(p=>!p.voided)
  return active.length===1?active[0]:undefined
+}
+
+export const rules=['2시간 전까지 (100%)','2시간 미만 (70%)','노쇼 (50%)','기타 (직접 입력)']
+export function refundAmount(original:number,remaining:number,basis:string,custom:string){
+ const rate=[100,70,50][rules.indexOf(basis)]
+ return rate?Math.max(0,Math.round(original*rate/100)-(original-remaining)):basis===rules[3]?Number(custom):0
 }

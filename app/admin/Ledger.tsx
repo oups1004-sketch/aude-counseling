@@ -50,8 +50,9 @@ export default function Ledger({data,month,client,account,onOpen}:{data:Operatio
  <span className="ledgerName">{l.label}</span><span className="ledgerMethod">{l.method}</span>
  <em>{l.kind}</em><strong>{l.kind==='취소'?'—':(l.kind==='수납'?'+':l.kind==='환불'||l.kind==='지출'?'−':'')+won(l.amount)}</strong><ChevronRight size={15}/></button>
  return <section className="ledger">
- <div className="balanceLine">{[['수납',totals.net],['지출',totals.spent],['수지차액',totals.balance],['미수납',totals.due]].map(([title,amount])=><div key={title}><span>{title}{title==='미수납'&&<small>전체 기간</small>}{title==='수납'&&!!totals.refunded&&<small>환불 반영</small>}</span><strong>{won(Number(amount))}</strong></div>)}</div>
- <div className="ledgerBar"><OfficeSegments className="financeSegments" aria-label="수납 및 지출 내역">{['전체 내역','미수납','지출','환불'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>set(t)}>{t}{t==='미수납'&&totals.unpaidCount>0&&<small>{totals.unpaidCount}</small>}</button>)}</OfficeSegments>
+ <section className="netHero"><span>{Number(month.slice(5))}월 순수납액</span><strong>{won(totals.net)}</strong><div>총수납 {won(totals.received)}　·　환불 {won(totals.refunded)}</div></section>
+ <div className="balanceLine">{[['지출',totals.spent],['수지차액',totals.balance],['미수납',totals.due]].map(([title,amount])=><div key={title}><span>{title}{title==='미수납'&&<small>전체 기간</small>}{title==='수납'&&!!totals.refunded&&<small>환불 반영</small>}</span><strong>{won(Number(amount))}</strong></div>)}</div>
+ <div className="ledgerBar"><OfficeSegments className="financeSegments" aria-label="수납 및 지출 내역">{['전체 내역','미수납','수납','환불','지출'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>set(t)}>{t}{t==='미수납'&&totals.unpaidCount>0&&<small>{totals.unpaidCount}</small>}</button>)}</OfficeSegments>
  <div className="peopleSearch"><Search size={17}/><input aria-label="이름, 항목 검색" placeholder="이름, 항목 검색" value={q} onChange={e=>search(e.target.value)}/>{q&&<button onClick={()=>search('')} aria-label="지우기">×</button>}</div></div>
  {tab==='미수납'&&<p className="ledgerCaption">전체 기간 · 계좌 지정 전</p>}
  <div className="ledgerTable"><div className="ledgerRow ledgerHead"><span>날짜</span><span>내역</span><span>결제수단</span><span>상태</span><span>금액</span></div>

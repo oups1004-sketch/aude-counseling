@@ -55,3 +55,58 @@
 .opsWorkspace .opsForm .appointmentCost input[inputmode=numeric]{display:block;box-sizing:border-box;width:100%!important;max-width:none!important;padding-right:38px!important;text-align:right;margin:0}
 .opsWorkspace .opsForm .appointmentCost>span{right:16px;font-weight:400}
 .opsWorkspace .bookingTransfer>button{justify-self:start;font-size:13px;padding:7px 12px}
+
+/* Shared office booking and settlement controls */
+.opsWorkspace{--action:#2466d9;--ink:#1b283d;--muted:#647287;--wash:#f4f7fb}
+.opsWorkspace .opsDialog{color:var(--ink);letter-spacing:-.022em;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.opsWorkspace .opsDialog .opsDialogHeading h2{font-size:21px;line-height:1.45;font-weight:700}
+.opsWorkspace .opsDialog :is(button,input,select,textarea){box-sizing:border-box;transition:background-color .15s,border-color .15s}
+.opsWorkspace .opsDialog :is(.opsForm,.refundSheet,.receiptBox) :is(input:not([type=checkbox]),select,textarea){background:#f6f8fb;border:1px solid #e5eaf1;border-radius:12px;min-height:46px;padding:11px 13px;width:100%;max-width:100%;min-width:0;line-height:1.5;color:var(--ink);font-size:15px}
+.opsWorkspace .opsDialog :is(.opsForm,.refundSheet,.receiptBox) :is(input,select,textarea):focus{background:white;outline:2px solid #97bcfa;outline-offset:1px}
+.opsWorkspace .opsDialog :is(.opsForm,.refundSheet) label{font-size:14px;font-weight:550;color:#455369;min-width:0}
+.opsWorkspace .opsDialog :is(.opsPrimary,.main,.payappSend){background:var(--action)!important;border:0!important;color:white!important;border-radius:12px;padding:12px 18px;font-weight:650}
+.opsWorkspace .opsDialog button:disabled{opacity:.5;cursor:default}
+.opsWorkspace .timeChoices{margin-bottom:18px;font-size:14px;color:#455369}
+.timeChoices>div{display:flex;gap:5px;margin:8px 0}
+.opsWorkspace .timeChoices button{flex:1;padding:10px 2px;font-size:13px;border:0;background:var(--wash);border-radius:10px;white-space:nowrap}
+.opsWorkspace .opsDialog .timeChoices button[aria-pressed=true],.opsWorkspace .opsDialog .switcher button[aria-pressed=true]{background:#eaf2ff;color:#1959c7;font-weight:650}
+.opsWorkspace .visitSummary{display:grid;gap:5px;margin:16px 0 22px;font-size:16px}
+.opsWorkspace .visitSummary span,.opsWorkspace .visitSummary small{font-size:14px;color:var(--muted)}
+.opsWorkspace .visitSummary strong{font-size:22px;letter-spacing:-.04em}
+.opsWorkspace .visitSummary a{color:var(--action);font-size:14px;margin-top:8px}
+.opsWorkspace .visitPrice,.refundTop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.opsWorkspace .visitPrice{background:var(--wash);border-radius:16px;padding:16px 18px;margin-bottom:12px;font-size:21px}
+.visitPrice span{color:#436185;font-size:14px}
+.opsWorkspace .opsDialog .payappPanel{background:white;border:1px solid #e5eaf1;color:var(--ink);padding:16px;margin:12px 0;border-radius:16px}
+.opsWorkspace .opsDialog .payappPanel small{color:var(--muted)!important}
+.opsWorkspace .opsDialog .payappPanel header span{color:#235fc1;background:#edf4ff}
+.opsWorkspace .opsDialog .payappActions{width:100%;min-width:0;flex-wrap:wrap}
+.opsWorkspace .opsDialog .refundSheet{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;flex:1 0 100%;margin:12px 0;text-align:left}
+.opsWorkspace .refundSheet .refundTop{color:#4c5b70;font-size:14px}
+.opsWorkspace .refundTop strong{font-size:21px!important;color:var(--ink)}
+.opsWorkspace .opsDialog .ruleList{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.opsWorkspace .opsDialog .ruleList button{display:flex;width:100%;margin:0;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:13px;border:1px solid #e5eaf1;border-radius:12px;font-size:14px;font-weight:500;background:white;color:var(--ink)}
+.opsWorkspace .opsDialog .ruleList button[aria-pressed=true]{border-color:#4785ed;background:#edf5ff;color:#1555ba}
+.opsWorkspace .opsDialog .refundSheet label{display:grid;gap:7px;margin:0}
+.opsWorkspace .opsDialog .verify{display:flex;gap:8px;align-items:center;font-size:13px}
+.opsWorkspace .opsDialog .verify input{width:18px;height:18px;flex:none}
+.opsWorkspace .opsDialog .decision{border-top:1px solid #e6ebf1;padding-top:18px;margin-top:20px}
+.opsWorkspace .opsDialog .switcher{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.opsWorkspace .opsDialog .switcher button{flex:1;border-radius:11px;font-size:14px;min-height:42px;padding:8px;white-space:nowrap}
+.opsWorkspace .netHero{display:grid;gap:6px;padding:24px 4px 4px;color:var(--muted);font-size:14px}
+.opsWorkspace .netHero strong{font-size:clamp(28px,4vw,38px);letter-spacing:-.045em;color:var(--ink);font-variant-numeric:tabular-nums}
+.opsWorkspace .ledger .balanceLine{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px;background:var(--wash);border:none}
+.opsWorkspace .ledger .balanceLine>div:first-child strong{color:var(--ink)}
+.opsWorkspace .ledger .financeSegments{overflow:auto;max-width:100%}
+.opsWorkspace :is(.visitCard,.opsWeekEvent)[data-payment]{box-shadow:inset 3px 0 #427be3!important}
+.opsWorkspace :is(.visitCard,.opsWeekEvent):is([data-payment=미수납],[data-payment="결제 대기"],[data-payment="일부 수납"]){box-shadow:inset 3px 0 #de912d!important}
+.opsWorkspace :is(.visitCard,.opsWeekEvent)[data-payment=완료]{box-shadow:inset 3px 0 #319e80!important}
+.opsWorkspace :is(.visitCard,.opsWeekEvent)[data-payment=취소]{box-shadow:inset 3px 0 #a0adbd!important;opacity:.58;text-decoration:line-through}
+@media(max-width:520px){
+.opsWorkspace .ledger .balanceLine>div{padding:0 8px}
+.opsWorkspace .ledger .balanceLine strong{font-size:15px}
+.opsWorkspace .opsDialog .opsFormGrid{grid-template-columns:minmax(0,1fr)}
+.opsWorkspace .opsDialog .opsFormActions{flex-wrap:wrap}
+.opsWorkspace .opsDialog .opsFormActions button{white-space:normal}
+.opsWorkspace .calendarTools{flex-wrap:wrap}
+}

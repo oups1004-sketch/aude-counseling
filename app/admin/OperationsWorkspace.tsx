@@ -1,4 +1,5 @@
 'use client';
+import RefundFields,{useRefund} from './RefundFields'
 import RefundSummary from '../lib/RefundSummary'
 import OfficeSegments from './OfficeSegments'
 import Attachment from '../Attachment'
@@ -11,7 +12,7 @@ import { interpretationMinutes,bookingGroup,type AssessmentEntry } from '../lib/
 
 import Link from 'next/link';
 import { FormEvent,memo,useCallback,useMemo,useEffect,useRef,useState } from 'react';
-import { correctableReceipt,manualReceipt,OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
+import { chargeStatus,correctableReceipt,manualReceipt,OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
 import {visibleName,firstVisits,cardLabel} from "./calendarCards"
 import {Ellipsis, Pencil, UserRound, CalendarDays, Wallet, Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
 import './operations.css';
@@ -59,18 +60,24 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  },[ready,busy,editing,detail])
  function replace(row:OperationRow & {linkedCharge?:OperationRow}){if(row.linkedCharge)replace(row.linkedCharge);const key=row.data.type==='aude-appointment'?'appointments':row.data.type==='aude-charge'?'charges':'expenses';setData(d=>({...d,[key]:d[key].some(r=>r.id===row.id)?d[key].map(r=>r.id===row.id?row:r):[row,...d[key]]}));setDetail(d=>d?.id===row.id?row:d);}
  async function mutate(row:OperationRow,action:string,fields:object={}){setBusy(true);setError('');try{if(action==='delete'){await api('DELETE',{id:row.id,version:row.data.version});setDetail(null);await load();if(row.data.type==='aude-appointment')setNotice('일정을 삭제했어요.');return}const updated=await api('PATCH',{id:row.id,version:row.data.version,action,...fields});replace(updated);setNotice('변경사항을 저장했습니다.');}catch(e){setError((e as Error).message);throw e;}finally{setBusy(false);}}
+ const [hideCancelled,hide]=useState(false)
+ const bills=useMemo(()=>new Map(data.charges.map(c=>[c.id,c.data])),[data.charges])
  const byDay=useMemo(()=>{
  const index=new Map<string,OperationRow[]>()
  if(mode!=='calendar')return index
  const calendarItems=[...data.appointments].sort((a,b)=>Date.parse(a.data.startAt!)-Date.parse(b.data.startAt!));
- for(const row of calendarItems){
+ for(const entry of calendarItems){
+   if(hideCancelled&&entry.data.status==='취소')continue
+   const bill=bills.get(entry.data.chargeId||'')
+   const row={...entry,paymentState:entry.data.status!=='예약'?entry.data.status:!bill?'예약':bill.payapp?.state==='requested'?'결제 대기':!bill.amount?'무료':chargeStatus(bill)}
+
    const key=seoulDate(row.data.startAt!)
    const list=index.get(key)
    if(list)list.push(row)
    else index.set(key,[row])
  }
  return index
- },[data.appointments,mode])
+ },[data.appointments,mode,bills,hideCancelled])
  const holidayIndex=useMemo(()=>new Map(holidays.map(h=>[h.date,h.name] as const)),[holidays])
  const holidayName=(date:string)=>holidayIndex.get(date)
 
@@ -120,7 +127,7 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  </button>
  <button aria-label={weekly?'다음 주':'다음 달'} onClick={()=>movePeriod(1)}><ChevronRight size={21}/></button>
  </div>
- <div className="calendarTools"><button onClick={()=>{setMonth(today.slice(0,7));setDay(today)}}>오늘</button>
+ <div className="calendarTools"><button aria-pressed={hideCancelled} onClick={()=>hide(!hideCancelled)}>{hideCancelled?"취소 보기":"취소 숨기기"}</button><button onClick={()=>{setMonth(today.slice(0,7));setDay(today)}}>오늘</button>
  <OfficeSegments className="opsTabs" aria-label="일정 보기">{(['month','week'] as const).map(v=><button key={v} aria-pressed={calendarView===v} className={calendarView===v?'active':''} onClick={()=>setCalendarView(v)}>{v==='month'?'월간':'주간'}</button>)}</OfficeSegments><div className="calendarIcons"><button onClick={toggleMask} aria-label="내담자 이름 가리기" aria-pressed={masked} title={masked?'이름 표시':'이름 가리기'}>{masked?<EyeOff size={18}/>:<Eye size={18}/>}</button><button title="엑셀 내려받기" aria-label="엑셀 내려받기" onClick={()=>import('../lib/operations-export').then(m=>m.downloadOperations(data,month,'all')).catch(()=>setError('엑셀 파일을 만들지 못했습니다.'))}><Download size={17}/></button></div>
  </div>
  {pickYear!==null&&<Dialog title="연월 선택" onClose={()=>pick(null)}>
@@ -150,7 +157,7 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  const positioned=rows.map(row=>{const start=minutes(row),end=start+(row.data.duration||60);let lane=lanes.findIndex(v=>v<=start);if(lane<0)lane=lanes.length;lanes[lane]=end;return {row,start,end,lane}})
  return <div key={date} className="opsWeekColumn" data-today={date===today}>{hours.map(h=><button className="opsWeekBlank" key={h} title={date+' '+clock(h*60)+' 일정 등록'} aria-label={date+' '+clock(h*60)+' 일정 등록'} onClick={()=>{setDay(date);setMonth(date.slice(0,7));setEditing({type:'aude-appointment',start:date+'T'+clock(h*60)})}}/>)}{positioned.map(({row,start,end,lane})=><button key={row.id} data-status={row.data.status} className={'opsWeekEvent '+(row.data.status==='취소'?'cancelled':'')} data-kind={row.data.kind} title={clock(start)+' · '+nameOf(row)+' · '+row.data.kind} style={{top:(start-firstHour*60)/60*52,height:Math.max(20,(Math.min(end,lastHour*60)-start)/60*52-2),left:`calc(${lane/lanes.length*100}% + 2px)`,width:`calc(${100/lanes.length}% - 4px)`}} onClick={()=>setDetail(row)}><small>{clock(start)}</small><b>{nameOf(row)}</b><span>{row.data.kind}</span></button>)}</div>})}</div></div>}
 
- {calendarView==='month'&&<section ref={agenda} className="opsSelectedDay warmAgenda"><header><h2>{Number(day.slice(5,7))}월 {Number(day.slice(-2))}일 · {appointmentsForDay(day).length}건</h2></header>{appointmentsForDay(day).map(r=><button className="opsAgendaItem" data-kind={r.data.kind} data-status={r.data.status} key={r.id} onClick={()=>setDetail(r)}><strong>{seoulLocal(r.data.startAt!).slice(11)}</strong><span>{r.id.startsWith("preview-")?"[가상] ":""}{nameOf(r)} · {r.data.kind}{r.data.kind==='개인상담'&&r.data.sessionNo?' '+r.data.sessionNo+'회기':''}<small>{r.data.duration}분 · {r.data.status}</small></span></button>)}</section>}</>:<Ledger data={data} account={account} client={clientFilter} month={month} onOpen={(row,refund)=>{setRefundView(refund);setDetail(row)}}/>}
+ {calendarView==='month'&&<section ref={agenda} className="opsSelectedDay warmAgenda"><header><h2>{Number(day.slice(5,7))}월 {Number(day.slice(-2))}일 · {appointmentsForDay(day).length}건</h2></header>{appointmentsForDay(day).map(r=><button className="opsAgendaItem" data-kind={r.data.kind} data-status={r.data.status} key={r.id} onClick={()=>setDetail(r)}><strong>{seoulLocal(r.data.startAt!).slice(11)}</strong><span>{r.id.startsWith("preview-")?"[가상] ":""}{nameOf(r)} · {r.data.kind}{r.data.kind==='개인상담'&&r.data.sessionNo?' '+r.data.sessionNo+'회기':''}<small>{r.data.duration}분 · {r.paymentState||r.data.status}</small></span></button>)}</section>}</>:<Ledger data={data} account={account} client={clientFilter} month={month} onOpen={(row,refund)=>{setRefundView(refund);setDetail(row)}}/>}
  </>}
  </section>
  {editing&&<OperationForm examOrder={editing.examOrder||editing.row?.data.examOrder} bookingKey={editing.interpret} key={editing.row?.id||editing.type+editing.start} defaultAccount={account} type={editing.type} row={editing.row} start={editing.start} clients={clients} defaultClient={clientFilter} data={data} onClose={()=>setEditing(null)} onSaved={r=>{replace(r);setRefundView(false);setEditing(null);setDetail(r);setNotice((r as OperationRow&{notice?:string}).notice||'기록을 저장했습니다.');}}/>}
@@ -159,9 +166,9 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
 }
 
 function Dialog({title,children,onClose,editor=false}:{editor?:boolean;title:string;children:React.ReactNode;onClose:()=>void}){const closeRef=useRef(onClose);closeRef.current=onClose;useEffect(()=>{const previous=document.activeElement as HTMLElement|null;const dialog=document.querySelector('.opsDialog') as HTMLElement|null;dialog?.querySelector<HTMLButtonElement>('button')?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();closeRef.current();}if(e.key==='Tab'&&dialog){const nodes=Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]'));if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};document.addEventListener('keydown',key);const overflow=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.removeEventListener('keydown',key);document.body.style.overflow=overflow;previous?.focus();};},[]);return <div className="opsBackdrop" onClick={e=>{if(!editor&&e.target===e.currentTarget)onClose()}}><section className="opsDialog" role="dialog" aria-modal="true" aria-label={title}><div className="opsDialogHeading"><h2>{title}</h2><button aria-label="닫기" onClick={onClose}>×</button></div>{children}</section></div>;}
-function CostInput({amount,change}:{amount:number|string;change:(n:number|string)=>void}){
+function CostInput({amount,change,label='비용'}:{label?:string;amount:number|string;change:(n:number|string)=>void}){
  const first=useRef(false)
- return <label>비용<span className="appointmentCost">
+ return <label>{label}<span className="appointmentCost">
   <input required inputMode="numeric" autoComplete="off" placeholder="0"
    value={amount===''?'':Number(amount).toLocaleString('ko-KR')}
    onFocus={e=>{first.current=true;e.currentTarget.select()}}
@@ -197,6 +204,7 @@ function OperationForm({examOrder,bookingKey="",type,row,start,clients,defaultCl
   try{onSaved(await api('PATCH',{action:'void-appointment-receipt',id:row.id,version:row.data.version,chargeVersion:bill.data.version,paymentId:receipt.id,confirmed:true}))}
   catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
+ const [customDuration,customize]=useState(false)
  const initial={examOrder,paid:false,meet:row?.data.meet||'',paymentTime:'',depositor:'',paymentDate:seoulDate(), account:row?.data.account||(row?'unknown':defaultAccount==='counselor'?'counselor':'aude'),assessmentKeys:row?.data.assessmentKeys|| (bookingKey?[bookingKey]:[]),clientId:row?.data.clientId||defaultClient,title:row?.data.title||(type==='aude-appointment'?(examOrder?'투사검사 실시':bookingKey?'해석상담':'개인상담'):''),memo:row?.data.memo||'',startAt:row?.data.startAt?seoulLocal(row.data.startAt):start||seoulDate()+'T19:00',duration:row?.data.duration||60,kind:(row?.data.kind==='검사 실시'?'투사검사 실시':row?.data.kind)||(examOrder?'투사검사 실시':bookingKey?'해석상담':'개인상담'),status:row?.data.status||'예약',sessionNo:row?.data.sessionNo||nextSessionNo(row?.data.clientId||defaultClient),chargeId:row?.data.chargeId||'',date:row?.data.date||seoulDate(),amount:row?.data.amount??(examOrder?0:type==='aude-appointment'?counselingFee(examOrder?'투사검사 실시':bookingKey?'해석상담':'개인상담'):type==='aude-charge'?90000:0),category:row?.data.category||'기타'};
  const [form,setForm]=useState({...initial,amount:initial.amount as number|string});const [tests,setTests]=useState<AssessmentEntry[]>([]);const [testsLoading,setTestsLoading]=useState(!!bookingKey);const [testsError,setTestsError]=useState('');
  useEffect(()=>{if(examOrder||type!=='aude-appointment'||!form.clientId){setTests([]);return;}let cancelled=false;setTestsLoading(true);setTestsError('');officeFetch('/api/admin/assessment-hub?schedule=1&clientId='+form.clientId,{cache:'no-store'}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);return d;}).then(d=>{if(cancelled)return;
@@ -215,7 +223,8 @@ function OperationForm({examOrder,bookingKey="",type,row,start,clients,defaultCl
  return <Dialog editor title={type==='aude-appointment'?(row?'일정 수정':'일정 등록'):(row?'수정 · ':'등록 · ')+(type==='aude-charge'?'결제 항목':'지출')} onClose={close}><form className="opsForm" onSubmit={submit}><fieldset disabled={busy}>
  {type!=='aude-expense'&&<label>내담자<select required value={form.clientId} disabled={!!row||!!bookingKey||!!examOrder} onChange={e=>setForm(f=>({...f,clientId:e.target.value,paid:false,depositor:'',amount:type==='aude-appointment'?counselingFee(f.kind):f.amount,sessionNo:nextSessionNo(e.target.value),assessmentKeys:[]}))}><option value="">내담자를 선택해 주세요</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}</select></label>}
  {type!=='aude-appointment'&&<label>항목<input required maxLength={120} value={form.title} onChange={e=>change('title',e.target.value)} placeholder={type==='aude-charge'?'예: 개인상담 1회 / 기본 성격검사 패키지':'항목 입력'}/></label>}
- {type==='aude-appointment'?<><div className="opsFormGrid"><label>종류<select disabled={!!examOrder} value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value,amount:!row?counselingFee(e.target.value):f.amount,assessmentKeys:e.target.value==='투사검사 실시'?[]:f.assessmentKeys,title:e.target.value,sessionNo:e.target.value==='개인상담'?row?.data.sessionNo||nextSessionNo(f.clientId):1}))}>{appointmentKinds.map(k=><option key={k}>{k}</option>)}</select></label>{form.kind==="개인상담"&&<label>이번 회기<input readOnly value={form.sessionNo+"회기"}/></label>}</div><div className="opsFormGrid"><label>소요 시간 · 분<input required type="number" min={10} max={480} step={1} value={form.duration} onChange={e=>change('duration',Number(e.target.value))}/></label></div><label>일정<input required type="datetime-local" min="2000-01-01T00:00" max="2100-12-31T23:59" value={form.startAt} onChange={e=>change('startAt',e.target.value)}/></label>{form.clientId&&['개인상담','해석상담'].includes(form.kind)&&(form.kind==='해석상담'||tests.length>0||form.assessmentKeys.length>0)&&<section className="opsSessionHistory"><b>{form.kind==='개인상담'?'검사 해석 포함 · 선택':'이번에 해석할 검사 · '+form.assessmentKeys.length+'건'}</b>{testsLoading?<p>검사 목록을 불러오는 중…</p>:testsError?<p role="alert">{testsError}</p>:<>{tests.filter(t=>(!t.deletedAt&&(!t.appointmentId||t.appointmentId===row?.id)&&t.status!=='해석 완료'&&(!!t.orderId||t.status!=='검사 대기'))||form.assessmentKeys.includes(t.key)).map(t=><label key={t.key} style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}><input style={{width:'auto'}} type="checkbox" checked={form.assessmentKeys.includes(t.key)} onChange={e=>{
+ {type==='aude-appointment'?<><div className="opsFormGrid"><label>종류<select disabled={!!examOrder} value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value,amount:!row?counselingFee(e.target.value):f.amount,assessmentKeys:e.target.value==='투사검사 실시'?[]:f.assessmentKeys,title:e.target.value,sessionNo:e.target.value==='개인상담'?row?.data.sessionNo||nextSessionNo(f.clientId):1}))}>{appointmentKinds.map(k=><option key={k}>{k}</option>)}</select></label>{form.kind==="개인상담"&&<label>이번 회기<input readOnly value={form.sessionNo+"회기"}/></label>}</div><div className="timeChoices"><span>소요 시간</span><div>{[50,60,90].map(n=><button key={n} type="button" aria-pressed={!customDuration&&form.duration===n} onClick={()=>{customize(false);change('duration',n)}}>{n}분</button>)}<button type="button" aria-pressed={customDuration||![50,60,90].includes(form.duration)} onClick={()=>customize(true)}>직접 입력</button></div>
+ {(customDuration||![50,60,90].includes(form.duration))&&<input required aria-label="소요 시간(분)" type="number" min={10} max={480} value={form.duration||''} onChange={e=>change('duration',Number(e.target.value))}/>}</div><label>일정<input required type="datetime-local" min="2000-01-01T00:00" max="2100-12-31T23:59" value={form.startAt} onChange={e=>change('startAt',e.target.value)}/></label>{form.clientId&&['개인상담','해석상담'].includes(form.kind)&&(form.kind==='해석상담'||tests.length>0||form.assessmentKeys.length>0)&&<section className="opsSessionHistory"><b>{form.kind==='개인상담'?'검사 해석 포함 · 선택':'이번에 해석할 검사 · '+form.assessmentKeys.length+'건'}</b>{testsLoading?<p>검사 목록을 불러오는 중…</p>:testsError?<p role="alert">{testsError}</p>:<>{tests.filter(t=>(!t.deletedAt&&(!t.appointmentId||t.appointmentId===row?.id)&&t.status!=='해석 완료'&&(!!t.orderId||t.status!=='검사 대기'))||form.assessmentKeys.includes(t.key)).map(t=><label key={t.key} style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}><input style={{width:'auto'}} type="checkbox" checked={form.assessmentKeys.includes(t.key)} onChange={e=>{
  const checked=e.target.checked
  setForm(f=>{
   const grouped=!row&&f.kind==='해석상담'&&t.orderId
@@ -246,7 +255,7 @@ function OperationForm({examOrder,bookingKey="",type,row,start,clients,defaultCl
    <small>이성민 계좌로 {won(Number(form.amount))} 입금 처리됩니다.</small>
   </>}
  </div>}</>:<><div className="opsFormGrid"><label>{type==='aude-charge'?'결제 항목 등록일':'지출일'}<input required type="date" min="2000-01-01" max="2100-12-31" value={form.date} onChange={e=>change('date',e.target.value)}/></label><label>{type==='aude-charge'?'받을 금액':'지출 금액'} · 원<input required type="number" min={0} max={1000000000} step={1} value={form.amount} onChange={e=>change('amount',Number(e.target.value))}/></label></div>{type==='aude-expense'?<><label>출금 계좌<select required value={form.account} onChange={e=>change('account',e.target.value)}><option value="aude">아우데 계좌</option><option value="counselor">이성민 계좌</option><option value="unknown">미지정 · 과거 기록</option></select></label><label>분류<select value={form.category} onChange={e=>change('category',e.target.value)}>{expenseCategories.map(k=><option key={k}>{k}</option>)}</select></label><p className="opsMuted">저장 후 지출 상세 화면에서 영수증을 첨부할 수 있습니다.</p></>:null}</>}
- <label>메모<textarea rows={4} maxLength={2000} value={form.memo} onChange={e=>change('memo',e.target.value)}/></label></fieldset>{error&&<p className="opsError" role="alert">{error}</p>}<div className="opsFormActions"><button type="button" disabled={busy} onClick={close}>닫기</button><button className="opsPrimary" disabled={busy||!!bookingKey&&!form.assessmentKeys.length||(form.kind==="해석상담"||form.assessmentKeys.length>0)&&(testsLoading||!!testsError)||!form.title.trim()||(type!=='aude-expense'&&!form.clientId)}>{busy?'저장 중…':'저장'}</button></div></form></Dialog>;
+ <label>메모<textarea rows={4} maxLength={2000} value={form.memo} onChange={e=>change('memo',e.target.value)}/></label></fieldset>{error&&<p className="opsError" role="alert">{error}</p>}<div className="opsFormActions"><button type="button" disabled={busy} onClick={close}>닫기</button><button className="opsPrimary" disabled={busy||!!bookingKey&&!form.assessmentKeys.length||(form.kind==="해석상담"||form.assessmentKeys.length>0)&&(testsLoading||!!testsError)||!form.title.trim()||(type!=='aude-expense'&&!form.clientId)}>{busy?'저장 중…':type==='aude-appointment'&&!row?'일정 등록':'저장'}</button></div></form></Dialog>;
 }
 import ReceiptPanel from "./ReceiptPanel"
 import PayAppPanel from './PayAppPanel'
@@ -278,11 +287,12 @@ export function OperationDetail({onVisit,row,initialRefund=false,data,busy,onClo
  const [info,setInfo]=useState(false)
  
  const linked=data.charges.find(c=>c.id===row.data.chargeId);
+ const [deciding,decide]=useState(!!row.cancelRequest)
  const protection=correctableReceipt(linked?.data)?'잘못 입력한 수납은 수정에서 되돌릴 수 있어요.':linked?.data.payments?.some(p=>!p.voided||!manualReceipt(p))?'수납 이력이 있는 일정은 삭제할 수 없어요.':
  payappPending(linked?.data)?'페이앱 결제 요청을 먼저 확인해 주세요.':
  row.data.assessmentKeys?.length||row.data.examOrder?'검사와 연결된 일정은 삭제할 수 없어요.':
  row.cancelRequest?'내담자의 취소 요청을 먼저 처리해 주세요.':''; const d=row.data;const [payment,setPayment]=useState<'receipt'|'refund'|null>(null);const [uploadBusy,setUploadBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
- function close(){if(!busy&&!uploadBusy&&(!(payment||document.querySelector(".receiptBox form,.decision form:has(input:checked),.decision form:has(input[name=amount])"))||confirm('작성 중인 입출금 입력을 버리고 닫을까요?')))onClose();}
+ function close(){if(!busy&&!uploadBusy&&(!(payment||document.querySelector(".refundSheet,.receiptBox form,.decision form:has(input:checked),.decision form:has(input[name=amount])"))||confirm('작성 중인 입출금 입력을 버리고 닫을까요?')))onClose();}
  async function act(action:string,fields:object={}){setError('');try{await onAction(action,fields);if(action==='cancel-receipt'){setPayment(null);setNotice('수납을 취소하고 미수납으로 되돌렸습니다.');}if(action==='archive'){setPayment(null);setNotice(fields&&'archived' in fields&&fields.archived?'수납 항목을 취소했습니다.':'기록을 복원했습니다.');}}catch(e){setError((e as Error).message);if(action==='appointment-status')throw e;}}
  async function upload(file:File){if(uploadBusy)return;setUploadBusy(true);setError('');try{if(file.size>4194304)throw new Error('영수증은 4MB 이하로 첨부해 주세요.');const f=new FormData();f.set('id',row.id);f.set('file',file);const r=await officeFetch('/api/admin/receipts',{method:'POST',body:f}),result=await r.json();if(!r.ok)throw new Error(result.error);onUpdated(result);setNotice('영수증을 첨부했습니다.');}catch(e){setError((e as Error).message);}finally{setUploadBusy(false);}}
  const completed=!!onVisit&&d.type==='aude-appointment'&&d.kind==='개인상담'&&d.status==='완료'&&!!d.clientId&&!!d.startAt
@@ -303,7 +313,18 @@ export function OperationDetail({onVisit,row,initialRefund=false,data,busy,onClo
  }
  if(d.type==='aude-charge')return <Dialog title={d.title} onClose={close}><ReceiptPanel row={row} data={data} busy={busy||uploadBusy} lock={setUploadBusy} onEdit={onEdit} action={onAction} update={onUpdated} patch={api} initialRefund={initialRefund} receive={done=><PaymentForm row={row} onClose={()=>done()} onSaved={r=>{onUpdated(r);done(r)}}/>}/></Dialog>
  return <Dialog title={d.title} onClose={close}>{completed&&tabs}<div className="opsDetail">{d.type==='aude-appointment'?<AppointmentToolbar name={d.clientName} id={d.clientId} disabled={busy||uploadBusy} edit={onEdit}/>:<div className="opsDetailActions"><button disabled={busy||uploadBusy} onClick={onEdit}>수정</button></div>}{error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
- {d.type==='aude-appointment'?<><dl><dt>일정</dt><dd>{seoulLocal(d.startAt!).replace('T',' ')} · {d.duration}분</dd><dt>종류·회기·상태</dt><dd>{d.kind}{d.kind==='개인상담'?' · '+(d.sessionNo||1)+'회기':''} · {d.status}</dd>{!!d.assessmentKeys?.length&&<><dt>연결된 검사</dt><dd>{d.assessmentKeys.length}개</dd></>}<dt>비용</dt><dd>{won(linked?.data.amount??d.amount??0)}{linked&&<> · 수납 잔액 {won(chargeTotals(linked.data).net)}</>}</dd></dl><RefundSummary charge={linked?.data}/>{linked&&<PayAppPanel row={linked} busy={busy||uploadBusy} lock={setUploadBusy} update={onUpdated}/>} {row.cancelRequest&&<div className="opsMemo"><strong>내담자 취소 요청 · {seoulLocal(row.cancelRequest.at).replace('T',' ')}</strong><p>{row.cancelRequest.reason||'사유 미입력'}</p></div>}{d.status==='예약'&&payappPending(linked?.data)&&<small>결제 요청의 상태를 먼저 확인한 후 일정을 처리할 수 있어요.</small>}{d.status==='예약'&&!payappPending(linked?.data)&&<AppointmentActions row={row} charge={data.charges.find(c=>c.id===d.chargeId)} busy={busy} act={act}/>}</>:<><dl> {d.stockPurchase&&<><dt>검사지</dt><dd>{d.stockPurchase.name} · {d.stockPurchase.quantity}개 · {d.purchaseMethod}</dd></>}<dt>날짜·분류</dt><dd>{d.date} · {d.category}</dd><dt>출금 계좌</dt><dd>{accountLabel(expenseAccount(d))}</dd><dt>지출 금액</dt><dd>{won(d.amount||0)}</dd><dt>상태</dt><dd>{d.archived?'취소 (집계 제외)':'유효'}</dd></dl><h3>영수증</h3><p className="opsMuted">PDF · JPG · PNG · WebP / 4MB</p>{(d.attachments||[]).map(a=><a className="opsAttachment" key={a.id} href={`/api/admin/receipts?id=${row.id}&attachment=${a.id}`}>{a.name} ↓ <small>{Math.ceil(a.size/1024)}KB</small></a>)}{!d.archived&&<label><Attachment caption={uploadBusy?'첨부 중…':'영수증 첨부'} accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy||uploadBusy||(d.attachments?.length||0)>=10} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/></label>}</>}
+ {d.type==='aude-appointment'?<><div className="visitSummary">
+ <span>{d.kind}{d.kind==='개인상담'?' · '+(d.sessionNo||1)+'회기':''} · {d.status}</span>
+ <strong>{new Date(d.startAt!).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})}</strong>
+ <div>{seoulLocal(d.startAt!).slice(11)} – {seoulLocal(new Date(Date.parse(d.startAt!)+(d.duration||60)*60000).toISOString()).slice(11)} · {d.duration}분</div>
+ {!!d.assessmentKeys?.length&&<small>연결된 검사 {d.assessmentKeys.length}개</small>}
+ {d.meet&&/^https:\/\/meet\.google\.com\//.test(d.meet)&&<a href={d.meet} target="_blank" rel="noreferrer">Google Meet 열기 ↗</a>}
+ </div>
+ {!linked?.data.payapp&&<div className="visitPrice"><b>{d.amount?won(d.amount):'무료 상담'}</b><span>{linked&&d.amount?chargeStatus(linked.data):''}{linked?.data.archived&&chargeTotals(linked.data).net>0?' · 순수납 '+won(chargeTotals(linked.data).net):''}</span></div>}
+ <RefundSummary charge={linked?.data}/>
+ {linked&&!payment&&(!deciding||!!linked.data.refundRequest||!!linked.data.archived||payappPending(linked.data))&&<PayAppPanel personal={d.kind==='개인상담'} row={linked} visit={row} busy={busy||uploadBusy} lock={setUploadBusy} update={onUpdated}/>}
+ {linked&&!deciding&&!linked.data.payapp&&chargeTotals(linked.data).due>0&&(payment?<PaymentForm row={linked} onClose={()=>setPayment(null)} onSaved={r=>{onUpdated(r);setPayment(null)}}/>:<button disabled={busy||uploadBusy} onClick={()=>setPayment('receipt')}>이체 등록</button>)}
+ {row.cancelRequest&&<div className="opsMemo"><strong>내담자 취소 요청 · {seoulLocal(row.cancelRequest.at).replace('T',' ')}</strong><p>{row.cancelRequest.reason||'사유 미입력'}</p></div>}{d.status==='예약'&&payappPending(linked?.data)&&<small>결제 요청의 상태를 먼저 확인한 후 일정을 처리할 수 있어요.</small>}{d.status==='예약'&&!payment&&!linked?.data.refundRequest&&!payappPending(linked?.data)&&<AppointmentActions decide={decide} update={onUpdated} lock={setUploadBusy} row={row} charge={data.charges.find(c=>c.id===d.chargeId)} busy={busy||uploadBusy} act={act}/>}</>:<><dl> {d.stockPurchase&&<><dt>검사지</dt><dd>{d.stockPurchase.name} · {d.stockPurchase.quantity}개 · {d.purchaseMethod}</dd></>}<dt>날짜·분류</dt><dd>{d.date} · {d.category}</dd><dt>출금 계좌</dt><dd>{accountLabel(expenseAccount(d))}</dd><dt>지출 금액</dt><dd>{won(d.amount||0)}</dd><dt>상태</dt><dd>{d.archived?'취소 (집계 제외)':'유효'}</dd></dl><h3>영수증</h3><p className="opsMuted">PDF · JPG · PNG · WebP / 4MB</p>{(d.attachments||[]).map(a=><a className="opsAttachment" key={a.id} href={`/api/admin/receipts?id=${row.id}&attachment=${a.id}`}>{a.name} ↓ <small>{Math.ceil(a.size/1024)}KB</small></a>)}{!d.archived&&<label><Attachment caption={uploadBusy?'첨부 중…':'영수증 첨부'} accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy||uploadBusy||(d.attachments?.length||0)>=10} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/></label>}</>}
  {d.memo&&<div className="opsMemo"><h3>메모</h3><p>{d.memo}</p></div>}{d.type==='aude-expense'&&<button className="opsDanger" disabled={busy||uploadBusy} onClick={()=>{if(confirm(d.stockPurchase?(d.archived?'구매와 재고를 복원할까요?':'구매를 취소하고 재고도 차감할까요?'):d.archived?'취소된 기록을 복원할까요?':'이 항목을 취소 처리할까요? 기록은 보존되고 집계에서 제외됩니다.'))void act('archive',{archived:!d.archived});}}>{d.archived?'취소 복원':'항목 취소'}</button>}
  {d.type==='aude-appointment'&&<div className="appointmentDelete">
   <button type="button" disabled={busy||uploadBusy||!!protection} onClick={()=>{
@@ -314,41 +335,50 @@ export function OperationDetail({onVisit,row,initialRefund=false,data,busy,onClo
  {d.type!=='aude-appointment'&&<button type="button" className="eraseRecord"  disabled={busy||uploadBusy} onClick={()=>{if(confirm(d.title+' · '+won(d.amount||0)+' 기록과 해당 입출금 내역을 영구 삭제할까요? 복구할 수 없으며 실제 환불은 되지 않습니다.'))void act('delete')}}>기록 완전 삭제</button>}
  </div></Dialog>;
 }
-function PaymentForm({row,onClose,onSaved}:{row:OperationRow;onClose:()=>void;onSaved:(r:OperationRow)=>void}){const t=chargeTotals(row.data);const [form,setForm]=useState<{date:string;amount:number;method:(typeof paymentMethods)[number];evidence:string;memo:string;refundReason:string}>({date:seoulDate(),amount:t.due,method:paymentMethods[0],evidence:'확인 필요',memo:'',refundReason:''});const [paymentId]=useState(()=>crypto.randomUUID());const [busy,setBusy]=useState(false);const [error,setError]=useState('');async function submit(e:FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');try{onSaved(await api('PATCH',{id:row.id,version:row.data.version,action:'payment',paymentId,direction:'receipt',...form,evidence:form.method!=='카드결제'?'확인 필요':'해당 없음'}));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}return <form className="opsPaymentForm opsForm" onSubmit={submit}><h3>입금 기록</h3><fieldset disabled={busy}><div className="opsFormGrid"><label>날짜<input required type="date" min="2000-01-01" max="2100-12-31" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></label><label>금액 · 원<input required type="number" min={1} max={t.due} step={1} value={form.amount} onChange={e=>setForm(f=>({...f,amount:Number(e.target.value)}))}/></label><label>입금 계좌·방식<select value={form.method} onChange={e=>setForm(f=>({...f,method:e.target.value as (typeof paymentMethods)[number]}))}>{paymentMethods.map(v=><option key={v} value={v}>{paymentLabel({method:v})}</option>)}</select></label></div><label>메모<input maxLength={1000} value={form.memo} onChange={e=>setForm(f=>({...f,memo:e.target.value}))}/></label></fieldset>{error&&<p className="opsError" role="alert">{error}</p>}<div className="opsFormActions"><button type="button" disabled={busy} onClick={onClose}>닫기</button><button disabled={busy} className="opsPrimary">{busy?'저장 중…':'저장'}</button></div></form>;}
-
-
-
-
-function AppointmentActions({row,charge,busy,act}:{row:OperationRow;charge?:OperationRow;busy:boolean;act:(a:string,f?:object)=>Promise<void>}){
- const [status,setStatus]=useState(row.cancelRequest?'취소':''),[choice,setChoice]=useState(''),[requestId]=useState(()=>crypto.randomUUID())
- const {net,received,refunded}=charge?chargeTotals(charge.data):{net:0,received:0,refunded:0}
- const personal=row.data.kind==='개인상담'
- const [rate,setRate]=useState(0)
- const [amount,setAmount]=useState(String(net))
- const [confirmed,setConfirmed]=useState(false)
- const presets=[{rate:100,label:'2시간 전까지'},{rate:70,label:'2시간 미만'},{rate:50,label:'노쇼'}]
- const refundFor=(percent:number)=>Math.max(0,Math.round(received*percent/100)-refunded)
- function selectRate(percent:number){
-  setRate(percent)
-  setStatus(percent===50?'불참':'취소')
-  setAmount(String(refundFor(percent)||''))
-  setConfirmed(false)
- }
- return <div className="decision"><div className="switcher" role="group" aria-label="일정 처리">{['완료','취소','불참'].map(v=><button key={v} type="button" disabled={busy} aria-pressed={status===v} onClick={()=>{setStatus(v);setChoice('');setRate(0);setAmount(String(net));setConfirmed(false)}}>{v}</button>)}</div>
- {status==='완료'&&<button className="opsPrimary" disabled={busy||Date.parse(row.data.startAt!)>Date.now()} onClick={()=>void act('appointment-status',{status,chargeVersion:charge?.data.version}).catch(()=>{})}>{Date.parse(row.data.startAt!)>Date.now()?'일정 시작 후 완료 가능':'완료 확정'}</button>}
- {status&&status!=="완료"&&<form className="opsForm" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(!choice&&net)return;if(choice==='keep'&&net&&!confirm('환불 없이 '+won(net)+'을 유지하고 일정을 처리할까요?'))return;void act('appointment-status',{status,chargeVersion:charge?.data.version,retainPayment:choice==='keep'||choice==='refund',...(choice==='refund'?{refund:{confirmed:f.has('confirmed'),paymentId:requestId,amount:Number(f.get('amount')),method:f.get('method'),date:f.get('date'),refundReason:f.get('reason')}}:{})}).then(()=>{setStatus('');setChoice('')}).catch(()=>{})}}>
- {net>0?<><p>환불 가능 잔액 {won(net)}</p><div className="switcher" role="group" aria-label="환불 여부">{(charge?.data.payapp?['keep']:['refund','keep']).map(v=><button type="button" key={v} aria-pressed={choice===v} onClick={()=>{setChoice(v);setConfirmed(false)}}>{v==='refund'?'환불 기록':'환불 없음'}</button>)}</div>{choice==='refund'&&<><p>실제 환불을 먼저 진행한 뒤 금액을 기록해 주세요. 센터 사정으로 취소하면 전액 환불해 주세요.</p> 
- {personal&&<label>환불 기준<select value={rate||''} required onChange={e=>selectRate(Number(e.target.value))}>
-  <option value="" disabled>기준을 선택해 주세요</option>
-  {presets.map(p=><option key={p.rate} value={p.rate}>{p.label} · {p.rate}% · {won(refundFor(p.rate))}</option>)}
- </select></label>}
- <label>환불 금액 (원)<input name="amount" type="number" min={1} max={net} disabled={personal&&!rate} value={personal&&!rate?'':amount} onChange={e=>{setAmount(e.target.value);setConfirmed(false)}} required/></label>
- {personal&&rate>0&&Number(amount)!==refundFor(rate)&&<small>기준 금액 {won(refundFor(rate))} · 직접 수정</small>}
- <label>환불 방식<select name="method" defaultValue={charge?.data.payments?.filter(p=>!p.voided&&p.direction==='receipt').at(-1)?.method||paymentMethods[0]}>{paymentMethods.map(m=><option key={m}>{m}</option>)}</select></label><label>환불일<input name="date" type="date" max={seoulDate()} defaultValue={seoulDate()} required/></label><label>환불 사유<input name="reason" key={rate+'-'+status} defaultValue={rate?'일정 '+status+' · '+presets.find(p=>p.rate===rate)?.label+' ('+rate+'% 기준)':'일정 '+status} required/></label><label><input name="confirmed" type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required/> 실제 이체 또는 카드 환불을 완료했습니다.</label></>}</>:<p>미수납 청구도 함께 취소됩니다.</p>}<div className="opsFormActions"><button type="button" onClick={()=>setStatus('')}>닫기</button><button className="opsPrimary" disabled={busy||!!net&&!choice}>{choice==='refund'?'환불 기록 및 ':''}{status} 확정</button></div></form>}</div>
+function PaymentForm({row,onClose,onSaved}:{row:OperationRow;onClose:()=>void;onSaved:(r:OperationRow)=>void}){
+ const t=chargeTotals(row.data)
+ const [amount,setAmount]=useState<number|string>(t.due),[id]=useState(()=>crypto.randomUUID())
+ const [busy,setBusy]=useState(false),[error,fail]=useState('')
+ return <form className="opsPaymentForm opsForm" onSubmit={async e=>{
+  e.preventDefault();if(busy)return
+  const fields=Object.fromEntries(new FormData(e.currentTarget))
+  setBusy(true)
+  try{onSaved(await api('PATCH',{...fields,id:row.id,version:row.data.version,action:'payment',paymentId:id,direction:'receipt',amount:Number(amount),method:paymentMethods[1],evidence:'확인 필요'}))}
+  catch(e){fail((e as Error).message)}finally{setBusy(false)}
+ }}>
+ <h3>이성민 계좌 입금</h3><fieldset disabled={busy}>
+ <CostInput label="입금액" amount={amount} change={setAmount}/>
+ <div className="opsFormGrid"><label>입금일<input type="date" name="date" defaultValue={seoulDate()} max={seoulDate()} required/></label>
+ <label>입금 시간<input type="time" name="time" defaultValue={seoulLocal(new Date().toISOString()).slice(11)} required/></label></div>
+ <label>입금자명<input required name="depositor" maxLength={60} defaultValue={row.data.clientName}/></label>
+ <label>메모<input name="memo" maxLength={1000}/></label></fieldset>
+ {error&&<p role="alert">{error}</p>}<div className="opsFormActions"><button disabled={busy} type="button" onClick={onClose}>닫기</button><button className="opsPrimary" disabled={busy||!Number(amount)||Number(amount)>t.due}>입금 기록 저장</button></div></form>
 }
 
-
-
+function AppointmentActions({row,charge,busy,act,lock,update,decide}:{decide:(v:boolean)=>void;row:OperationRow;charge?:OperationRow;busy:boolean;act:(a:string,f?:object)=>Promise<void>;lock:(v:boolean)=>void;update:(r:OperationRow)=>void}){
+ const [status,setStatus]=useState(row.cancelRequest?'취소':''),[choice,choose]=useState(''),[id]=useState(()=>crypto.randomUUID())
+ const {net,received}=charge?chargeTotals(charge.data):{net:0,received:0}
+ const f=useRefund(received,net),manual=choice==='refund'&&!charge?.data.payapp
+ const receipt=charge?.data.payments?.filter(p=>p.direction==='receipt'&&!p.voided).at(-1)
+ const personal=row.data.kind==='개인상담'
+ return <div className="decision">
+ <div className="switcher">{['완료','취소','불참'].map(v=><button type="button" key={v} disabled={busy} aria-pressed={status===v} onClick={()=>{setStatus(status===v?'':v);decide(status!==v&&v!=='완료');choose('')}}>{v==='완료'?'상담 완료':v==='취소'?'일정 취소':v}</button>)}</div>
+ {status==='완료'?<button className="opsPrimary" disabled={busy||Date.parse(row.data.startAt!)>Date.now()} onClick={()=>void act('appointment-status',{status,chargeVersion:charge?.data.version}).catch(()=>{})}>{Date.parse(row.data.startAt!)>Date.now()?'일정 시작 후 완료 가능':'완료 확정'}</button>:status&&<>
+ {net>0&&<div className="switcher"><button disabled={busy} aria-pressed={choice==='refund'} onClick={()=>choose('refund')}>환불 후 {status}</button><button disabled={busy} aria-pressed={choice==='keep'} onClick={()=>choose('keep')}>환불 없이 {status}</button></div>}
+ {choice==='refund'&&charge?.data.payapp?<PayAppPanel row={charge} personal={personal} busy={busy} lock={lock} update={update} status={status} visit={row} back={()=>choose('')}/>:
+ (!net||choice)&&<form className="opsForm" onSubmit={e=>{
+  e.preventDefault()
+  if(busy||manual&&!f.valid)return
+  const fields=Object.fromEntries(new FormData(e.currentTarget))
+  if(choice==='keep'&&!confirm(won(net)+'을 환불하지 않고 '+status+' 처리할까요?'))return
+  void act('appointment-status',{status,chargeVersion:charge?.data.version,retainPayment:!!choice,...(manual?{refund:{...fields,paymentId:id,method:receipt?.method,basis:f.basis,amount:f.amount,confirmed:fields.confirmed==='on'}}:{})}).then(()=>decide(false)).catch(()=>{})
+ }}>
+ {manual&&<><RefundFields f={f} manual personal={personal} min={receipt?.date}/>
+ <label className="verify" key={f.amount}><input type="checkbox" name="confirmed" required/> {receipt&&paymentLabel(receipt)} · 실제 환불을 완료했어요.</label></>}
+ <div className="opsFormActions"><button type="button" onClick={()=>{setStatus('');decide(false)}}>닫기</button><button disabled={busy||manual&&!f.valid} className="opsPrimary">{manual?won(f.amount)+' 환불 기록 및 ':''}{status} 확정</button></div></form>}
+ </>}
+ </div>
+}
 
 const MonthDay=memo(function MonthDay({date,selected,today,holiday,weekend,rows=[],masked,setDay,setDetail,showAll,create}:{
  date:string;selected:boolean;today:boolean;holiday?:string;weekend:boolean;rows?:OperationRow[];masked:boolean
@@ -363,8 +393,8 @@ const MonthDay=memo(function MonthDay({date,selected,today,holiday,weekend,rows=
  <button className="opsDayNumber" title={holiday} aria-label={date+' 일정 '+rows.length+'건'} aria-pressed={selected} onClick={()=>setDay(date)}>{Number(date.slice(-2))}</button>{holiday&&<small className="opsHolidayName">{holiday}</small>}{firstVisits(rows).map(r=>{
  const time=seoulLocal(r.data.startAt!).slice(11)
  const label=cardLabel(r)
- const description=[time,visibleName(r.data.clientName,masked),r.data.kind,label,r.data.status].join(' · ')
- return <button key={r.id} className="opsCalendarEvent visitCard" data-kind={r.data.kind} data-status={r.data.status} title={description} aria-label={description}
+ const description=[time,visibleName(r.data.clientName,masked),r.data.kind,label,r.paymentState||r.data.status].join(' · ')
+ return <button key={r.id} data-payment={r.paymentState} className="opsCalendarEvent visitCard" data-kind={r.data.kind} data-status={r.data.status} title={description} aria-label={description}
  onClick={()=>{setDay(date);setDetail(r)}}>
  <time>{time}</time><b>{visibleName(r.data.clientName,masked)}</b><em>{label}</em></button>
  })}

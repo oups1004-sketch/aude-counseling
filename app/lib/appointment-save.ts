@@ -16,12 +16,16 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   if (charge && (charge.data.type !== 'aude-charge' || charge.data.clientId !== fields.clientId)) {
     throw new Error('연결된 수납 항목을 확인해 주세요.');
   }
+  if(charge?.data.refundRequest)throw Error('진행 중인 환불을 먼저 확인해 주세요.')
   if(charge?.data.payapp&&(fields.amount!==charge.data.amount||settlement?.refund))throw Error('페이앱 결제는 페이앱에서 금액 및 환불을 확인해 주세요.');
   if(payappPending(charge?.data)&&['취소','불참','완료'].includes(fields.status||''))throw Error('페이앱 결제 상태를 먼저 확인해 주세요.');
   const cancelling=old?.data.status==='예약' && ['취소','불참'].includes(fields.status||'')
   if(settlement){
     if(!charge||charge.data.version!==settlement.version)throw Error('수납 내역이 변경되었습니다. 다시 확인해 주세요.')
     if(settlement.refund){
+      const receipt=charge.data.payments?.filter(p=>!p.voided&&p.direction==='receipt').at(-1)
+      if(!receipt||String(settlement.refund.date)<receipt.date)throw Error('환불일은 입금일 이후로 선택해 주세요.')
+      settlement.refund.method=receipt.method
       if(!cancelling||charge.data.payments?.some(p=>p.id===settlement.refund?.paymentId))throw Error('환불 기록을 다시 확인해 주세요.')
       charge.data=addPayment(charge.data,settlement.refund)
     }

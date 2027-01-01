@@ -1,7 +1,7 @@
 import {randomBytes,randomUUID} from 'node:crypto'
 import {supabaseAdminRequest as db} from './supabase'
-import {getOperation} from './operations'
-import {chargeTotals,type OperationRow} from './operations-model'
+import {getOperation,updateOperation} from './operations'
+import {rules,refundAmount,chargeTotals,type OperationRow} from './operations-model'
 import {providerLink} from './payapp-protocol'
 import {validId} from './tat'
 
@@ -59,9 +59,9 @@ export async function memberPaymentLinks(memberId:string){
  }catch{return new Map<string,string>()}
 }
 
-export async function cancelPayment(id:string,version:number,action:unknown,amount:number,intent:string){
+export async function cancelPayment(id:string,version:number,action:unknown,amount:number,intent:string,meta?:{reason:string;basis:string;visit?:string;version?:number;status?:string}){
  const row=await getOperation(id),d=row.data,p=d.payapp
- if(d.type!=='aude-charge'||d.archived||d.version!==version||!p||p.id!==intent||p.amount!==d.amount||!Number.isSafeInteger(amount))throw Error('최신 결제 내역을 확인해 주세요.')
+ if(d.type!=='aude-charge'||d.refundRequest||(d.archived&&d.archiveSource!=='appointment')||d.version!==version||!p||p.id!==intent||p.amount!==d.amount||!Number.isSafeInteger(amount))throw Error('최신 결제 내역을 확인해 주세요.')
  const t=chargeTotals(d)
  if(action==='withdraw'){
   if(p.state!=='requested'||amount!==0||t.received!==0)throw Error('미결제 요청만 취소할 수 있어요.')
@@ -70,7 +70,20 @@ export async function cancelPayment(id:string,version:number,action:unknown,amou
  }
  const h=await payappHealth()
  if(!h.enabled||!h.live||!h.ready||!h.cancelSupported)throw Error('중계 서버 업데이트와 연결 상태를 확인해 주세요.')
+ let locked:OperationRow|undefined
+ if(action==='refund'){
+  if(!meta||typeof meta.reason!=='string'||!meta.reason.trim()||meta.reason.length>500||!rules.includes(meta.basis)||
+    refundAmount(t.received,t.net,meta.basis,String(amount))!==amount)throw Error('환불 기준과 사유를 확인해 주세요.')
+  const {visit,status,version:visitVersion}=meta
+  if(status!==undefined){
+   if(!visit||!validId(visit)||!['취소','불참'].includes(status))throw Error('일정을 확인해 주세요.')
+   const a=(await getOperation(visit)).data
+   if(d.archived||a.type!=='aude-appointment'||a.status!=='예약'||a.version!==visitVersion||a.chargeId!==id||a.clientId!==d.clientId)throw Error('변경된 일정을 다시 확인해 주세요.')
+  }
+  locked=await updateOperation(row,{...d,refundRequest:{intent,amount,reason:meta.reason.trim(),basis:meta.basis,visit,status,version:visitVersion}})
+ }
  const r=await relay('request',{action:'cancel',id:p.id,refunded:action==='withdraw'?-1:t.refunded,amount})
+ if(r.status===422&&locked)await updateOperation(locked,{...locked.data,refundRequest:undefined})
  if(r.status===422)throw Error('취소가 거절됐어요. 정산 여부와 거래 내역을 페이앱 판매자센터에서 확인해 주세요.')
  if(!r.ok||(await r.json()).state!=='accepted')throw Error('이미 요청했거나 결과가 불확실해요. 판매자센터에서 확인해 주세요.')
  return getOperation(id)
