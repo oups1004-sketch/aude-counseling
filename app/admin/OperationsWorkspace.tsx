@@ -13,8 +13,8 @@ import { interpretationMinutes,bookingGroup,type AssessmentEntry } from '../lib/
 import Link from 'next/link';
 import { FormEvent,memo,useCallback,useMemo,useEffect,useRef,useState } from 'react';
 import { chargeStatus,correctableReceipt,manualReceipt,OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
-import {visibleName,firstVisits,cardLabel} from "./calendarCards"
-import {CircleCheck,CalendarX2,UserRoundMinus,Ellipsis, Pencil, UserRound, CalendarDays, Wallet, Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
+import {visibleName,firstVisits} from "./calendarCards"
+import {Plus,X,CircleCheck,CalendarX2,UserRoundMinus,Ellipsis, Pencil, UserRound, CalendarDays, Wallet, Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
 import './operations.css';
 import './warm-calendar.css'
 import VisitNotes from './VisitNotes'
@@ -94,7 +94,14 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  const [pickYear,pick]=useState<number|null>(null)
  const weekly=calendarView==='week'
  const [masked,mask]=useState(true)
- const agenda=useRef<HTMLElement>(null)
+ const sheet=useRef<HTMLDialogElement>(null)
+ const [highlight,focusStatus]=useState('')
+ useEffect(()=>{
+   const narrow=window.matchMedia('(max-width: 900px)')
+   const resize=()=>{if(!narrow.matches)sheet.current?.close()}
+   narrow.addEventListener('change',resize)
+   return ()=>narrow.removeEventListener('change',resize)
+ },[])
  useEffect(()=>{try{mask(localStorage.getItem('aude-mask-calendar')==='1')}catch{}},[])
  function toggleMask(){
   try{localStorage.setItem('aude-mask-calendar',masked?'0':'1')}catch{}
@@ -109,12 +116,31 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  },[ready,busy,loading])
  const showAll=useCallback((date:string)=>{
   setDay(date)
-  requestAnimationFrame(()=>agenda.current?.scrollIntoView({block:'nearest'}))
+  if(window.matchMedia('(max-width: 900px)').matches)sheet.current?.showModal()
  },[])
  const touch=useRef<{x:number;y:number}|null>(null)
  const swipeAt=useRef(0)
  const direction=useRef(1)
- const appointmentsForDay=(date:string)=>byDay.get(date)??[];
+ const dayRows=byDay.get(day)??[]
+ const agendaContent=()=> <>
+   <header>
+     <h2>{Number(day.slice(5,7))}월 {Number(day.slice(-2))}일 <small>{dayRows.length}건</small></h2>
+     <button disabled={!ready||busy||loading} aria-label="선택한 날짜에 일정 등록" onClick={()=>{sheet.current?.close();createVisit(day)}}><Plus size={19}/></button>
+     <button className="sheetDismiss" aria-label="목록 닫기" onClick={()=>sheet.current?.close()}><X size={18}/></button>
+   </header>
+   {holidayName(day)&&<small className="dayHoliday">{holidayName(day)}</small>}
+   <div key={day} className="dayVisits">
+   {!dayRows.length&&<p>{loading?'불러오는 중…':'등록된 일정이 없어요.'}</p>}
+   {dayRows.map(r=><button className="dayVisit" key={r.id} data-muted={!!highlight&&dotState(r)!==highlight}
+     onClick={()=>{sheet.current?.close();setDetail(r)}}>
+     <span><time>{seoulLocal(r.data.startAt!).slice(11)}</time><small>{r.data.duration}분</small></span>
+     <span><strong>{r.id.startsWith('preview-')?'[가상] ':''}{nameOf(r)}</strong>
+       <small>{r.data.kind}{r.data.kind==='개인상담'&&r.data.sessionNo?' · '+r.data.sessionNo+'회기':''}</small></span>
+     <span className="dayBadge" data-payment={r.paymentState}>{r.paymentState}</span>
+     <ChevronRight size={15}/>
+   </button>)}
+   </div>
+ </>
  return <main className={'adminShell adminDesign opsWorkspace '+(mode==='finance'?'financePage':'audeCalendar')}>
  <section className="adminDashboard workspacePage"><div className="opsHeading"><div><h1>{mode==='calendar'?'일정 관리':'수납·지출'}</h1></div>{mode==='calendar'?<button className="opsPrimary" disabled={loading||busy||!ready} onClick={()=>setEditing({type:'aude-appointment',start:day+'T19:00'})}>+ 일정 등록</button>:<button className="opsPrimary" disabled={loading||busy||!ready} onClick={()=>setEditing({type:'aude-expense',start:day+'T19:00'})}>+ 지출 등록</button>}</div>
  {error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p className="opsNotice" role="status">{notice}</p>}{loading?<OfficeLoading />:!ready?<div className="opsEmpty"><Link href="/admin">접수 화면에서 관리자 로그인하기 ↗</Link><button onClick={()=>load().then(()=>setError('')).catch(e=>setError(e.message))}>다시 불러오기</button></div>:<>
@@ -127,7 +153,7 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  </button>
  <button aria-label={weekly?'다음 주':'다음 달'} onClick={()=>movePeriod(1)}><ChevronRight size={21}/></button>
  </div>
- <div className="calendarTools"><button aria-pressed={hideCancelled} onClick={()=>hide(!hideCancelled)}>{hideCancelled?"취소 보기":"취소 숨기기"}</button><button onClick={()=>{setMonth(today.slice(0,7));setDay(today)}}>오늘</button>
+ <div className="calendarTools"><button aria-pressed={hideCancelled} onClick={()=>{hide(!hideCancelled);if(highlight==='일정 취소')focusStatus('')}}>{hideCancelled?"취소 보기":"취소 숨기기"}</button><button onClick={()=>{setMonth(today.slice(0,7));setDay(today)}}>오늘</button>
  <OfficeSegments className="opsTabs" aria-label="일정 보기">{(['month','week'] as const).map(v=><button key={v} aria-pressed={calendarView===v} className={calendarView===v?'active':''} onClick={()=>setCalendarView(v)}>{v==='month'?'월간':'주간'}</button>)}</OfficeSegments><div className="calendarIcons"><button onClick={toggleMask} aria-label="내담자 이름 가리기" aria-pressed={masked} title={masked?'이름 표시':'이름 가리기'}>{masked?<EyeOff size={18}/>:<Eye size={18}/>}</button><button title="엑셀 내려받기" aria-label="엑셀 내려받기" onClick={()=>import('../lib/operations-export').then(m=>m.downloadOperations(data,month,'all')).catch(()=>setError('엑셀 파일을 만들지 못했습니다.'))}><Download size={17}/></button></div>
  </div>
  {pickYear!==null&&<Dialog title="연월 선택" onClose={()=>pick(null)}>
@@ -138,7 +164,7 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  })}</div></div></Dialog>}
  </div>}
 {mode==='calendar'?<>
- {calendarView==='month'?<div className="opsCalendar warmMonth" key={month} data-back={direction.current<0}
+ {calendarView==='month'?<div className="monthLayout"><div className="monthPaper"><div className="dotMonth warmMonth" key={month} data-back={direction.current<0}
  onTouchStart={e=>{const t=e.touches[0];touch.current=e.touches.length===1?{x:t.clientX,y:t.clientY}:null}}
  onTouchCancel={()=>{touch.current=null}}
  onTouchEnd={e=>{
@@ -149,15 +175,24 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  }}
  onClickCapture={e=>{if(e.detail&&Date.now()-swipeAt.current<320){e.stopPropagation();e.preventDefault()}}}>{weekdays.map((w,n)=><div key={w} className={'opsWeekday '+(n===0||n===6?'weekend':'')}>{w}</div>)}{cells.map((date,n)=>date?
  <MonthDay key={date} date={date} selected={day===date} today={date===today} holiday={holidayName(date)}
-   weekend={n%7===0||n%7===6} rows={byDay.get(date)} masked={masked} setDay={setDay}
-   setDetail={setDetail} showAll={showAll} create={createVisit}/>:
- <div key={'blank'+n} className="opsDay" aria-hidden="true"/>)}</div>:<div className="opsWeekScroll"><div className="opsWeekGrid" style={{'--week-hours':hours.length} as React.CSSProperties}><div className="opsWeekCorner">시간</div>{weekDays.map(date=><div key={date} className="opsWeekHead" onDoubleClick={()=>createVisit(date)} title="더블클릭하여 일정 등록" data-today={date===today}><span>{weekdays[new Date(date+'T00:00:00Z').getUTCDay()]}</span><strong>{Number(date.slice(-2))}</strong>{holidayName(date)&&<small>{holidayName(date)}</small>}</div>)}<div className="opsWeekTimes">{hours.map(h=><div key={h}>{clock(h*60)}</div>)}</div>{weekDays.map(date=>{
- const rows=appointmentsForDay(date)
+   weekend={n%7===0||n%7===6} rows={byDay.get(date)} highlight={highlight} select={showAll} create={createVisit}/>:
+ <div key={'blank'+n} aria-hidden="true"/>)}</div>
+ <div className="dotKey" role="group" aria-label="일정 상태 강조">
+ {dotLabels.map(label=><button key={label} aria-pressed={highlight===label} onClick={()=>{
+   if(label==='일정 취소')hide(false)
+   focusStatus(highlight===label?'':label)
+ }}><i data-payment={label}/>{label==='일정 취소'?'취소':label}</button>)}
+ </div></div>
+ <section className="dayPanel">{agendaContent()}</section>
+ <dialog className="daySheet" ref={sheet} aria-label="선택한 날짜의 일정" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
+ <div className="dayPanel">{agendaContent()}</div></dialog>
+ </div>:<div className="opsWeekScroll"><div className="opsWeekGrid" style={{'--week-hours':hours.length} as React.CSSProperties}><div className="opsWeekCorner">시간</div>{weekDays.map(date=><div key={date} className="opsWeekHead" onDoubleClick={()=>createVisit(date)} title="더블클릭하여 일정 등록" data-today={date===today}><span>{weekdays[new Date(date+'T00:00:00Z').getUTCDay()]}</span><strong>{Number(date.slice(-2))}</strong>{holidayName(date)&&<small>{holidayName(date)}</small>}</div>)}<div className="opsWeekTimes">{hours.map(h=><div key={h}>{clock(h*60)}</div>)}</div>{weekDays.map(date=>{
+ const rows=byDay.get(date)??[]
  const lanes:number[]=[]
  const positioned=rows.map(row=>{const start=minutes(row),end=start+(row.data.duration||60);let lane=lanes.findIndex(v=>v<=start);if(lane<0)lane=lanes.length;lanes[lane]=end;return {row,start,end,lane}})
  return <div key={date} className="opsWeekColumn" data-today={date===today}>{hours.map(h=><button className="opsWeekBlank" key={h} title={date+' '+clock(h*60)+' 일정 등록'} aria-label={date+' '+clock(h*60)+' 일정 등록'} onClick={()=>{setDay(date);setMonth(date.slice(0,7));setEditing({type:'aude-appointment',start:date+'T'+clock(h*60)})}}/>)}{positioned.map(({row,start,end,lane})=><button key={row.id} data-payment={row.paymentState} data-status={row.data.status} className={'opsWeekEvent '+(row.data.status==='취소'?'cancelled':'')} data-kind={row.data.kind} title={clock(start)+' · '+nameOf(row)+' · '+row.data.kind+' · '+row.paymentState} style={{top:(start-firstHour*60)/60*52,height:Math.max(20,(Math.min(end,lastHour*60)-start)/60*52-2),left:`calc(${lane/lanes.length*100}% + 2px)`,width:`calc(${100/lanes.length}% - 4px)`}} onClick={()=>setDetail(row)}><small>{clock(start)}</small><b>{nameOf(row)}</b><span>{row.data.kind}</span></button>)}</div>})}</div></div>}
 
- {calendarView==='month'&&<section ref={agenda} className="opsSelectedDay warmAgenda"><header><h2>{Number(day.slice(5,7))}월 {Number(day.slice(-2))}일 · {appointmentsForDay(day).length}건</h2></header>{appointmentsForDay(day).map(r=><button className="opsAgendaItem" data-payment={r.paymentState} data-kind={r.data.kind} data-status={r.data.status} key={r.id} onClick={()=>setDetail(r)}><strong>{seoulLocal(r.data.startAt!).slice(11)}</strong><span>{r.id.startsWith("preview-")?"[가상] ":""}{nameOf(r)} · {r.data.kind}{r.data.kind==='개인상담'&&r.data.sessionNo?' '+r.data.sessionNo+'회기':''}<small>{r.data.duration}분 · {r.paymentState||r.data.status}</small></span></button>)}</section>}</>:<Ledger data={data} account={account} client={clientFilter} month={month} onOpen={(row,refund)=>{setRefundView(refund);setDetail(row)}}/>}
+ </>:<Ledger data={data} account={account} client={clientFilter} month={month} onOpen={(row,refund)=>{setRefundView(refund);setDetail(row)}}/>}
  </>}
  </section>
  {editing&&<OperationForm examOrder={editing.examOrder||editing.row?.data.examOrder} bookingKey={editing.interpret} key={editing.row?.id||editing.type+editing.start} defaultAccount={account} type={editing.type} row={editing.row} start={editing.start} clients={clients} defaultClient={clientFilter} data={data} onClose={()=>setEditing(null)} onSaved={r=>{replace(r);setRefundView(false);setEditing(null);setDetail(r);setNotice((r as OperationRow&{notice?:string}).notice||'기록을 저장했습니다.');}}/>}
@@ -416,24 +451,31 @@ function AppointmentActions({row,charge,busy,act,lock,update,decide}:{decide:(v:
  </div>
 }
 
-const MonthDay=memo(function MonthDay({date,selected,today,holiday,weekend,rows=[],masked,setDay,setDetail,showAll,create}:{
- date:string;selected:boolean;today:boolean;holiday?:string;weekend:boolean;rows?:OperationRow[];masked:boolean
- setDay:(date:string)=>void;setDetail:(row:OperationRow)=>void;showAll:(date:string)=>void;create:(date:string)=>void
+const dotLabels=['예약','결제 대기','결제 완료','상담 완료','일정 취소','불참']
+function dotState(row:OperationRow){
+ const state=row.paymentState||'예약'
+ return state==='일부 수납'?'결제 대기':dotLabels.includes(state)?state:'예약'
+}
+function monthDots(rows:OperationRow[],highlight:string){
+ if(!highlight)return firstVisits(rows)
+ const hits=rows.filter(r=>dotState(r)===highlight)
+ return hits.slice(0,3).concat(firstVisits(rows.filter(r=>dotState(r)!==highlight))).slice(0,3)
+}
+const MonthDay=memo(function MonthDay({date,selected,today,holiday,weekend,rows=[],highlight,select,create}:{
+ date:string;selected:boolean;today:boolean;holiday?:string;weekend:boolean;rows?:OperationRow[]
+ highlight:string;select:(date:string)=>void;create:(date:string)=>void
 }){
- return <div className={'opsDay '+(selected?'selected ':'')+(today?'today ':'')+(weekend||holiday?'holiday':'')}
-   onClick={e=>{if(!(e.target as Element).closest('button'))setDay(date)}}
-   onDoubleClick={e=>{
-     const button=(e.target as Element).closest('button')
-     if(!button||button.classList.contains('opsDayNumber'))create(date)
-   }}>
- <button className="opsDayNumber" title={holiday} aria-label={date+' 일정 '+rows.length+'건'} aria-pressed={selected} onClick={()=>setDay(date)}>{Number(date.slice(-2))}</button>{holiday&&<small className="opsHolidayName">{holiday}</small>}{firstVisits(rows).map(r=>{
- const time=seoulLocal(r.data.startAt!).slice(11)
- const label=cardLabel(r)
- const description=[time,visibleName(r.data.clientName,masked),r.data.kind,label,r.paymentState||r.data.status].join(' · ')
- return <button key={r.id} data-payment={r.paymentState} className="opsCalendarEvent visitCard" data-kind={r.data.kind} data-status={r.data.status} title={description} aria-label={description}
- onClick={()=>{setDay(date);setDetail(r)}}>
- <time>{time}</time><b>{visibleName(r.data.clientName,masked)}</b><em>{label}</em></button>
- })}
- {rows.length>3&&<button className="moreVisits" onClick={()=>showAll(date)}>외 {rows.length-3}건</button>}
- </div>
+ const summary=dotLabels.map(label=>{
+   const count=rows.filter(r=>dotState(r)===label).length
+   return count?label+' '+count+'건':''
+ }).filter(Boolean).join(', ')
+ const label=[date,holiday,'일정 '+rows.length+'건',summary].filter(Boolean).join(' · ')
+ return <button className="dotDate" aria-label={label} title={label} aria-pressed={selected}
+   aria-current={today?'date':undefined} data-red={weekend||!!holiday} onClick={()=>select(date)} onDoubleClick={()=>create(date)}>
+   <span>{Number(date.slice(-2))}</span>
+   <span className="dotLine" aria-hidden="true">
+     {monthDots(rows,highlight).map(r=><i key={r.id} data-payment={dotState(r)} data-muted={!!highlight&&dotState(r)!==highlight}/>)}
+     {rows.length>3&&<small>+{rows.length-3}</small>}
+   </span>
+ </button>
 })
