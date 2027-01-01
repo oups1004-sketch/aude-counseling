@@ -60,8 +60,8 @@ export default function ReceiptPanel({row,data,busy,lock,onEdit,action,update,pa
  {p.depositor&&<p>입금자 {p.depositor} · {p.time}</p>}{p.basis&&<small>{p.basis} · {p.time}</small>}{p.refundReason&&<p>{p.refundReason}</p>}{p.memo&&<p>{p.memo}</p>}</article>)}
  {d.memo&&<aside>{d.memo}</aside>}
  {d.payments?.some(p=>p.voided)&&<button onClick={()=>go('history')}>취소 이력 보기</button>}
- <PayAppPanel personal={visits.get(row.id)?.kind==='개인상담'} row={row} busy={busy} lock={lock} update={update}/>
- <div className="receiptActions">{!d.payapp&&!!t.due&&<button className="main" disabled={busy} onClick={()=>go('receipt')}>이체 등록</button>}
+ <PayAppPanel transfer={()=>go('receipt')} personal={visits.get(row.id)?.kind==='개인상담'} row={row} busy={busy} lock={lock} update={update}/>
+ <div className="receiptActions">
  {!d.payapp&&(!d.archived||d.archiveSource==='appointment')&&t.net>0&&<button className="main" disabled={busy} onClick={()=>{select(options.filter(o=>o.r.id===row.id).map(o=>o.key));f.reset();go('refund')}}>환불 기록</button>}</div></>}
  {view==='receipt'&&receive(r=>{go();if(r)say('입금을 기록했습니다.')})}
  {view==='more'&&<nav>{back}{!d.payapp&&<button onClick={onEdit}>항목 수정</button>}<button onClick={()=>go('memo')}>메모 수정</button><button onClick={()=>go('history')}>변경 이력</button>

@@ -66,10 +66,7 @@
 .opsWorkspace .opsDialog :is(.opsForm,.refundSheet) label{font-size:14px;font-weight:550;color:#455369;min-width:0}
 .opsWorkspace .opsDialog :is(.opsPrimary,.main,.payappSend){background:var(--action)!important;border:0!important;color:white!important;border-radius:12px;padding:12px 18px;font-weight:650}
 .opsWorkspace .opsDialog button:disabled{opacity:.5;cursor:default}
-.opsWorkspace .timeChoices{margin-bottom:18px;font-size:14px;color:#455369}
-.timeChoices>div{display:flex;gap:5px;margin:8px 0}
-.opsWorkspace .timeChoices button{flex:1;padding:10px 2px;font-size:13px;border:0;background:var(--wash);border-radius:10px;white-space:nowrap}
-.opsWorkspace .opsDialog .timeChoices button[aria-pressed=true],.opsWorkspace .opsDialog .switcher button[aria-pressed=true]{background:#eaf2ff;color:#1959c7;font-weight:650}
+.opsWorkspace .opsDialog .switcher button[aria-pressed=true]{background:#eaf2ff;color:#1959c7;font-weight:650}
 .opsWorkspace .visitSummary{display:grid;gap:5px;margin:16px 0 22px;font-size:16px}
 .opsWorkspace .visitSummary span,.opsWorkspace .visitSummary small{font-size:14px;color:var(--muted)}
 .opsWorkspace .visitSummary strong{font-size:22px;letter-spacing:-.04em}
@@ -119,3 +116,61 @@
 .transferSum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e0e7f1;padding-top:14px;font-size:13px;color:#596980}
 .transferSum strong{font-size:19px;letter-spacing:-.035em;color:#215ec9}
 @media(max-width:440px){.transferDates{grid-template-columns:minmax(0,1fr)}}
+
+/* Appointment editor */
+.opsWorkspace .bookingEditor{container-type:inline-size}
+.opsWorkspace .bookingEditor fieldset{min-inline-size:0}
+.opsWorkspace .bookingEditor .bookingSchedule,.opsWorkspace .bookingEditor .opsFormGrid:has(input[readonly]){
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(114px,30%);column-gap:14px;row-gap:0
+}
+.bookingEditor .opsFormGrid>label:only-child{grid-column:1/-1}
+.opsWorkspace .opsDialog .bookingEditor :is(input:not([type=checkbox]),select,textarea,button){
+ font-family:inherit;letter-spacing:-.018em;font-variant-numeric:tabular-nums
+}
+.opsWorkspace .opsDialog .bookingEditor :is(input:not([type=checkbox]),select){
+ height:48px;margin:0;min-width:0;max-width:100%;font-weight:500
+}
+.opsWorkspace .opsDialog .bookingEditor input[readonly]{color:#52647d;background:#f0f3f8}
+.bookingMinutes{position:relative;display:block;min-width:0}
+.opsWorkspace .opsDialog .bookingEditor .bookingMinutes input{
+ width:100%;max-width:none;appearance:textfield;-moz-appearance:textfield;text-align:right;padding-right:38px
+}
+.bookingMinutes input::-webkit-inner-spin-button,.bookingMinutes input::-webkit-outer-spin-button{appearance:none;margin:0}
+.bookingMinutes>span,.bookingEditor .appointmentCost>span{
+ position:absolute;top:50%;right:16px;transform:translateY(-50%);pointer-events:none;color:#647287;font-size:14px;font-weight:500
+}
+.opsWorkspace .opsDialog .bookingEditor .opsFormActions{gap:10px;margin-top:8px;border-top:1px solid #e9edf4;padding-top:18px}
+.opsWorkspace .opsDialog .bookingEditor :is(.opsFormActions,.bookingTransfer) button,
+.opsWorkspace .opsHeading button.opsPrimary{
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;
+ font-family:inherit;font-weight:600;font-size:14px;line-height:1.4;letter-spacing:-.02em;transition:background .15s,box-shadow .15s
+}
+.opsWorkspace .opsDialog .bookingEditor .opsFormActions button[type=button]{background:#eff2f7;color:#44536a}
+.opsWorkspace .opsDialog .bookingEditor .bookingTransfer button:not(.opsPrimary){background:white;box-shadow:inset 0 0 0 1px #dfe6ef;color:#36547e}
+.opsWorkspace .bookingEditor .opsFormActions .opsPrimary{min-width:116px}
+.opsWorkspace .opsDialog .bookingEditor button:focus-visible,.opsWorkspace .opsHeading button:focus-visible{outline:3px solid #a3c5ff;outline-offset:2px}
+@media(hover:hover){
+ .opsWorkspace .opsDialog .bookingEditor .opsFormActions button[type=button]:hover{background:#e5ebf3}
+ .opsWorkspace .opsDialog .bookingEditor button.opsPrimary:enabled:hover,.opsWorkspace .opsHeading button.opsPrimary:enabled:hover{background:#1857bd!important}
+}
+@container (max-width:390px){
+ .opsWorkspace .bookingEditor .bookingSchedule{grid-template-columns:minmax(0,1fr)}
+ .opsWorkspace .bookingEditor .opsFormActions button.opsPrimary{flex:1}
+}
+.opsWorkspace .opsDialog .settlementButtons{display:flex;flex-wrap:wrap;gap:10px;width:100%;margin-top:4px}
+.opsWorkspace .opsDialog .settlementButtons button{
+ display:inline-flex;flex:1 1 150px;justify-content:center;align-items:center;gap:7px;margin:0;min-height:46px;
+ padding:10px 12px;border-radius:12px;line-height:1.4;font-family:inherit;font-size:14px!important;font-weight:600;letter-spacing:-.025em
+}
+.opsWorkspace .opsDialog .settlementButtons button.recordTransfer{
+ color:#375071!important;background:#eef3fa!important;border:0!important;box-shadow:none
+}
+.opsWorkspace .opsDialog .settlementButtons button.payappSend{background:#2466d9!important;color:white!important;border:none!important}
+.opsWorkspace .opsDialog .payappPanel button.paymentRefresh{
+ display:inline-grid;place-items:center;min-width:32px;min-height:32px;padding:0;margin:0;border:0;border-radius:10px;background:transparent;color:#61718b
+}
+.opsWorkspace .opsDialog .receiptActions:empty{display:none}
+@media(hover:hover){
+ .opsWorkspace .opsDialog .settlementButtons button.recordTransfer:enabled:hover,.opsWorkspace .opsDialog button.paymentRefresh:enabled:hover{background:#e1eafb!important}
+ .opsWorkspace .opsDialog .settlementButtons button.payappSend:enabled:hover{background:#1955ba!important}
+}
