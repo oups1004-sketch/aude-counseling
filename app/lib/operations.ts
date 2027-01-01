@@ -1,7 +1,7 @@
 import { createHmac,timingSafeEqual } from 'node:crypto';
 import { supabaseAdminRequest } from './supabase';
 import { validId } from './tat';
-import { Operation,OperationRow,OperationType,operationTypes,appointmentKinds,appointmentStatuses,expenseCategories,amount,text,validDate,paymentMethods,evidenceStatuses,chargeTotals,paymentAccount,financeAccounts,rules,seoulLocal } from './operations-model';
+import { visitActionHint,Operation,OperationRow,OperationType,operationTypes,appointmentKinds,appointmentStatuses,expenseCategories,amount,text,validDate,paymentMethods,evidenceStatuses,chargeTotals,paymentAccount,financeAccounts,rules,seoulLocal } from './operations-model';
 import { assessmentSources } from './assessment-hub';
 import { isConfirmedClient } from './client-eligibility';
 function signature(type:string,nonce:string){const secret=process.env.ADMIN_PASSWORD;if(!secret)throw new Error('관리자 설정을 확인해 주세요.');return createHmac('sha256',secret).update('aude-operations:'+type+':'+nonce).digest('hex');}
@@ -24,6 +24,8 @@ export async function validateOperation(type:OperationType,input:Record<string,u
   const duration=amount(input.duration,true);if(duration<10||duration>480)throw new Error('일정은 10~480분으로 입력해 주세요.');
   if(input.kind==='검사 실시')input.kind='투사검사 실시';
   if(!appointmentKinds.includes(input.kind as never)||!appointmentStatuses.includes(input.status as never))throw new Error('일정 종류와 상태를 확인해 주세요.');
+  const hint=visitActionHint(Date.parse(local+':00+09:00'),duration,String(input.status));
+  if(hint)throw Error(hint);
   const examOrder=old?.examOrder||input.examOrder;
   if(examOrder){
    if(typeof examOrder!=='string'||!validId(examOrder)||input.kind!=='투사검사 실시')throw Error('투사검사 신청 정보를 확인해 주세요.');
@@ -41,7 +43,6 @@ export async function validateOperation(type:OperationType,input:Record<string,u
    const {entries}=await assessmentSources(String(input.clientId));
    if(keys.some(k=>!entries.some(e=>e.key===k&&(!e.deletedAt||old?.assessmentKeys?.includes(k)))))throw new Error('해당 내담자의 유효한 검사만 연결할 수 있습니다.');
    if(keys.some(k=>{const e=entries.find(e=>e.key===k);return e?.date&&local.slice(0,10)<e.date;}))throw new Error('해석 일정은 검사 실시일 이후로 잡아 주세요.');
-   if(input.status==='완료'&&new Date(local+':00+09:00').getTime()>Date.now())throw new Error('미래의 일정은 아직 완료 처리할 수 없습니다.');
    if(['예약','완료'].includes(String(input.status))){const others=(await getOperations()).filter(r=>r.data.type==='aude-appointment'&&r.data.creationNonce!==(old?.creationNonce||input.requestId)&&r.data.clientId===input.clientId&&['예약','완료'].includes(r.data.status||''));if(keys.some(k=>others.some(r=>r.data.assessmentKeys?.includes(k))))throw new Error('이미 해석 일정에 연결된 검사가 있습니다. 기존 일정을 변경하거나 취소해 주세요.');}
   }
   fields.assessmentKeys=keys;
@@ -54,7 +55,6 @@ export async function validateOperation(type:OperationType,input:Record<string,u
    sessionNo=retry?.data.sessionNo??(Math.max(0,...(c[0]?.sessions||[]).map((s:{sessionNo:number})=>Number(s.sessionNo)||0),...ops.filter(r=>r.data.type==='aude-appointment'&&r.data.kind==='개인상담'&&!r.data.archived&&['예약','완료'].includes(r.data.status||'')).map(r=>r.data.sessionNo||0))+1);
   }
   if(input.kind!=='개인상담')sessionNo=1;
-  if(input.status==='완료'&&new Date(local+':00+09:00').getTime()>Date.now())throw Error('미래 일정은 완료 처리할 수 없습니다.');
   fields.title=String(input.kind);if(!Number.isInteger(sessionNo)||sessionNo<1||sessionNo>999)throw new Error('회기 번호를 확인해 주세요.');
   if(old&&input.chargeId!==undefined&&String(input.chargeId||'')!==(old.chargeId||''))throw new Error('연결된 수납 항목은 변경할 수 없습니다. 새 일정을 등록해 주세요.');const chargeId=old?.chargeId||'';if(chargeId){const charge=await getOperation(chargeId);if(charge.data.type!=='aude-charge'||charge.data.clientId!==fields.clientId||(charge.data.archived&&old?.chargeId!==chargeId))throw new Error('같은 내담자의 유효한 결제 항목을 선택해 주세요.');}Object.assign(fields,{startAt:new Date(local+':00+09:00').toISOString(),duration,kind:input.kind,status:input.status,sessionNo,chargeId,amount:amount(input.amount)});
  }else{if(!validDate(input.date))throw new Error('날짜를 확인해 주세요.');fields.date=input.date;fields.amount=amount(input.amount);if(type==='aude-expense'){if(!expenseCategories.includes(input.category as never))throw new Error('지출 분류를 확인해 주세요.');fields.category=String(input.category);const account=input.account??old?.account??'unknown';if(!financeAccounts.includes(account as never))throw new Error('지출 계좌를 확인해 주세요.');fields.account=account as Operation['account'];}else if(old&&(fields.amount||0)<chargeTotals(old).received)throw new Error('받을 금액을 이미 수납한 금액보다 낮출 수 없습니다. 환불은 입출금 기록으로 남겨 주세요.');}

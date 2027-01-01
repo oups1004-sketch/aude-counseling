@@ -95,10 +95,6 @@
 .opsWorkspace .ledger .balanceLine{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px;background:var(--wash);border:none}
 .opsWorkspace .ledger .balanceLine>div:first-child strong{color:var(--ink)}
 .opsWorkspace .ledger .financeSegments{overflow:auto;max-width:100%}
-.opsWorkspace :is(.visitCard,.opsWeekEvent)[data-payment]{box-shadow:inset 3px 0 #427be3!important}
-.opsWorkspace :is(.visitCard,.opsWeekEvent):is([data-payment=미수납],[data-payment="결제 대기"],[data-payment="일부 수납"]){box-shadow:inset 3px 0 #de912d!important}
-.opsWorkspace :is(.visitCard,.opsWeekEvent)[data-payment=완료]{box-shadow:inset 3px 0 #319e80!important}
-.opsWorkspace :is(.visitCard,.opsWeekEvent)[data-payment=취소]{box-shadow:inset 3px 0 #a0adbd!important;opacity:.58;text-decoration:line-through}
 @media(max-width:520px){
 .opsWorkspace .ledger .balanceLine>div{padding:0 8px}
 .opsWorkspace .ledger .balanceLine strong{font-size:15px}
@@ -213,4 +209,19 @@
 }
 @media(max-width:480px){
  .opsWorkspace .opsDialog .decision .visitActions button{flex-direction:column;gap:5px;padding:9px 2px;font-size:13px!important}
+}
+
+/* Shared visit palette across calendar views and detail. */
+.opsWorkspace :is([data-payment="예약"],[data-payment="부분 환불"],[data-payment="전액 환불"]){--tone:#2556a8!important;--tint:#eaf2ff!important}
+.opsWorkspace :is([data-payment="결제 대기"],[data-payment="일부 수납"]){--tone:#925609!important;--tint:#fff4dc!important}
+.opsWorkspace [data-payment="결제 완료"]{--tone:#15735f!important;--tint:#e5f6f0!important}
+.opsWorkspace [data-payment="상담 완료"]{--tone:#50627c!important;--tint:#edf1f6!important}
+.opsWorkspace [data-payment="일정 취소"]{--tone:#a54955!important;--tint:#fdeef0!important;text-decoration:line-through}
+.opsWorkspace [data-payment="불참"]{--tone:#6747aa!important;--tint:#f2edff!important}
+.opsWorkspace :is(.visitCard,.opsWeekEvent,.opsAgendaItem)[data-payment]{
+ background:var(--tint)!important;color:var(--tone)!important;border-left:0!important;box-shadow:inset 3px 0 var(--tone)!important
+}
+.opsWorkspace .visitSummary .visitState{color:var(--tone);background:var(--tint);border-radius:8px;padding:3px 7px;font-size:12px;font-weight:600}
+.opsWorkspace .opsDialog .decision .visitActions button:disabled{
+ color:#929dac!important;background:transparent!important;opacity:1;cursor:not-allowed;box-shadow:none!important;transform:none!important
 }

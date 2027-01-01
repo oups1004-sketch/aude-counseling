@@ -1,7 +1,7 @@
 import {randomBytes,randomUUID} from 'node:crypto'
 import {supabaseAdminRequest as db} from './supabase'
 import {getOperation,updateOperation} from './operations'
-import {cleared,rules,refundAmount,chargeTotals,type OperationRow} from './operations-model'
+import {visitActionHint,cleared,rules,refundAmount,chargeTotals,type OperationRow} from './operations-model'
 import {providerLink} from './payapp-protocol'
 import {validId} from './tat'
 
@@ -79,6 +79,8 @@ export async function cancelPayment(id:string,version:number,action:unknown,amou
    if(!visit||!validId(visit)||!['취소','불참'].includes(status))throw Error('일정을 확인해 주세요.')
    const a=(await getOperation(visit)).data
    if(d.archived||a.type!=='aude-appointment'||a.status!=='예약'||a.version!==visitVersion||a.chargeId!==id||a.clientId!==d.clientId)throw Error('변경된 일정을 다시 확인해 주세요.')
+   const hint=visitActionHint(Date.parse(a.startAt!),a.duration||60,status)
+   if(hint)throw Error(hint)
   }
   locked=await updateOperation(row,{...d,refundRequest:{intent,amount,reason:meta.reason.trim(),basis:meta.basis,visit,status,version:visitVersion}})
  }

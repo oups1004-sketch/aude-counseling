@@ -83,3 +83,24 @@ export function refundAmount(original:number,remaining:number,basis:string,custo
 export function cleared(d:Operation){
  return (d.payments||[]).every(p=>!p.provider&&(p.switched||p.voided&&manualReceipt(p)))
 }
+
+export function visitActionTime(start:number, duration:number, status:string){
+  return start + (status==='완료' ? duration : 20)*60000
+}
+
+export function visitActionHint(start:number, duration:number, status:string, now=Date.now()){
+  if(status!=='완료' && status!=='불참')return ''
+  if(now>=visitActionTime(start,duration,status))return ''
+  return status==='완료'?'일정 종료 후 완료할 수 있어요.':'일정 시작 20분 후부터 불참 처리할 수 있어요.'
+}
+
+export function calendarState(visit:Operation,bill?:Operation){
+  if(visit.status==='완료')return '상담 완료'
+  if(visit.status==='취소')return '일정 취소'
+  if(visit.status==='불참')return '불참'
+  if(!bill?.amount)return '예약'
+  if(payappPending(bill))return '결제 대기'
+  const {net,refunded}=chargeTotals(bill)
+  if(refunded)return net>0?"부분 환불":"전액 환불"
+  return net>=bill.amount?'결제 완료':net>0?'일부 수납':'예약'
+}
