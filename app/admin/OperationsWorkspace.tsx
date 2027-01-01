@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { FormEvent,memo,useCallback,useMemo,useEffect,useRef,useState } from 'react';
 import { OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
 import {visibleName,firstVisits,cardLabel} from "./calendarCards"
-import {Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
+import {Ellipsis, Pencil, UserRound, CalendarDays, Wallet, Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
 import './operations.css';
 import './warm-calendar.css'
 import VisitNotes from './VisitNotes'
@@ -158,7 +158,7 @@ export default function OperationsWorkspace({mode}:{mode:'calendar'|'finance'}){
  </main>;
 }
 
-function Dialog({title,children,onClose,editor=false}:{editor?:boolean;title:string;children:React.ReactNode;onClose:()=>void}){const closeRef=useRef(onClose);closeRef.current=onClose;useEffect(()=>{const previous=document.activeElement as HTMLElement|null;const dialog=document.querySelector('.opsDialog') as HTMLElement|null;dialog?.querySelector<HTMLButtonElement>('button')?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();closeRef.current();}if(e.key==='Tab'&&dialog){const nodes=Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]'));if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};document.addEventListener('keydown',key);const overflow=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.removeEventListener('keydown',key);document.body.style.overflow=overflow;previous?.focus();};},[]);return <div className="opsBackdrop" onClick={e=>{if(!editor&&e.target===e.currentTarget)onClose()}}><section className="opsDialog" role="dialog" aria-modal="true" aria-label={title}><div className="opsDialogHeading"><h2>{title}</h2><button aria-label="닫기" onClick={onClose}>×</button></div>{children}</section></div>;}
+function Dialog({title,children,onClose,editor=false}:{editor?:boolean;title:string;children:React.ReactNode;onClose:()=>void}){const closeRef=useRef(onClose);closeRef.current=onClose;useEffect(()=>{const previous=document.activeElement as HTMLElement|null;const dialog=document.querySelector('.opsDialog') as HTMLElement|null;dialog?.querySelector<HTMLButtonElement>('button')?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();closeRef.current();}if(e.key==='Tab'&&dialog){const nodes=Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]'));if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};document.addEventListener('keydown',key);const overflow=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.removeEventListener('keydown',key);document.body.style.overflow=overflow;previous?.focus();};},[]);return <div className="opsBackdrop" onClick={e=>{if(!editor&&e.target===e.currentTarget)onClose()}}><section className="opsDialog" role="dialog" aria-modal="true" aria-label={title}><div className="opsDialogHeading"><h2>{title}</h2><button aria-label="닫기" onClick={onClose}>×</button></div>{children}</section></div>;}
 function CostInput({amount,change}:{amount:number|string;change:(n:number|string)=>void}){
  const first=useRef(false)
  return <label>비용<span className="appointmentCost">
@@ -236,6 +236,29 @@ function OperationForm({examOrder,bookingKey="",type,row,start,clients,defaultCl
 }
 import ReceiptPanel from "./ReceiptPanel"
 import PayAppPanel from './PayAppPanel'
+function AppointmentToolbar({name,id,disabled,edit}:{name?:string;id?:string;disabled:boolean;edit:()=>void}){
+ const [open,setOpen]=useState(false)
+ const wrapper=useRef<HTMLDivElement>(null),toggle=useRef<HTMLButtonElement>(null)
+ useEffect(()=>{
+  if(!open)return
+  function outside(e:PointerEvent){if(!wrapper.current?.contains(e.target as Node))setOpen(false)}
+  document.addEventListener('pointerdown',outside)
+  return ()=>document.removeEventListener('pointerdown',outside)
+ },[open])
+ return <div className="visitToolbar">
+  <strong>{name}</strong>
+  <button type="button" disabled={disabled} onClick={edit}><Pencil size={14}/>수정</button>
+  {id&&<div ref={wrapper} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}
+   onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);toggle.current?.focus()}}}>
+   <button type="button" ref={toggle} aria-label="내담자 더보기" title="더보기" aria-expanded={open} onClick={()=>setOpen(!open)}><Ellipsis size={19}/></button>
+   {open&&<nav aria-label="내담자 바로가기">
+    <Link href={'/admin/clients?client='+id}><UserRound size={16}/>내담자 기록</Link>
+    <Link href={'/admin/calendar?client='+id}><CalendarDays size={16}/>내담자 일정</Link>
+    <Link href={'/admin/finance?client='+id}><Wallet size={16}/>내담자 수납</Link>
+   </nav>}
+  </div>}
+ </div>
+}
 export function OperationDetail({onVisit,row,initialRefund=false,data,busy,onClose,onEdit,onAction,onUpdated}:{onVisit?:(r:OperationRow)=>void;row:OperationRow;initialRefund?:boolean;data:Operations;busy:boolean;onClose:()=>void;onEdit:()=>void;onAction:(action:string,fields?:object)=>Promise<void>;onUpdated:(r:OperationRow)=>void}){
  const noteLock=useRef<'busy'|'dirty'|'clean'>('clean')
  const [info,setInfo]=useState(false)
@@ -265,8 +288,8 @@ export function OperationDetail({onVisit,row,initialRefund=false,data,busy,onClo
    <RefundSummary charge={charge}/><small>테스트 전용 · 실제 수납과 매출에 반영되지 않습니다.</small></Dialog>
  }
  if(d.type==='aude-charge')return <Dialog title={d.title} onClose={close}><ReceiptPanel row={row} data={data} busy={busy||uploadBusy} lock={setUploadBusy} onEdit={onEdit} action={onAction} update={onUpdated} patch={api} initialRefund={initialRefund} receive={done=><PaymentForm row={row} onClose={()=>done()} onSaved={r=>{onUpdated(r);done(r)}}/>}/></Dialog>
- return <Dialog title={d.title} onClose={close}>{completed&&tabs}<div className="opsDetail"><div><div className="opsDetailActions">{d.clientId&&d.type==='aude-appointment'&&<><Link href={'/admin/clients?client='+d.clientId}>내담자 기록 ↗</Link><Link href={'/admin/calendar?client='+d.clientId}>내담자 일정</Link><Link href={'/admin/finance?client='+d.clientId}>내담자 수납</Link></>}<button disabled={busy||uploadBusy} onClick={onEdit}>수정</button></div></div>{error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
- {d.type==='aude-appointment'?<><dl><dt>내담자</dt><dd>{d.clientName}</dd><dt>일정</dt><dd>{seoulLocal(d.startAt!).replace('T',' ')} · {d.duration}분</dd><dt>종류·회기·상태</dt><dd>{d.kind}{d.kind==='개인상담'?' · '+(d.sessionNo||1)+'회기':''} · {d.status}</dd>{!!d.assessmentKeys?.length&&<><dt>연결된 검사</dt><dd>{d.assessmentKeys.length}개</dd></>}<dt>비용</dt><dd>{won(linked?.data.amount??d.amount??0)}{linked&&<> · 수납 잔액 {won(chargeTotals(linked.data).net)}</>}</dd></dl><RefundSummary charge={linked?.data}/>{linked&&<PayAppPanel row={linked} busy={busy||uploadBusy} lock={setUploadBusy} update={onUpdated}/>} {row.cancelRequest&&<div className="opsMemo"><strong>내담자 취소 요청 · {seoulLocal(row.cancelRequest.at).replace('T',' ')}</strong><p>{row.cancelRequest.reason||'사유 미입력'}</p></div>}{d.status==='예약'&&payappPending(linked?.data)&&<small>결제 요청의 상태를 먼저 확인한 후 일정을 처리할 수 있어요.</small>}{d.status==='예약'&&!payappPending(linked?.data)&&<AppointmentActions row={row} charge={data.charges.find(c=>c.id===d.chargeId)} busy={busy} act={act}/>}</>:<><dl> {d.stockPurchase&&<><dt>검사지</dt><dd>{d.stockPurchase.name} · {d.stockPurchase.quantity}개 · {d.purchaseMethod}</dd></>}<dt>날짜·분류</dt><dd>{d.date} · {d.category}</dd><dt>출금 계좌</dt><dd>{accountLabel(expenseAccount(d))}</dd><dt>지출 금액</dt><dd>{won(d.amount||0)}</dd><dt>상태</dt><dd>{d.archived?'취소 (집계 제외)':'유효'}</dd></dl><h3>영수증</h3><p className="opsMuted">PDF · JPG · PNG · WebP / 4MB</p>{(d.attachments||[]).map(a=><a className="opsAttachment" key={a.id} href={`/api/admin/receipts?id=${row.id}&attachment=${a.id}`}>{a.name} ↓ <small>{Math.ceil(a.size/1024)}KB</small></a>)}{!d.archived&&<label><Attachment caption={uploadBusy?'첨부 중…':'영수증 첨부'} accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy||uploadBusy||(d.attachments?.length||0)>=10} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/></label>}</>}
+ return <Dialog title={d.title} onClose={close}>{completed&&tabs}<div className="opsDetail">{d.type==='aude-appointment'?<AppointmentToolbar name={d.clientName} id={d.clientId} disabled={busy||uploadBusy} edit={onEdit}/>:<div className="opsDetailActions"><button disabled={busy||uploadBusy} onClick={onEdit}>수정</button></div>}{error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+ {d.type==='aude-appointment'?<><dl><dt>일정</dt><dd>{seoulLocal(d.startAt!).replace('T',' ')} · {d.duration}분</dd><dt>종류·회기·상태</dt><dd>{d.kind}{d.kind==='개인상담'?' · '+(d.sessionNo||1)+'회기':''} · {d.status}</dd>{!!d.assessmentKeys?.length&&<><dt>연결된 검사</dt><dd>{d.assessmentKeys.length}개</dd></>}<dt>비용</dt><dd>{won(linked?.data.amount??d.amount??0)}{linked&&<> · 수납 잔액 {won(chargeTotals(linked.data).net)}</>}</dd></dl><RefundSummary charge={linked?.data}/>{linked&&<PayAppPanel row={linked} busy={busy||uploadBusy} lock={setUploadBusy} update={onUpdated}/>} {row.cancelRequest&&<div className="opsMemo"><strong>내담자 취소 요청 · {seoulLocal(row.cancelRequest.at).replace('T',' ')}</strong><p>{row.cancelRequest.reason||'사유 미입력'}</p></div>}{d.status==='예약'&&payappPending(linked?.data)&&<small>결제 요청의 상태를 먼저 확인한 후 일정을 처리할 수 있어요.</small>}{d.status==='예약'&&!payappPending(linked?.data)&&<AppointmentActions row={row} charge={data.charges.find(c=>c.id===d.chargeId)} busy={busy} act={act}/>}</>:<><dl> {d.stockPurchase&&<><dt>검사지</dt><dd>{d.stockPurchase.name} · {d.stockPurchase.quantity}개 · {d.purchaseMethod}</dd></>}<dt>날짜·분류</dt><dd>{d.date} · {d.category}</dd><dt>출금 계좌</dt><dd>{accountLabel(expenseAccount(d))}</dd><dt>지출 금액</dt><dd>{won(d.amount||0)}</dd><dt>상태</dt><dd>{d.archived?'취소 (집계 제외)':'유효'}</dd></dl><h3>영수증</h3><p className="opsMuted">PDF · JPG · PNG · WebP / 4MB</p>{(d.attachments||[]).map(a=><a className="opsAttachment" key={a.id} href={`/api/admin/receipts?id=${row.id}&attachment=${a.id}`}>{a.name} ↓ <small>{Math.ceil(a.size/1024)}KB</small></a>)}{!d.archived&&<label><Attachment caption={uploadBusy?'첨부 중…':'영수증 첨부'} accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy||uploadBusy||(d.attachments?.length||0)>=10} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/></label>}</>}
  {d.memo&&<div className="opsMemo"><h3>메모</h3><p>{d.memo}</p></div>}{d.type==='aude-expense'&&<button className="opsDanger" disabled={busy||uploadBusy} onClick={()=>{if(confirm(d.stockPurchase?(d.archived?'구매와 재고를 복원할까요?':'구매를 취소하고 재고도 차감할까요?'):d.archived?'취소된 기록을 복원할까요?':'이 항목을 취소 처리할까요? 기록은 보존되고 집계에서 제외됩니다.'))void act('archive',{archived:!d.archived});}}>{d.archived?'취소 복원':'항목 취소'}</button>}
  {d.type==='aude-appointment'&&<div className="appointmentDelete">
   <button type="button" disabled={busy||uploadBusy||!!protection} onClick={()=>{
