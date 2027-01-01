@@ -4,7 +4,7 @@ import { saveAppointment } from '../../../lib/appointment-save';
 import { NextResponse } from 'next/server';
 import { admin,error,privateHeaders,validId } from '../../../lib/tat';
 import { getOperation,getOperations,validateOperation,insertOperation,updateOperation,addPayment } from '../../../lib/operations';
-import { OperationType,chargeTotals,balances,corrections,seoulDate } from '../../../lib/operations-model';
+import { OperationType,correctableReceipt,chargeTotals,balances,corrections,seoulDate } from '../../../lib/operations-model';
 import {assessmentSources,stockMovements} from '../../../lib/assessment-hub'
 import {stockSummary} from '../../../lib/assessment-hub-model'
 export const runtime='nodejs';
@@ -20,6 +20,18 @@ export async function POST(request:Request){if(!await admin())return NextRespons
 export async function PATCH(request:Request){if(!await admin())return NextResponse.json({error:'관리자 로그인이 필요합니다.'},{status:401});try{const i=await request.json(),row=await getOperation(i.id);if(i.action==='refund-set'&&validId(i.batchId)&&row.data.payments?.some(p=>p.batchId===i.batchId))return NextResponse.json(row,{headers:privateHeaders});
  if(i.action==='payment'&&row.data.payments?.some(p=>p.id===i.paymentId))return NextResponse.json(row,{headers:privateHeaders});if(i.version!==row.data.version)throw new Error('다른 변경사항이 저장되었습니다. 기록을 다시 열고 시도해 주세요.');let data=row.data;
  if(data.payapp&&['payment','refund-set','cancel-receipt','evidence','edit'].includes(i.action))throw Error('페이앱 결제는 결제 승인 내역을 통해 처리해 주세요.');
+ if(i.action==='void-appointment-receipt'){
+  if(data.type!=='aude-appointment'||!data.chargeId||i.confirmed!==true)throw Error('일정을 확인해 주세요.')
+  const charge=await getOperation(data.chargeId)
+  const receipt=correctableReceipt(charge.data)
+  if(!receipt||!receipt.id||receipt.id!==i.paymentId||charge.data.version!==i.chargeVersion||charge.data.clientId!==data.clientId)
+   throw Error('수납 내역이 바뀌었어요. 일정을 다시 열어 주세요.')
+  const intents=await supabaseAdminRequest('/rest/v1/aude_payapp_intents?select=id&limit=1&charge_id=eq.'+charge.id)
+  if((await intents.json()).length)throw Error('페이앱 내역을 먼저 확인해 주세요.')
+  const linkedCharge=await updateOperation(charge,{...charge.data,payments:charge.data.payments!.map(p=>p===receipt?
+    {...p,voided:true,voidedAt:new Date().toISOString(),voidReason:'수납 완료 오입력'}:p)})
+  return NextResponse.json({...row,linkedCharge,notice:'수납을 되돌렸어요.'},{headers:privateHeaders})
+ }
  if(i.action==='appointment-status'){
   if(data.type!=='aude-appointment'||!['완료','취소','불참'].includes(i.status)||data.status!=='예약')throw Error('예약 상태의 일정만 처리할 수 있습니다.');
   const linked=data.chargeId?await getOperation(data.chargeId):undefined;

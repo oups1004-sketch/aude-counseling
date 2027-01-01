@@ -11,7 +11,7 @@ import { interpretationMinutes,bookingGroup,type AssessmentEntry } from '../lib/
 
 import Link from 'next/link';
 import { FormEvent,memo,useCallback,useMemo,useEffect,useRef,useState } from 'react';
-import { OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
+import { correctableReceipt,manualReceipt,OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
 import {visibleName,firstVisits,cardLabel} from "./calendarCards"
 import {Ellipsis, Pencil, UserRound, CalendarDays, Wallet, Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
 import './operations.css';
@@ -188,6 +188,15 @@ function CostInput({amount,change}:{amount:number|string;change:(n:number|string
 }
 function OperationForm({examOrder,bookingKey="",type,row,start,clients,defaultClient,data,onClose,onSaved,defaultAccount}:{examOrder?:string;bookingKey?:string;type:OperationType;row?:OperationRow;start?:string;clients:Client[];defaultClient:string;defaultAccount:AccountFilter;data:Operations;onClose:()=>void;onSaved:(r:OperationRow)=>void}){
  const nextSessionNo=(clientId:string)=>{const records=data.appointments.filter(r=>r.id!==row?.id&&r.data.clientId===clientId&&r.data.kind==='개인상담'&&!r.data.archived&&!['취소','불참'].includes(r.data.status||''));return Math.max(0,clients.find(c=>c.id===clientId)?.lastSessionNo||0,...records.map(r=>r.data.sessionNo||0))+1;};
+ const bill=type==='aude-appointment'?data.charges.find(c=>c.id===row?.data.chargeId):undefined
+ const receipt=correctableReceipt(bill?.data)
+ async function undoReceipt(){
+  if(!receipt||!row||!bill||busy||dirty)return
+  if(!confirm(receipt.date+' · '+won(receipt.amount)+' 수납을 오입력으로 처리할까요? 실제 환불은 진행되지 않아요.'))return
+  setBusy(true);setError('')
+  try{onSaved(await api('PATCH',{action:'void-appointment-receipt',id:row.id,version:row.data.version,chargeVersion:bill.data.version,paymentId:receipt.id,confirmed:true}))}
+  catch(e){setError((e as Error).message)}finally{setBusy(false)}
+ }
  const initial={examOrder,paid:false,meet:row?.data.meet||'',paymentTime:'',depositor:'',paymentDate:seoulDate(), account:row?.data.account||(row?'unknown':defaultAccount==='counselor'?'counselor':'aude'),assessmentKeys:row?.data.assessmentKeys|| (bookingKey?[bookingKey]:[]),clientId:row?.data.clientId||defaultClient,title:row?.data.title||(type==='aude-appointment'?(examOrder?'투사검사 실시':bookingKey?'해석상담':'개인상담'):''),memo:row?.data.memo||'',startAt:row?.data.startAt?seoulLocal(row.data.startAt):start||seoulDate()+'T19:00',duration:row?.data.duration||60,kind:(row?.data.kind==='검사 실시'?'투사검사 실시':row?.data.kind)||(examOrder?'투사검사 실시':bookingKey?'해석상담':'개인상담'),status:row?.data.status||'예약',sessionNo:row?.data.sessionNo||nextSessionNo(row?.data.clientId||defaultClient),chargeId:row?.data.chargeId||'',date:row?.data.date||seoulDate(),amount:row?.data.amount??(examOrder?0:type==='aude-appointment'?counselingFee(examOrder?'투사검사 실시':bookingKey?'해석상담':'개인상담'):type==='aude-charge'?90000:0),category:row?.data.category||'기타'};
  const [form,setForm]=useState({...initial,amount:initial.amount as number|string});const [tests,setTests]=useState<AssessmentEntry[]>([]);const [testsLoading,setTestsLoading]=useState(!!bookingKey);const [testsError,setTestsError]=useState('');
  useEffect(()=>{if(examOrder||type!=='aude-appointment'||!form.clientId){setTests([]);return;}let cancelled=false;setTestsLoading(true);setTestsError('');officeFetch('/api/admin/assessment-hub?schedule=1&clientId='+form.clientId,{cache:'no-store'}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);return d;}).then(d=>{if(cancelled)return;
@@ -219,6 +228,11 @@ function OperationForm({examOrder,bookingKey="",type,row,start,clients,defaultCl
 }}/>{t.testName} · {t.date||'날짜 미입력'}{t.deletedAt?' · 삭제된 기록':''}</label>)}{!tests.length&&<p>내담자 화면에서 검사 기록을 먼저 추가해 주세요.</p>}</>}</section>}
  <label>화상회의 링크<input type="url" placeholder="https://meet.google.com/abc-defg-hij" value={form.meet} onChange={e=>change('meet',e.target.value)}/></label>
  <CostInput amount={form.amount} change={amount=>setForm(f=>({...f,amount,paid:amount===0?false:f.paid}))}/>
+ {receipt&&<div className="bookingTransfer">
+  <div>수납 완료 · {won(receipt.amount)} <small>{receipt.date} · {paymentLabel(receipt)}</small></div>
+  <button type="button" disabled={dirty||busy} onClick={undoReceipt}>수납 되돌리기</button>
+  {dirty&&<small>수정한 내용을 먼저 저장해 주세요.</small>}
+ </div>}
  {!row&&Number(form.amount)>0&&<div className="bookingTransfer">
   <label><input type="checkbox" checked={form.paid} onChange={e=>setForm({...form,paid:e.target.checked,
     paymentTime:form.paymentTime||seoulLocal(new Date().toISOString()).slice(11),
@@ -264,7 +278,7 @@ export function OperationDetail({onVisit,row,initialRefund=false,data,busy,onClo
  const [info,setInfo]=useState(false)
  
  const linked=data.charges.find(c=>c.id===row.data.chargeId);
- const protection=linked?.data.payments?.length?'수납 이력이 있는 일정은 삭제할 수 없어요.':
+ const protection=correctableReceipt(linked?.data)?'잘못 입력한 수납은 수정에서 되돌릴 수 있어요.':linked?.data.payments?.some(p=>!p.voided||!manualReceipt(p))?'수납 이력이 있는 일정은 삭제할 수 없어요.':
  payappPending(linked?.data)?'페이앱 결제 요청을 먼저 확인해 주세요.':
  row.data.assessmentKeys?.length||row.data.examOrder?'검사와 연결된 일정은 삭제할 수 없어요.':
  row.cancelRequest?'내담자의 취소 요청을 먼저 처리해 주세요.':''; const d=row.data;const [payment,setPayment]=useState<'receipt'|'refund'|null>(null);const [uploadBusy,setUploadBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');

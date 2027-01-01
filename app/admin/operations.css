@@ -51,3 +51,7 @@
 .visitToolbar nav{position:absolute;z-index:10;top:calc(100% + 6px);right:0;width:166px;background:white;padding:5px;border:1px solid #e4e9e6;border-radius:14px;box-shadow:0 10px 32px #172f241a}
 .opsWorkspace .opsDetail .visitToolbar nav a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;color:#30423d;font-size:14px;text-decoration:none}
 .visitToolbar nav a:is(:hover,:focus-visible){background:#f0f5f2}
+.opsWorkspace .opsForm .appointmentCost{display:block;position:relative;width:100%;max-width:100%;min-width:0}
+.opsWorkspace .opsForm .appointmentCost input[inputmode=numeric]{display:block;box-sizing:border-box;width:100%!important;max-width:none!important;padding-right:38px!important;text-align:right;margin:0}
+.opsWorkspace .opsForm .appointmentCost>span{right:16px;font-weight:400}
+.opsWorkspace .bookingTransfer>button{justify-self:start;font-size:13px;padding:7px 12px}

@@ -64,3 +64,12 @@ export function allocate(values:number[],target:number){
  })
 }
 export const corrections=['중복 등록','금액 오입력','내담자 오선택','기타']
+
+export function manualReceipt(p:Payment){
+ return p.direction==='receipt'&&!p.provider&&paymentMethods.some(m=>m===p.method)
+}
+export function correctableReceipt(d?:Operation){
+ if(!d||d.type!=='aude-charge'||d.payapp||!d.payments?.every(manualReceipt))return
+ const active=d.payments.filter(p=>!p.voided)
+ return active.length===1?active[0]:undefined
+}
