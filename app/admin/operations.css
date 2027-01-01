@@ -174,3 +174,43 @@
  .opsWorkspace .opsDialog .settlementButtons button.recordTransfer:enabled:hover,.opsWorkspace .opsDialog button.paymentRefresh:enabled:hover{background:#e1eafb!important}
  .opsWorkspace .opsDialog .settlementButtons button.payappSend:enabled:hover{background:#1955ba!important}
 }
+
+/* Payment and appointment interaction states */
+.opsWorkspace .opsDialog .payappActions:empty{display:none}
+.opsWorkspace .opsDialog .decision .visitActions{background:#f1f4f9;padding:5px;gap:4px;border-radius:16px}
+.opsWorkspace .opsDialog .decision .visitActions button,.opsWorkspace .opsDialog .paymentCommands>button,.opsWorkspace .opsDialog button.checkPayment{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 8px;border-radius:12px;
+ font-family:inherit;font-weight:600;font-size:14px!important;letter-spacing:-.025em;cursor:pointer;line-height:1.35;white-space:nowrap
+}
+.opsWorkspace .opsDialog .paymentCommands>button{flex:1 1 105px}
+.opsWorkspace .opsDialog button.checkPayment{background:#f1f4f9!important;color:#485c77!important;border:0!important}
+.opsWorkspace .opsDialog header button.checkPayment{min-height:34px;min-width:34px}
+.opsWorkspace .opsDialog button.checkPayment[data-phase=done]{color:#137355!important;background:#e5f8f0!important}
+.opsWorkspace .opsDialog button.checkPayment[data-phase=failed]{color:#ab3b42!important;background:#fff1f0!important}
+.opsWorkspace .opsDialog .paymentCommands button.startRefund{background:#eaf2ff!important;color:#215cc6!important;border:0!important}
+.opsWorkspace .opsDialog .decision .visitActions button{color:#50627c;background:transparent;border:0;box-shadow:none}
+.opsWorkspace .opsDialog .decision .visitActions button[aria-pressed=true]{background:white;color:#205fcb;box-shadow:0 2px 7px #18376520,0 0 0 1px #dbe6fa}
+.opsWorkspace .opsDialog .refundSheet .ruleList{gap:8px}
+.opsWorkspace .opsDialog .refundSheet .ruleList button{padding:14px;min-height:54px;border-radius:15px;border:0;background:#f5f7fa;color:#40516a;box-shadow:inset 0 0 0 1px transparent;font-family:inherit;font-size:14px!important;letter-spacing:-.02em;cursor:pointer}
+.opsWorkspace .opsDialog .refundSheet .ruleList button[aria-pressed=true]{color:#1958bf;background:#edf5ff;box-shadow:inset 0 0 0 1.5px #699fff}
+.ruleList .ruleName,.ruleList .ruleName i,.ruleList button b{display:inline-flex;align-items:center;gap:10px}
+.ruleList .ruleName i{justify-content:center;width:19px;height:19px;flex:none;border-radius:50%;background:white;box-shadow:inset 0 0 0 1.5px #c7d2e2;color:white}
+.ruleList [aria-pressed=true] .ruleName i{background:#2466d9;box-shadow:none}
+.ruleList button b{margin-left:auto;font-weight:650;font-variant-numeric:tabular-nums}
+.opsWorkspace .opsDialog :is(.decision,.payappPanel,.refundSheet) button:focus-visible{outline:3px solid #86b6ff;outline-offset:2px}
+@media(hover:hover){
+ .opsWorkspace .opsDialog .decision .switcher button:enabled:hover,.opsWorkspace .opsDialog .refundSheet .ruleList button:hover{background:#e7f0ff;color:#1754b1}
+ .opsWorkspace .opsDialog .paymentCommands .startRefund:enabled:hover{background:#dceaff!important}
+ .opsWorkspace .opsDialog .checkPayment[data-phase=idle]:enabled:hover{background:#e5ebf3!important}
+}
+@keyframes officeCheckSpin{to{transform:rotate(360deg)}}
+@keyframes officePick{from{transform:scale(.75);opacity:.4}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .opsWorkspace .opsDialog :is(.decision,.payappPanel,.refundSheet) button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background .18s,color .18s,box-shadow .18s;touch-action:manipulation}
+ .opsWorkspace .opsDialog :is(.decision,.payappPanel,.refundSheet) button:enabled:active{transform:scale(.965);filter:brightness(.96);transition-duration:65ms}
+ .opsWorkspace .checkPayment[data-phase=loading] svg{animation:officeCheckSpin .8s linear infinite}
+ .opsWorkspace :is(.ruleName i,.visitActions [aria-pressed=true],.checkPayment[data-phase=done]) svg{animation:officePick .21s ease-out}
+}
+@media(max-width:480px){
+ .opsWorkspace .opsDialog .decision .visitActions button{flex-direction:column;gap:5px;padding:9px 2px;font-size:13px!important}
+}

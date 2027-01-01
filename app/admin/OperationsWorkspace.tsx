@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { FormEvent,memo,useCallback,useMemo,useEffect,useRef,useState } from 'react';
 import { chargeStatus,correctableReceipt,manualReceipt,OperationRow,OperationType,Operations,appointmentKinds,paymentMethods,expenseCategories,seoulDate,seoulLocal,won,chargeTotals,payappPending,overlaps } from '../lib/operations-model';
 import {visibleName,firstVisits,cardLabel} from "./calendarCards"
-import {Ellipsis, Pencil, UserRound, CalendarDays, Wallet, Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
+import {CircleCheck,CalendarX2,UserRoundMinus,Ellipsis, Pencil, UserRound, CalendarDays, Wallet, Trash2,Eye,EyeOff,Download,ChevronLeft,ChevronRight} from 'lucide-react'
 import './operations.css';
 import './warm-calendar.css'
 import VisitNotes from './VisitNotes'
@@ -381,7 +381,7 @@ function AppointmentActions({row,charge,busy,act,lock,update,decide}:{decide:(v:
  const receipt=charge?.data.payments?.filter(p=>p.direction==='receipt'&&!p.voided&&!p.switched).at(-1)
  const personal=row.data.kind==='개인상담'
  return <div className="decision">
- <div className="switcher">{['완료','취소','불참'].map(v=><button type="button" key={v} disabled={busy} aria-pressed={status===v} onClick={()=>{setStatus(status===v?'':v);decide(status!==v&&v!=='완료');choose('')}}>{v==='완료'?'상담 완료':v==='취소'?'일정 취소':v}</button>)}</div>
+ <div className="switcher visitActions" role="group" aria-label="일정 처리">{['완료','취소','불참'].map(v=><button type="button" key={v} disabled={busy} aria-pressed={status===v} onClick={()=>{setStatus(status===v?'':v);decide(status!==v&&v!=='완료');choose('')}}>{v==='완료'?<CircleCheck size={17}/>:v==='취소'?<CalendarX2 size={17}/>:<UserRoundMinus size={17}/>}{v==='완료'?'상담 완료':v==='취소'?'일정 취소':v}</button>)}</div>
  {status==='완료'?<button className="opsPrimary" disabled={busy||Date.parse(row.data.startAt!)>Date.now()} onClick={()=>void act('appointment-status',{status,chargeVersion:charge?.data.version}).catch(()=>{})}>{Date.parse(row.data.startAt!)>Date.now()?'일정 시작 후 완료 가능':'완료 확정'}</button>:status&&<>
  {net>0&&<div className="switcher"><button disabled={busy} aria-pressed={choice==='refund'} onClick={()=>choose('refund')}>환불 후 {status}</button><button disabled={busy} aria-pressed={choice==='keep'} onClick={()=>choose('keep')}>환불 없이 {status}</button></div>}
  {choice==='refund'&&charge?.data.payapp?<PayAppPanel row={charge} personal={personal} busy={busy} lock={lock} update={update} status={status} visit={row} back={()=>choose('')}/>:
