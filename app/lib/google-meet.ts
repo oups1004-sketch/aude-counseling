@@ -61,6 +61,12 @@ export async function exchangeMeetCode(connection:Connection,code:string,verifie
  if(!response.refresh_token||!response.scope?.split(' ').includes(meetScope))throw Error('Google Meet 생성 권한을 다시 승인해 주세요.')
  await saveMeetToken(connection,response.refresh_token)
 }
+export async function checkMeetConnection(){
+ const c=await readMeetConnection()
+ if(!c?.config.refreshToken)return {configured:!!c,connected:false}
+ const result=await token(c.config,{refresh_token:c.config.refreshToken,grant_type:'refresh_token'})
+ return {configured:true,connected:!!result.access_token}
+}
 export async function createMeetLink(){
  const connection=await readMeetConnection()
  if(!connection?.config.refreshToken)return undefined

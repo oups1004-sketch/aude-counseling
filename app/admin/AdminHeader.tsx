@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { clearJournalDrafts, clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  Settings, Send, NotebookPen, MailOpen, House,
+  Activity, Settings, Send, NotebookPen, MailOpen, House,
   Users,
   ClipboardList,
   UserRound,
@@ -39,6 +39,7 @@ const sections = [
   { key:"journal",href:"/admin/journal",label:"저널",icon:NotebookPen },
   { key: "members", href: "/admin/members", label: "회원", icon: Users },
   { key:"alerts",href:"/admin/alerts",label:"발송 관리",icon:Send },
+  { key:"system",href:"/admin/system",label:"시스템 현황",icon:Activity },
   { key:"settings",href:"/admin/settings",label:"설정",icon:Settings },
 ] as const;
 

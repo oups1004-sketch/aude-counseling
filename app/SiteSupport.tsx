@@ -1,5 +1,5 @@
 import {ArrowUpRight,Mail,MessageCircle,Plus} from 'lucide-react'
-import {contactEmail,kakaoChat} from './office-contact'
+import {contactEmail,kakaoChat,officePhone} from './office-contact'
 
 export function SiteFooter(){
  return <footer className="audeBase">
@@ -11,7 +11,7 @@ export function SiteFooter(){
    <div className="baseInfo" aria-label="사업자 정보">
     <div><div className="baseCompany"><b>아우데 심리상담센터</b><span>대표 노재인</span><span>사업자등록번호 296-94-02291</span></div>
     <div>사업장 소재지 · 충청북도 청주시 흥덕구 오송읍 오송생명5로 202</div></div>
-    <div className="baseContact"><a href="tel:07045071330">070-4507-1330</a><a href={'mailto:'+contactEmail}>{contactEmail}</a></div>
+    <div className="baseContact"><a href={'tel:'+officePhone.replaceAll('-','')}>{officePhone}</a><a href={'mailto:'+contactEmail}>{contactEmail}</a></div>
    </div>
    <small>© {new Date().getFullYear()} AUDE COUNSELING</small>
   </div>

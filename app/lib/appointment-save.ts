@@ -12,7 +12,9 @@ function chargeIdFor(id: string) {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
-export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { time: string; depositor:string; date: string }, retainPayment=false, settlement?:{version:number;refund?:Record<string,unknown>}, autoMeet=false) {
+export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { time: string; depositor:string; date: string }, retainPayment=false, settlement?:{version:number;refund?:Record<string,unknown>}, autoMeet?:boolean) {
+  if(autoMeet!==undefined)fields.meetPlanned=!!fields.meet||autoMeet;
+  else if(fields.meet)fields.meetPlanned=true;
   const charge = old?.data.chargeId ? await getOperation(old.data.chargeId) : undefined;
   if (charge && (charge.data.type !== 'aude-charge' || charge.data.clientId !== fields.clientId)) {
     throw new Error('연결된 수납 항목을 확인해 주세요.');

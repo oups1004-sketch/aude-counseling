@@ -51,7 +51,7 @@ export async function PATCH(request:Request){if(!await admin())return NextRespon
   if(data.meet)return NextResponse.json(row,{headers:privateHeaders})
   const meet=await createMeetLink()
   if(!meet)throw Error('Google Meet 계정을 먼저 연결해 주세요.')
-  return NextResponse.json(await updateOperation(row,{...data,meet}),{headers:privateHeaders})
+  return NextResponse.json(await updateOperation(row,{...data,meet,meetPlanned:true}),{headers:privateHeaders})
  }
  if(i.action==='appointment-status'){
   if(data.type!=='aude-appointment'||!['완료','취소','불참'].includes(i.status)||data.status!=='예약')throw Error('예약 상태의 일정만 처리할 수 있습니다.');
@@ -99,7 +99,7 @@ export async function PATCH(request:Request){if(!await admin())return NextRespon
  if((stock.find(s=>s.id===m.itemId)?.remaining??0)<m.quantity)throw Error('이미 사용한 검사지가 있어 구매를 취소할 수 없습니다.')
  }
  if(data.type==='aude-appointment')throw new Error('일정 상태를 취소로 변경해 주세요.');if(typeof i.archived!=='boolean')throw new Error('취소 상태를 확인해 주세요.');if(i.archived&&data.type==='aude-charge'&&chargeTotals(data).net>0)throw new Error('보유 중인 수납금이 있습니다. 실제 환불은 환불 기록으로, 오입력은 수납 취소로 처리한 뒤 항목을 취소해 주세요.');if(!i.archived&&data.archiveSource==='appointment')throw new Error('일정에서 취소 상태를 변경해 주세요. 환불한 일정은 새로 등록해 주세요.');data={...data,archived:i.archived,archiveSource:i.archived?'manual':undefined};}
- else if(i.action==='edit'){if(data.type==='aude-charge'&&(await getOperations()).some(r=>r.data.type==='aude-appointment'&&r.data.chargeId===row.id))throw new Error('일정에 연결된 수납 정보는 해당 일정에서 수정해 주세요.');if(data.type==='aude-appointment')i.status=data.status;const fields=await validateOperation(data.type,i,data);if(data.type==='aude-appointment')return NextResponse.json(await saveAppointment(fields,row.id,row,undefined,['취소','불참'].includes(data.status||''),undefined,i.autoMeet===true),{headers:privateHeaders});data={...data,...fields};}
+ else if(i.action==='edit'){if(data.type==='aude-charge'&&(await getOperations()).some(r=>r.data.type==='aude-appointment'&&r.data.chargeId===row.id))throw new Error('일정에 연결된 수납 정보는 해당 일정에서 수정해 주세요.');if(data.type==='aude-appointment')i.status=data.status;const fields=await validateOperation(data.type,i,data);if(data.type==='aude-appointment')return NextResponse.json(await saveAppointment(fields,row.id,row,undefined,['취소','불참'].includes(data.status||''),undefined,typeof i.autoMeet==='boolean'?i.autoMeet:undefined),{headers:privateHeaders});data={...data,...fields};}
  else throw new Error('요청을 확인해 주세요.');return NextResponse.json(await updateOperation(row,data),{headers:privateHeaders});}catch(e){return NextResponse.json({error:error(e)},{status:400});}}
 
 
