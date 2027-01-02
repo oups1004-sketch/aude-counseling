@@ -1,8 +1,9 @@
+import {createMeetLink} from './google-meet'
 import {notify,notifyConsent} from '../forms/delivery'
 import {defaults} from '../forms/model'
 import { createHash } from 'node:crypto';
 import { supabaseAdminRequest } from './supabase';
-import { addPayment, getOperation, newOperation, trustedOperation } from './operations';
+import { addPayment, getOperation, newOperation, trustedOperation, updateOperation } from './operations';
 import { Operation, OperationRow, chargeTotals, payappPending, seoulDate, seoulLocal, paymentMethods, validDate } from './operations-model';
 
 // Stable across retries without collapsing UUIDs that differ only in their last digit.
@@ -11,7 +12,7 @@ function chargeIdFor(id: string) {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
-export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { time: string; depositor:string; date: string }, retainPayment=false, settlement?:{version:number;refund?:Record<string,unknown>}) {
+export async function saveAppointment(fields: Partial<Operation>, requestId: string, old?: OperationRow, prepayment?: { time: string; depositor:string; date: string }, retainPayment=false, settlement?:{version:number;refund?:Record<string,unknown>}, autoMeet=false) {
   const charge = old?.data.chargeId ? await getOperation(old.data.chargeId) : undefined;
   if (charge && (charge.data.type !== 'aude-charge' || charge.data.clientId !== fields.clientId)) {
     throw new Error('연결된 수납 항목을 확인해 주세요.');
@@ -88,6 +89,16 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
   if (!trustedOperation(saved.appointment) || !trustedOperation(saved.charge)) {
     throw new Error('저장 결과를 확인하지 못했습니다. 같은 창에서 다시 시도해 주세요.');
   }
+  let meetWarning=false
+  if(autoMeet&&saved.appointment.data.status==='예약'&&!saved.appointment.data.meet&&Date.parse(saved.appointment.data.startAt!)+(saved.appointment.data.duration||60)*60000>Date.now()){
+    try{
+      const latest=await getOperation(saved.appointment.id)
+      if(latest.data.version!==saved.appointment.data.version)throw Error('일정 변경')
+      const link=await createMeetLink()
+      if(link)saved.appointment=await updateOperation(latest,{...latest.data,meet:link})
+      else meetWarning=true
+    }catch{meetWarning=true}
+  }
   let consentWarning=false
   if(saved.appointment.data.kind==='개인상담'&&saved.appointment.data.status==='예약'){
     try{
@@ -106,5 +117,5 @@ export async function saveAppointment(fields: Partial<Operation>, requestId: str
       if(m)notice=await notify(m.id,'BOOKING',id+'-'+saved.appointment.data.version)?'예약 알림 접수':'외부 알림 미발송'
     }catch{notice='예약 알림 미확인'}
   }
-  return { ...saved.appointment, linkedCharge: saved.charge,consentWarning,notice };
+  return { ...saved.appointment, linkedCharge: saved.charge,consentWarning,meetWarning,notice };
 }

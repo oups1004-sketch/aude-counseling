@@ -1,0 +1,22 @@
+.meetSettings .workspacePage{max-width:660px;margin-inline:auto}
+.meetSettings .meetBack{display:inline-flex;align-items:center;gap:8px;color:#536782;font-size:14px;text-decoration:none;margin:8px 0 18px}
+.meetCard{display:grid;gap:20px;padding:24px;border:1px solid #e4eaf3;border-radius:22px;background:white;color:#233950}
+.meetCardHead{display:flex;align-items:center;gap:14px}
+.meetCardHead>svg{box-sizing:content-box;padding:14px;background:#eaf2ff;border-radius:15px;color:#2465df}
+.meetCardHead h1{font-size:23px;letter-spacing:-.5px;margin:0}
+.meetCardHead p,.meetCard>small{margin:5px 0 0;color:#6c7d94;font-size:13px;line-height:1.6}
+.meetStatus{display:flex;align-items:center;gap:8px;color:#657489;background:#f2f5f9;border-radius:12px;padding:12px;font-size:14px}
+.meetStatus[data-connected=true]{color:#18785e;background:#e7f7f0}
+.meetCard .meetHelp{padding:15px;background:#f6f8fc;border-radius:12px;color:#536782;font-size:14px}
+.meetHelp summary{cursor:pointer;font-weight:600}
+.meetHelp ol{padding-left:20px;display:grid;gap:12px;margin-bottom:0}
+.meetHelp a{color:#2465df;text-decoration:none}
+.meetCallback{display:flex;align-items:center;gap:8px;background:white;border-radius:10px;padding:8px;margin-top:6px}
+.meetCallback code{overflow-wrap:anywhere;font-size:12px;min-width:0;flex:1}
+.meetCallback button,.meetTextButton{border:0;background:transparent;color:#2465df;padding:8px;cursor:pointer}
+.meetCard .opsPrimary{width:100%}
+.meetCard .opsForm{display:grid;gap:12px}
+.meetCard .opsForm label{display:grid;gap:6px;font-size:13px;color:#536782}
+.meetCard .opsForm input{width:100%;border:1px solid #e1e7ef;border-radius:12px;padding:12px;font-size:14px}
+.meetCard .opsPrimary{background:#2465df;color:white;border:0;border-radius:13px;padding:14px;font-weight:650;cursor:pointer}
+@media(max-width:600px){.meetCard{padding:18px}.meetCardHead h1{font-size:20px}}
