@@ -3,6 +3,7 @@ import {useIntake} from "./useIntake"
 import {notice,unavailable} from "./intake"
 
 import {Privacy,Sensitive, type Scope} from "./Privacy";
+import "./policy.css";
 import { preload } from "react-dom";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import "./story-letter.css";
@@ -439,7 +440,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
       </section>
       <footer>
         <div className="footerBrand"><strong>AUDE</strong><span>아우데 심리상담</span></div>
-        <div><a href="#support">고객지원</a><button className="footerPrivacy" type="button" onClick={() => setPrivacy("all")}>개인정보 처리 안내</button></div>
+        <div className="audeFooterLinks"><a href="#support">고객지원</a><a href="/privacy">개인정보처리방침</a><a href="/terms">서비스 이용약관</a></div>
         <div aria-label="사업자 정보" style={{ gridColumn: "1 / -1", borderTop: "1px solid rgba(128,128,128,.25)", paddingTop: 20, fontSize: 12, lineHeight: 1.9, color: "#86877f", textAlign: "left", overflowWrap: "anywhere" }}>
           <p style={{ margin: 0 }}>아우데 심리상담센터 | 대표 노재인 | 사업자등록번호 296-94-02291</p>
           <p style={{ margin: 0 }}>사업장 소재지: 충청북도 청주시 흥덕구 오송읍 오송생명5로 202</p>
