@@ -1,6 +1,8 @@
 'use client'
-import {useState,type ReactNode} from 'react'
-import {ChevronDown,ChevronRight,SlidersHorizontal,Plug,Users,Video} from 'lucide-react'
+import SettingsTabs from "./SettingsTabs"
+import {officePhone,contactEmail} from "../../office-contact"
+import {useEffect,useState,type ReactNode} from 'react'
+import {ChevronDown,ChevronRight,Building2,Plug,ExternalLink,Video} from 'lucide-react'
 import type {Intake} from '../../intake'
 import './settings.css'
 
@@ -13,6 +15,11 @@ function Fold({title,side,children,onOpen}:{title:ReactNode,side?:string,childre
 const path='/api/admin/counseling-status'
 export default function Settings(){
  const [intake,set]=useState<Intake>(),[busy,wait]=useState(false),[error,warn]=useState('')
+ useEffect(()=>{
+  const c=new AbortController()
+  fetch(path,{cache:'no-store',signal:c.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(set).catch(()=>{if(!c.signal.aborted)warn('다시 시도')})
+  return ()=>c.abort()
+ },[])
  async function intakeRequest(key?:'assessmentOpen'|'counselingOpen'){
   if(busy)return
   wait(true);warn('')
@@ -26,16 +33,23 @@ export default function Settings(){
    set(await result.json())
   }catch{warn('다시 시도해 주세요')}finally{wait(false)}
  }
- return <main className="auSettings"><h1>설정</h1>
- <Fold title={<><SlidersHorizontal/>신청 접수</>} onOpen={()=>void intakeRequest()}>
- {(['counselingOpen','assessmentOpen'] as const).map(key=><div className="auLine" key={key}>
+ return <main className="auSettings" data-office-busy={busy}><SettingsTabs/>
+ <section className="auIntake"><h2>신청 접수</h2>
+  {(['counselingOpen','assessmentOpen'] as const).map(key=><div className="auLine" key={key}>
  {key==='counselingOpen'?'심리상담':'심리검사'}
  {intake?<><small className="auIntakeState">{intake[key]?'접수 중':'중단'}</small><button role="switch" aria-label={key==='counselingOpen'?'심리상담 접수':'심리검사 접수'} aria-checked={intake[key]} disabled={busy} onClick={()=>intakeRequest(key)}/></>:<small>{busy?'조회 중':'미확인'}</small>}</div>)}
  {error&&<button onClick={()=>intakeRequest()}>{error}</button>}
+ </section>
+ <Fold title={<><Building2/>센터 정보</>}>
+ <div className="auLine">센터명<span>아우데 심리상담센터</span></div>
+ <div className="auLine">대표전화<span>{officePhone}</span></div>
+ <div className="auLine">이메일<span>{contactEmail}</span></div>
  </Fold>
- <Fold title={<><Plug/>외부 서비스 연동</>}>
- <a className="auLine auSettingLink" href="/admin/meet"><Video size={18}/> Google Meet <ChevronRight size={17}/></a>
+ <Fold title={<><Plug/>외부 서비스</>}>
+ <a className="auLine auSettingLink" href="/admin/meet"><Video size={18}/>Google Meet 계정 설정<ChevronRight size={16}/></a>
+ {[
+ ['Google Cloud','https://console.cloud.google.com/'],['PayApp','https://payapp.kr'],['SOLAPI 충전','https://console.solapi.com/balance'],['Vercel','https://vercel.com/dashboard'],['Supabase','https://supabase.com/dashboard/project/dgojwpkctkoqdvsdtktn'],['스마일서브','https://www.iwinv.kr']
+ ].map(([name,url])=><a key={name} className="auLine auSettingLink" href={url} target="_blank" rel="noreferrer">{name}<ExternalLink size={15}/></a>)}
  </Fold>
- <Fold title={<><Users/>구성원 및 권한</>}><div className="auLine">센터장<small>관리자</small></div></Fold>
  </main>
 }

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { clearJournalDrafts, clearOfficeData, notifyTabs, watchOfficeSession, officeFetch } from "./officeData";
 import Link from "next/link";
 import {
-  Activity, Settings, Send, NotebookPen, MailOpen, House,
+  Settings, Send, NotebookPen, MailOpen, House,
   Users,
   ClipboardList,
   UserRound,
@@ -39,7 +39,6 @@ const sections = [
   { key:"journal",href:"/admin/journal",label:"저널",icon:NotebookPen },
   { key: "members", href: "/admin/members", label: "회원", icon: Users },
   { key:"alerts",href:"/admin/alerts",label:"발송 관리",icon:Send },
-  { key:"system",href:"/admin/system",label:"시스템 현황",icon:Activity },
   { key:"settings",href:"/admin/settings",label:"설정",icon:Settings },
 ] as const;
 
@@ -103,7 +102,7 @@ export default function AdminHeader() {
             onClick={e=>{if(!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&pathname!==href)setPending(href)}}
             data-pending={pending===href||undefined}
             href={href}
-            aria-current={pathname === href || (key==="settings" && pathname==="/admin/meet") || (key==="applications" && pathname==="/admin/inbox") ? "page" : undefined}
+            aria-current={pathname === href || (key==="settings" && ["/admin/meet","/admin/system"].includes(pathname)) || (key==="applications" && pathname==="/admin/inbox") ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
             {label}{key==="applications"&&<Count key={pathname}/>}
@@ -138,3 +137,4 @@ export function HomeActions() {
       </div>
   );
 }
+

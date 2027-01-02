@@ -7,8 +7,8 @@ import {relay} from '../../../lib/office-relay'
 import {summarizeSystem} from '../../../lib/system-summary'
 import {officePhone} from '../../../office-contact'
 
-const ttl:Record<string,number>={vercel:300,db:300,server:30,google:300,pay:300,sms:600,summary:60,phone:300,usage:300}
-type Result={label:string,time:number,detail?:string;state?:'ok'|'warn'|'unknown'|'error'; balance?:number;metrics?:{cpu:number;memory:number;disk:number};services?:Record<string,boolean>;usage?:{name:string;used:number;limit?:number;unit:string}[];summary?:ReturnType<typeof summarizeSystem>;phone?:string;connected?:boolean}
+const ttl:Record<string,number>={vercel:300,db:300,server:30,google:300,pay:300,history:300,sms:600,summary:60,phone:300,usage:300}
+type Result={label:string,time:number,detail?:string;state?:'ok'|'warn'|'unknown'|'error'; balance?:number;metrics?:{cpu:number;memory:number;disk:number};services?:Record<string,boolean>;usage?:{name:string;used:number;limit?:number;unit:string}[];summary?:ReturnType<typeof summarizeSystem>;phone?:string;connected?:boolean;waiting?:boolean}
 const cache=new Map<string,Promise<Result>>()
 const bytes=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:undefined
 const limit=(s?:string)=>s&&Number.isFinite(Number(s))&&Number(s)>0?Number(s):undefined
@@ -68,13 +68,23 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
  }
  if(id==='google'){
   const c=await checkMeetConnection()
+  if(!c.configured)return {label:'연결 대기',state:'unknown',waiting:true}
   return {label:c.connected?'계정 인증 정상':c.configured?'인증 필요':'미연결',state:c.connected?'ok':'warn',connected:c.connected}
  }
  if(id==='pay'){
   if(!env.AUDE_PAYAPP_RELAY_URL||!env.AUDE_PAYAPP_RELAY_TOKEN)return {label:'결제 릴레이 설정 필요',state:'unknown'}
   const h=await payappHealth()
   if(!h.ready)return {label:'릴레이 확인 필요',state:'warn'}
-  return {label:h.live&&h.enabled?'결제 활성':'결제 비활성',state:h.live&&h.enabled?'ok':'warn',detail:h.cancelSupported?'취소 지원':'취소 확인 필요'}
+  return {label:h.live&&h.enabled?'결제 활성':'결제 비활성',state:h.live&&h.enabled&&h.cancelSupported?'ok':'warn',detail:h.cancelSupported?'취소 지원':'취소 확인 필요'}
+ }
+ if(id==='history'){
+  const r=await relay('history')
+  if(!r.ok)throw Error()
+  const {rows}=await r.json()
+  if(!Array.isArray(rows))throw Error()
+  const code=String(rows[0]?.code||'')
+  const label=!rows.length?'발송 내역 없음':code==='4000'?'최근 발송 완료':code==='2000'?'발송 대기':code==='3000'?'발송 중':/^[123]\d{3}$/.test(code)?'최근 발송 실패':'결과 미확인'
+  return {label,state:label==='최근 발송 실패'?'warn':code==='4000'?'ok':'unknown'}
  }
  if(id==='sms'){
   if(!env.AUDE_RELAY_SOLAPI_API_KEY?.trim()||!env.AUDE_RELAY_SOLAPI_API_SECRET?.trim()||!env.AUDE_RELAY_TOKEN?.trim())return {label:'문자 릴레이 설정 필요',state:'unknown'}
@@ -83,7 +93,7 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
   const {balanceOnly,deposit}=await r.json()
   if(!Number.isFinite(balanceOnly)||!Number.isFinite(deposit))throw Error()
   const balance=Math.round(balanceOnly+deposit)
-  return {label:balance.toLocaleString('ko-KR')+'원',balance,state:balance<=0?'warn':'ok'}
+  return {label:balance<=(limit(env.AUDE_SMS_LOW_BALANCE)??5000)?'잔액 부족':'잔액 확인',balance,state:balance<=(limit(env.AUDE_SMS_LOW_BALANCE)??5000)?'warn':'ok'}
  }
  if(id==='server'){
   const m=await metrics()
@@ -91,7 +101,7 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
   const {cpu,memory,disk}=m
   if(![cpu,memory,disk].every(n=>Number.isFinite(n)&&n>=0&&n<=100))throw Error()
   const services=Object.fromEntries(['aude-relay','aude-payapp','caddy'].flatMap(k=>typeof m.services?.[k]==='boolean'?[[k,m.services[k]]]:[]))
-  return {label:'서버 응답',state:[cpu,memory,disk].some(n=>n>=90)||Object.values(services).includes(false)?'warn':Object.keys(services).length===3?'ok':'unknown',metrics:{cpu,memory,disk},services}
+  return {label:Object.values(services).includes(false)?'서비스 중단':[cpu,memory,disk].some(n=>n>=90)?'사용량 주의':'서버 응답',state:[cpu,memory,disk].some(n=>n>=90)||Object.values(services).includes(false)?'warn':Object.keys(services).length===3?'ok':'unknown',metrics:{cpu,memory,disk},services}
  }
  if(!env.VERCEL_TOKEN||!env.VERCEL_PROJECT_ID)return {label:env.VERCEL_ENV==='production'?'운영 배포 응답':'배포 조회 미연결',state:env.VERCEL_ENV==='production'?'ok':'unknown',detail:'최근 배포 조회 미연결'}
  const params=new URLSearchParams({projectId:env.VERCEL_PROJECT_ID,target:'production',limit:'1'})
@@ -125,3 +135,4 @@ export async function GET(req:Request){
  cache.set(id,task)
  return json(await task)
 }
+
