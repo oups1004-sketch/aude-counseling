@@ -1,4 +1,5 @@
 'use client';
+import ExamMeet from './ExamMeet'
 import OfficeSegments from '../OfficeSegments'
 import { officeFetch } from "../officeData";
 import { useCallback,useMemo,useEffect,useRef,useState } from 'react';
@@ -79,7 +80,7 @@ export default function RorschachRecords({clients,initialClientId,onDirty}:{clie
  {error&&<p className="tatError" role="alert">{error}</p>}{saveError&&<p className="tatError" role="alert">기록 저장 실패 · {saveError} <button disabled={saving} onClick={()=>{setSaveError('');void save().catch(()=>undefined);}}>다시 저장</button></p>}{notice&&<p role="status">{notice}</p>}
  {!loading&&!active&&<RorschachAssetUpload available={available} onUpdated={setAvailable} onBusy={setUploading}/>}
  {loading?<p>검사 기록을 불러오는 중…</p>:editing?<>
- <div className="rorMeta rorFields"><label>내담자<select value={clientId} disabled={!!row||busy||saving} onChange={e=>setClientId(e.target.value)}><option value="">내담자를 선택해 주세요</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}{row&&!clients.some(c=>c.id===clientId)&&<option value={clientId}>{row.data.clientName}</option>}</select></label><label>검사일<input type="date" disabled={busy} value={draft.examDate} onChange={e=>setDraft(d=>({...d,examDate:e.target.value}))}/></label></div>
+ {clientId&&<ExamMeet key={clientId} client={clientId}/> }<div className="rorMeta rorFields"><label>내담자<select value={clientId} disabled={!!row||busy||saving} onChange={e=>setClientId(e.target.value)}><option value="">내담자를 선택해 주세요</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.clientCode}</option>)}{row&&!clients.some(c=>c.id===clientId)&&<option value={clientId}>{row.data.clientName}</option>}</select></label><label>검사일<input type="date" disabled={busy} value={draft.examDate} onChange={e=>setDraft(d=>({...d,examDate:e.target.value}))}/></label></div>
  <div className="rorRoomBar"><div><b>{room?(active?'검사 진행 가능':'종료·만료'):'검사 준비'}</b><span>{room?.joinedAt?'내담자 접속 이력 있음':'내담자 접속 대기'}</span>{room&&!connected&&<span role="status">연결 확인 중 · 도판 조작을 잠시 멈춰 주세요.</span>}</div>
  {!room?<button className="tatPrimary" disabled={busy||saving||!clientId||available.length!==10||uploading} onClick={()=>run('create',{},true)}>검사실 만들기</button>:<><button disabled={busy} onClick={copy}>{code?'링크·코드 복사':'접속 링크 복사'}</button><button disabled={busy||saving} onClick={()=>{if(confirm('새 코드를 발급하면 기존 접속은 해제됩니다. 계속할까요?'))run('renew',{},true);}}>새 코드 발급</button>{active&&<button className="tatDanger" disabled={busy} onClick={()=>{if(confirm('내담자 검사 화면을 종료할까요? 기록은 계속 보완할 수 있습니다.'))run('end');}}>검사 종료</button>}</>}
  </div>
