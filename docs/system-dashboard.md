@@ -11,3 +11,12 @@
 
 - VERCEL_TOKEN 및 VERCEL_TEAM_ID가 있으면 Vercel FOCUS billing charges API로 이번 달 팀 단위 Fast Data Transfer, Fluid Active CPU, Edge Requests 사용량을 조회한다. 한도는 실제 계약과 ConsumedUnit이 일치할 때만 AUDE_VERCEL_TRANSFER_LIMIT / AUDE_VERCEL_CPU_LIMIT / AUDE_VERCEL_REQUEST_LIMIT에 설정한다. 미집계 항목은 표시하지 않는다.
 - 서버 실측용 scripts/system-metrics.py는 운영 Linux 서버에서 비특권 전용 계정으로 실행할 수 있다. 인증 토큰 32자 이상을 환경 변수로 넣고 Caddy에 정확한 /metrics 경로만 localhost:8795로 프록시한 뒤 AUDE_METRICS_URL과 토큰을 Vercel 환경에 등록한다. 임의의 명령 실행이나 외부 주소 전달을 허용하지 않는다. 이 스크립트 설치 및 프록시 설정은 별도로 이루어져야 한다.
+
+
+## 운영자 화면 (2027-01-02)
+- 기본 화면의 네 카드는 결제, 화상 상담, 메시지, 대표전화다. 번호는 등록된 공개 번호이며 전화망 상태로 판단하지 않는다.
+- 인프라는 응답 상태만 기본 표시한다. 세부 그래프는 접힌 상태에서도 위험 감지를 위해 기존 캐시를 거쳐 최초 접속/수동 갱신 시 한 번 조회한다. 90% 이상인 실측 지표와 확인된 서비스 중단은 상단에 바로 표시한다. 지표 미설정 및 조회 실패는 서비스 중단과 별개다.
+- Supabase 운영 프로젝트 및 조직 조회 결과 Free 플랜, 단일 프로젝트임을 확인했다. 해당 프로젝트에 한해서 DB 500 MB, Storage 1 GB를 요금제 비교 기준으로 적용한다. 실사용량은 RPC로 읽고, 이 비교 기준은 실시간 구독 조회가 아니다. 요금제나 조직 프로젝트 구성이 바뀌면 AUDE_SUPABASE_PLAN=other로 기본 기준을 비활성화하고 실제 기준을 AUDE_DB_LIMIT_BYTES / AUDE_STORAGE_LIMIT_BYTES로 설정한다. 명시적인 환경변수 값이 우선한다. 참고: https://supabase.com/pricing
+- Google Meet: 관리자 설정 > 시스템 현황 > 화상 상담 > 계정 연결. Cloud 프로젝트의 Meet API를 활성화하고 웹 OAuth 클라이언트의 승인된 리디렉션 URI를 https://www.audecounseling.com/api/admin/meet/callback 으로 설정한다. 외부 테스트 상태에서는 대표 계정을 테스트 사용자로 추가해야 하며 장기 운영 시 인증 유지 조건을 확인한다. 클라이언트 ID/보안 비밀번호는 관리자 화면에만 직접 입력하고 저장 후 대표 Google 계정으로 승인한다. 대화나 Git에는 비밀번호를 입력하지 않는다.
+- 스마일서브: 운영 서버 SSH 관리자 접근이 필요하다. 현재 공개 /metrics 응답 404로 확인됨. 기존 scripts/system-metrics.py를 읽기 전용 모니터링 계정으로 설치하고 localhost:8795에 서비스 등록, 기존 Caddy 설정에 /metrics만 별도 프록시한다. 기존 설정 백업 후 caddy validate를 통과해야 reload한다. 토큰은 OS 권한 제한된 서비스 환경 파일에 보관하고 Vercel Production의 AUDE_METRICS_URL=https://relay.audecounseling.com/metrics 및 AUDE_METRICS_TOKEN에 동일한 값 등록. 인증 없는 외부 요청은 401, 인증된 요청은 CPU/RAM/디스크 및 서비스 상태의 JSON을 반환해야 한다. 기존 결제/문자 릴레이는 변경하지 않는다.
+- Vercel: 해당 팀의 API 토큰 및 Team ID, Project ID가 필요하다. 토큰은 팀 범위를 최소화하고 Vercel Production 환경변수 VERCEL_TOKEN, VERCEL_TEAM_ID, VERCEL_PROJECT_ID로만 등록한다. 팀 청구 API 사용량 범위의 권한을 확인한다. 실제 요금제의 기준량과 API 단위가 확인된 경우에만 선택적 AUDE_VERCEL_*_LIMIT 값을 설정한다. 환경변수를 변경한 후 재배포하고 시스템 현황에서 새로고침한다.
