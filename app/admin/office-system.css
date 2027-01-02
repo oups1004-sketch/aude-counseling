@@ -262,3 +262,27 @@ dialog.officeWelcome::backdrop{background:transparent}
 /* Isolate the office canvas and contain first/last child margins on every route. */
 body:has(> .officeFrame),html:has(body > .officeFrame){background:#fff;color:#192536}
 .adminShell.adminDesign.officeFrame{display:flow-root;min-height:100dvh;background:#fff;color:#192536;--paper:#fff;--paper2:#f5f7fa;--ink:#192536;--copper:#2465df;--line:#e5eaf0}
+
+
+/* Desktop-only shared content edge. Keep the fixed sidebar and mobile navigation,
+   and leave login, drawers, modal dialogs, and split-view sizing untouched. */
+@media(min-width:1101px){
+ .officeFrame.adminShell.adminDesign:has(>.officeNav):not(:has(.adminLogin)){
+  --office-content-gap:32px;
+  --office-content-max:1200px;
+ }
+ .officeFrame.adminShell.adminDesign:has(>.officeNav):not(:has(.adminLogin))>main:not(.adminShell),
+ .officeFrame.adminShell.adminDesign:has(>.officeNav):not(:has(.adminLogin))>.auOffice,
+ .officeFrame.adminShell.adminDesign:has(>.officeNav):not(:has(.adminLogin))>main.adminShell:not(.hasDetail)>:is(.adminDashboard,.officeHome),
+ .officeFrame.adminShell.adminDesign:has(>.officeNav):not(:has(.adminLogin))>:is(.adminDashboard,.officeHome){
+  box-sizing:border-box;
+  width:min(var(--office-content-max),calc(100% - 2 * var(--office-content-gap)));
+  max-width:var(--office-content-max);
+  margin-inline:var(--office-content-gap) auto;
+ }
+ .officeFrame.adminShell.adminDesign:has(>.officeNav):not(:has(.adminLogin))>main:is(.auSettings,.sysPage){
+  width:min(1100px,calc(100% - 2 * var(--office-content-gap)));
+  max-width:1100px;
+ }
+ .officeFrame.adminShell.adminDesign:has(>.officeNav):not(:has(.adminLogin))>main.letters{padding-inline:0}
+}

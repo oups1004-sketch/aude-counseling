@@ -21,9 +21,12 @@ let metricReading: {until:number;task:Promise<any>}|undefined
 async function readMetrics(){
  const url=process.env.AUDE_METRICS_URL,token=process.env.AUDE_METRICS_TOKEN
  if(!url||!token)return undefined
- if(new URL(url).origin!=='https://relay.audecounseling.com')throw Error()
+ if(token.length<32)throw Error('수집 인증 토큰 확인')
+ if(new URL(url).origin!=='https://relay.audecounseling.com')throw Error('수집 주소 확인')
  const r=await fetch(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(9000)})
- if(!r.ok)throw Error()
+ if(r.status===404)throw Error('수집기 경로 없음')
+ if(r.status===401||r.status===403)throw Error('수집 인증 확인')
+ if(!r.ok)throw Error('수집기 응답 실패')
  return await r.json()
 }
 function metrics(){
@@ -36,10 +39,10 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
  if(id==='phone')return {label:'홈페이지 등록 번호',phone:officePhone,state:'unknown'}
  if(id==='usage'){
   if(env.VERCEL_TOKEN&&env.VERCEL_TEAM_ID){
-   const now=new Date(),month=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).format(now)
+   const now=new Date(),month=now.toISOString().slice(0,7)
    const params=new URLSearchParams({teamId:env.VERCEL_TEAM_ID,from:month+'-01T00:00:00Z',to:now.toISOString()})
    const res=await fetch('https://api.vercel.com/v1/billing/charges?'+params,{headers:{Authorization:'Bearer '+env.VERCEL_TOKEN},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)})
-   if(!res.ok)throw Error()
+   if(!res.ok)return {label:'사용량 조회 실패',state:'unknown',monitoring:'failed',detail:res.status===401||res.status===403?'청구 API 권한 확인':res.status===404?'팀 ID 확인':'청구 API 응답 실패'}
    const body=await res.text()
    if(body.length>2_000_000)throw Error()
    const rows=body.split('\n').filter(Boolean).map(line=>JSON.parse(line))
@@ -52,7 +55,7 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
    return {label:usage.length?'팀 사용량 조회':'사용량 미확인',state:usage.length?'ok':'unknown',monitoring:usage.length<3?'partial':undefined,usage}
   }
   const m=await metrics().catch(()=>undefined)
-  if(!m?.vercelUsage)return {label:'사용량 미설정',state:'unknown',monitoring:'unconfigured'}
+  if(!m?.vercelUsage)return {label:'사용량 미설정',state:'unknown',monitoring:'unconfigured',detail:!env.VERCEL_TOKEN?'API 토큰 필요':'팀 ID 필요'}
   const usage=(['transfer','compute','requests'] as const).flatMap((key,i)=>{
    const row=m.vercelUsage[key],used=bytes(row?.used),cap=bytes(row?.limit)
    return used!==undefined&&typeof row.unit==='string'&&row.unit.length<=12?[{name:['데이터 전송량','함수 CPU','요청량'][i],used,limit:cap&&cap>0?cap:undefined,unit:row.unit}]:[]
@@ -104,15 +107,15 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
   return {label:balance<=(limit(env.AUDE_SMS_LOW_BALANCE)??5000)?'잔액 부족':'잔액 확인',balance,state:balance<=(limit(env.AUDE_SMS_LOW_BALANCE)??5000)?'warn':'ok'}
  }
  if(id==='server'){
-  const m=await metrics().catch(()=>null)
-  if(m===null)return {label:'지표 조회 실패',state:'unknown',monitoring:'failed'}
-  if(!m)return {label:'자원 수집 미설정',state:'unknown',monitoring:'unconfigured'}
+  let m
+  try{m=await metrics()}catch(e){const message=e instanceof Error?e.message:'';return {label:'지표 조회 실패',state:'unknown',monitoring:'failed',detail:['수집 인증 토큰 확인','수집 주소 확인','수집기 경로 없음','수집 인증 확인','수집기 응답 실패'].includes(message)?message:'수집기 응답 실패'}}
+  if(!m)return {label:'자원 수집 미설정',state:'unknown',monitoring:'unconfigured',detail:!env.AUDE_METRICS_URL?'수집 주소 필요':'수집 인증 토큰 필요'}
   const {cpu,memory,disk}=m
   if(![cpu,memory,disk].every(n=>Number.isFinite(n)&&n>=0&&n<=100))return {label:'지표 조회 실패',state:'unknown',monitoring:'failed'}
   const services=Object.fromEntries(['aude-relay','aude-payapp','caddy'].flatMap(k=>typeof m.services?.[k]==='boolean'?[[k,m.services[k]]]:[]))
   return {label:Object.values(services).includes(false)?'서비스 중단':[cpu,memory,disk].some(n=>n>=90)?'사용량 주의':'서버 응답',state:Object.values(services).includes(false)?'error':[cpu,memory,disk].some(n=>n>=90)?'warn':Object.keys(services).length===3?'ok':'unknown',monitoring:Object.keys(services).length===3?undefined:'partial',metrics:{cpu,memory,disk},services}
  }
- if(!env.VERCEL_TOKEN||!env.VERCEL_PROJECT_ID)return {label:env.VERCEL_ENV==='production'?'운영 배포 응답':'배포 조회 미연결',state:env.VERCEL_ENV==='production'?'ok':'unknown',detail:'최근 배포 조회 미연결',monitoring:'unconfigured'}
+ if(!env.VERCEL_TOKEN||!env.VERCEL_PROJECT_ID)return {label:env.VERCEL_ENV==='production'?'운영 배포 응답':'배포 조회 미연결',state:env.VERCEL_ENV==='production'?'ok':'unknown',detail:!env.VERCEL_TOKEN?'배포 API 토큰 필요':'배포 프로젝트 ID 필요',monitoring:'unconfigured'}
  const params=new URLSearchParams({projectId:env.VERCEL_PROJECT_ID,target:'production',limit:'1'})
  if(env.VERCEL_TEAM_ID)params.set('teamId',env.VERCEL_TEAM_ID)
  const res=await fetch('https://api.vercel.com/v7/deployments?'+params,{headers:{Authorization:'Bearer '+env.VERCEL_TOKEN},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>undefined)

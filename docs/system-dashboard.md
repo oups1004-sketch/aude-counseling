@@ -20,3 +20,11 @@
 - Google Meet: 관리자 설정 > 시스템 현황 > 화상 상담 > 계정 연결. Cloud 프로젝트의 Meet API를 활성화하고 웹 OAuth 클라이언트의 승인된 리디렉션 URI를 https://www.audecounseling.com/api/admin/meet/callback 으로 설정한다. 외부 테스트 상태에서는 대표 계정을 테스트 사용자로 추가해야 하며 장기 운영 시 인증 유지 조건을 확인한다. 클라이언트 ID/보안 비밀번호는 관리자 화면에만 직접 입력하고 저장 후 대표 Google 계정으로 승인한다. 대화나 Git에는 비밀번호를 입력하지 않는다.
 - 스마일서브: 운영 서버 SSH 관리자 접근이 필요하다. 현재 공개 /metrics 응답 404로 확인됨. 기존 scripts/system-metrics.py를 읽기 전용 모니터링 계정으로 설치하고 localhost:8795에 서비스 등록, 기존 Caddy 설정에 /metrics만 별도 프록시한다. 기존 설정 백업 후 caddy validate를 통과해야 reload한다. 토큰은 OS 권한 제한된 서비스 환경 파일에 보관하고 Vercel Production의 AUDE_METRICS_URL=https://relay.audecounseling.com/metrics 및 AUDE_METRICS_TOKEN에 동일한 값 등록. 인증 없는 외부 요청은 401, 인증된 요청은 CPU/RAM/디스크 및 서비스 상태의 JSON을 반환해야 한다. 기존 결제/문자 릴레이는 변경하지 않는다.
 - Vercel: 해당 팀의 API 토큰 및 Team ID, Project ID가 필요하다. 토큰은 팀 범위를 최소화하고 Vercel Production 환경변수 VERCEL_TOKEN, VERCEL_TEAM_ID, VERCEL_PROJECT_ID로만 등록한다. 팀 청구 API 사용량 범위의 권한을 확인한다. 실제 요금제의 기준량과 API 단위가 확인된 경우에만 선택적 AUDE_VERCEL_*_LIMIT 값을 설정한다. 환경변수를 변경한 후 재배포하고 시스템 현황에서 새로고침한다.
+
+## 연결 작업 순서
+1. 운영 서버에 SSH 접속한 후 `sudo systemctl is-active aude-relay aude-payapp caddy`, `command -v python3`, `sudo systemctl show caddy -p FragmentPath`로 기존 서비스와 설치 환경을 확인한다. 키/비밀번호는 공유하지 않는다.
+2. 저장소의 `scripts/system-metrics.py`와 `scripts/install-system-metrics.sh`를 같은 서버 디렉터리로 복사한 후 `sudo bash install-system-metrics.sh`를 실행한다. 이 스크립트는 신규 read-only systemd 서비스와 루프백 8795 포트만 설치한다. 토큰은 서버 내 권한 0600 파일에 생성하며 화면 출력하지 않는다. 로컬 무인증 401 및 인증된 실측 JSON을 자동 검증한다. 기존 Caddy/결제/문자 설정은 수정하지 않는다.
+3. Caddy의 **기존** relay.audecounseling.com 사이트 블록 안에서 실제 라우팅 구성에 맞춰 정확한 `/metrics` GET 경로를 `127.0.0.1:8795`에 연결한다. `reverse_proxy /metrics 127.0.0.1:8795` 또는 기존 handle 분기 안에서 `handle /metrics { reverse_proxy 127.0.0.1:8795 }`를 사용하되 기존 catch-all 순서를 확인한다. 임의로 설정 전체를 덮어쓰지 말고 백업, validate, reload 및 기존 서비스 확인을 거친다.
+4. Vercel Production의 `AUDE_METRICS_URL`에 https://relay.audecounseling.com/metrics 를, `AUDE_METRICS_TOKEN`에는 서버의 /etc/aude-metrics.env 값을 직접 입력한다. 토큰은 채팅이나 GitHub에 넣지 않는다.
+5. Vercel 사용량은 별도의 팀 청구 API 토큰/팀 ID가 필요하다. 환경변수 등록 후 재배포한다. 운영 화면은 API 미설정, 인증 실패, 주소 오류를 서로 구분한다.
+6. Google Meet 설정은 관리자에서 직접 OAuth Client ID/Secret을 저장하고 승인한다. 실제 저장된 설정 행이 없는 상태에서는 Google OAuth 토큰을 만들거나 테스트할 수 없다.

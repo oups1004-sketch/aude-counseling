@@ -40,7 +40,7 @@ export default function MeetSettingsPage(){
    {error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p className="opsNotice" role="status">{notice}</p>}
    {status&&editing&&<><details className="meetHelp" ><summary>Google Cloud 설정 방법</summary>
     <ol><li><a href="https://console.cloud.google.com/apis/library/meet.googleapis.com" target="_blank" rel="noreferrer">Google Meet API 사용 설정 <ExternalLink size={13}/></a></li>
-    <li><a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform 설정 <ExternalLink size={13}/></a> · 센터 대표 Google 계정 하나만 연결한다면 개인용(Personal)을 선택할 수 있어요. 외부(External) 테스트 상태의 인증은 7일 후 만료돼요.</li>
+    <li><a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform 설정 <ExternalLink size={13}/></a> · 내부(Internal)는 해당 Workspace 조직 계정만 사용 가능해요. 일반 Google 계정은 외부(External)를 선택하고 테스트 사용자에 대표 계정을 추가해 주세요. 외부 테스트 상태의 회의 생성 권한은 7일 후 만료될 수 있어요.</li>
     <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">OAuth 클라이언트 만들기 <ExternalLink size={13}/></a> · 웹 애플리케이션 선택</li>
     <li>승인된 리디렉션 URI에 아래 주소를 추가해 주세요.<div className="meetCallback"><code>{callback}</code><button type="button" onClick={()=>navigator.clipboard.writeText(callback).then(()=>setNotice('주소를 복사했어요.')).catch(()=>setError('주소를 직접 복사해 주세요.'))}>복사</button></div></li>
     <li>발급된 값을 아래에 입력해 주세요.</li></ol></details>
@@ -55,3 +55,4 @@ export default function MeetSettingsPage(){
   </div>
  </section></main>
 }
+

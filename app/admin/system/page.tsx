@@ -42,7 +42,7 @@ function UsageRows({reading,names}:{reading?:Reading;names:string[]}){
  return <div className="sysUsageList">{names.map(name=>{
   const u=reading?.usage?.find(u=>u.name===name),known=u!==undefined&&Number.isFinite(u.used)&&u.used>=0,cap=known&&u.limit!==undefined&&u.limit>0?u.limit:undefined
   const percent=known&&cap?u.used/cap*100:undefined
-  return <div className="sysUsage" key={name}><div className="sysUsageTop"><span>{name}</span><b>{known?fmt(u.used,u.unit):'—'}{known&&cap&&<small> / {fmt(cap,u.unit)}</small>}</b></div><Track percent={percent} label={name} warnAtHigh/><div className="sysUsageNote">{percent!==undefined?`${Math.round(percent)}%`:known?'기준량 미설정':reading?.monitoring==='failed'||reading?.state==='error'?'조회 실패':reading?'미수집':'조회 중'}</div></div>
+  return <div className="sysUsage" key={name}><div className="sysUsageTop"><span>{name}</span><b>{known?fmt(u.used,u.unit):'—'}{known&&cap&&<small> / {fmt(cap,u.unit)}</small>}</b></div><Track percent={percent} label={name} warnAtHigh/>{known&&<div className="sysUsageNote">{percent!==undefined?`${Math.round(percent)}%`:'기준량 미설정'}</div>}</div>
  })}</div>
 }
 export default function SystemPage(){
@@ -125,14 +125,14 @@ export default function SystemPage(){
    </div>
    <button type="button" className="sysExpand" aria-expanded={expanded} aria-controls="sys-infra-detail" onClick={()=>setExpanded(!expanded)}><span>상세 사용량</span><ChevronDown size={16}/></button>
    {expanded&&<div id="sys-infra-detail" className="sysDetails">
-    <section className="sysDetail"><div className="sysDetailHead"><h3>스마일서브</h3><span className="sysNote">{server?.monitoring==='unconfigured'?'수집기 미설정':server?.monitoring==='failed'?'지표 조회 실패':server?.monitoring==='partial'?'일부 미수집':null}</span></div>
+    <section className="sysDetail"><div className="sysDetailHead"><h3>스마일서브</h3><span className="sysNote">{server?.monitoring==='unconfigured'?(server.detail||'수집기 미설정'):server?.monitoring==='failed'?(server.detail||'지표 조회 실패'):server?.monitoring==='partial'?'일부 미수집':null}</span></div>
     <div className="sysGauges"><Gauge label="CPU" value={server?.metrics?.cpu}/><Gauge label="RAM" value={server?.metrics?.memory}/><Gauge label="디스크" value={server?.metrics?.disk}/></div>
     <div className="sysServiceList">{(['aude-relay','aude-payapp','caddy'] as const).map(k=>{
      const v=server?.services?.[k],responded=k==='aude-relay'?data.sms?.balance!==undefined:k==='aude-payapp'?!!data.pay?.detail:false
      return <div key={k}><span>{serviceNames[k]}</span><span><Dot state={v===false?'error':v===true||responded?'ok':'unknown'}/>{v===false?'중단':v===true?'작동 중':responded?'응답 확인':'미수집'}</span></div>
     })}</div></section>
-    <section className="sysDetail"><div className="sysDetailHead"><h3>Vercel</h3><span className="sysNote">{data.usage?.monitoring==='unconfigured'?'사용량 미설정':data.usage?.monitoring==='failed'?'조회 실패':'이번 달 팀 사용량'}</span></div><UsageRows reading={data.usage} names={['데이터 전송량','함수 CPU','요청량']}/>
-    {data.vercel?.monitoring&&<div className="sysNote">{data.vercel.detail||'배포 이력 미확인'}</div>}</section>
+    <section className="sysDetail"><div className="sysDetailHead"><h3>Vercel</h3><span className="sysNote">{data.usage?.monitoring==='unconfigured'?(data.usage.detail||'사용량 미설정'):data.usage?.monitoring==='failed'?(data.usage.detail||'조회 실패'):data.usage?.monitoring==='partial'?'일부 미집계':'이번 달 팀 사용량'}</span></div><UsageRows reading={data.usage} names={['데이터 전송량','함수 CPU','요청량']}/>
+    {data.vercel?.monitoring&&!(data.vercel.detail==='배포 API 토큰 필요'&&data.usage?.detail==='API 토큰 필요')&&<div className="sysNote">{data.vercel.detail||'배포 이력 미확인'}</div>}</section>
     <section className="sysDetail"><div className="sysDetailHead"><h3>Supabase</h3>{data.db?.quotaBasis&&<span className="sysNote" title={data.db.quotaBasis}>Free 기준</span>}</div><UsageRows reading={data.db} names={['데이터베이스','스토리지']}/></section>
     {monitorMissing&&<div className="sysMonitorNote"><Info size={14}/> 미설정·미수집은 서비스 장애와 별개예요.</div>}
    </div>}

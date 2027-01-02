@@ -28,3 +28,6 @@
 @media(max-width:740px){.officeFrame .sysPage{width:calc(100% - 32px);padding:25px 0 40px}.sysPage .sysCard{padding:15px;border-radius:16px}.sysGrid{gap:10px}.sysCardHead{gap:6px}.sysPage .sysCardHead h2{font-size:15px}}
 @media(max-width:520px){.officeFrame .sysPage{width:calc(100% - 24px)}.sysGrid{grid-template-columns:minmax(0,1fr)}.sysPage .sysCard{padding:15px 17px;min-height:142px}.sysHealth{padding:13px 15px;font-size:16px}.sysBig>strong{font-size:28px}.sysBig>strong.sysPhone{font-size:25px;line-height:35px}.sysRing strong{font-size:22px}.sysInfraList{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){.sysSpin{animation:none}.sysTrack i,.sysExpand svg{transition:none}}
+
+/* At desktop widths the cards share one baseline; charts remain grouped in their panels. */
+@media(min-width:1440px){.sysDetails{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.sysMonitorNote{grid-column:1/-1}.sysPage .sysDetail{align-content:start}.sysGauge{gap:5px}.sysUsageTop{gap:4px;flex-wrap:wrap}.sysUsageTop b{margin-left:auto}}
