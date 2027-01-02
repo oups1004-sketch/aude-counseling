@@ -91,7 +91,7 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
   const services=Object.fromEntries(['aude-relay','aude-payapp','caddy'].flatMap(k=>typeof m.services?.[k]==='boolean'?[[k,m.services[k]]]:[]))
   return {label:'서버 응답',state:[cpu,memory,disk].some(n=>n>=90)||Object.values(services).includes(false)?'warn':'ok',metrics:{cpu,memory,disk},services}
  }
- if(!env.VERCEL_TOKEN||!env.VERCEL_PROJECT_ID)return {label:'배포 조회 미연결',state:'unknown'}
+ if(!env.VERCEL_TOKEN||!env.VERCEL_PROJECT_ID)return {label:env.VERCEL_ENV==='production'?'운영 배포 응답':'배포 조회 미연결',state:env.VERCEL_ENV==='production'?'ok':'unknown',detail:'최근 배포 조회 미연결'}
  const params=new URLSearchParams({projectId:env.VERCEL_PROJECT_ID,target:'production',limit:'1'})
  if(env.VERCEL_TEAM_ID)params.set('teamId',env.VERCEL_TEAM_ID)
  const res=await fetch('https://api.vercel.com/v7/deployments?'+params,{headers:{Authorization:'Bearer '+env.VERCEL_TOKEN},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)})
