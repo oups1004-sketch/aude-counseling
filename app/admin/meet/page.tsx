@@ -33,12 +33,12 @@ export default function MeetSettingsPage(){
   }catch(e){setError((e as Error).message)}finally{setSaving(false)}
  }
  return <main className="adminShell adminDesign opsWorkspace meetSettings"><section className="adminDashboard workspacePage">
-  <Link href="/admin/calendar" className="meetBack"><ArrowLeft size={16}/> 일정 관리</Link>
+  <Link href="/admin/settings" className="meetBack"><ArrowLeft size={16}/> 설정</Link>
   <div className="meetCard">
    <div className="meetCardHead"><Video size={25}/><div><h1>Google Meet 연결</h1><p>일정 등록 시 회의 링크를 자동으로 만들어요.</p></div></div>
    {status&&<div className="meetStatus" data-connected={status.connected}><CheckCircle2 size={17}/>{status.connected?'계정 연결됨':status.configured?'계정 승인 필요':'연결 전'}</div>}
    {error&&<p className="opsError" role="alert">{error}</p>}{notice&&<p className="opsNotice" role="status">{notice}</p>}
-   {status&&editing&&<><details className="meetHelp" open={!status.configured}><summary>Google Cloud 설정 방법</summary>
+   {status&&editing&&<><details className="meetHelp" ><summary>Google Cloud 설정 방법</summary>
     <ol><li><a href="https://console.cloud.google.com/apis/library/meet.googleapis.com" target="_blank" rel="noreferrer">Google Meet API 사용 설정 <ExternalLink size={13}/></a></li>
     <li><a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform 설정 <ExternalLink size={13}/></a> · 센터 대표 Google 계정 하나만 연결한다면 개인용(Personal)을 선택할 수 있어요. 외부(External) 테스트 상태의 인증은 7일 후 만료돼요.</li>
     <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">OAuth 클라이언트 만들기 <ExternalLink size={13}/></a> · 웹 애플리케이션 선택</li>

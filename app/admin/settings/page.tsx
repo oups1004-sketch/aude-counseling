@@ -1,6 +1,6 @@
 'use client'
 import {useState,type ReactNode} from 'react'
-import {ChevronDown,SlidersHorizontal,Plug,Users} from 'lucide-react'
+import {ChevronDown,ChevronRight,SlidersHorizontal,Plug,Users,Video} from 'lucide-react'
 import type {Intake} from '../../intake'
 import './settings.css'
 
@@ -30,13 +30,11 @@ export default function Settings(){
  <Fold title={<><SlidersHorizontal/>신청 접수</>} onOpen={()=>void intakeRequest()}>
  {(['counselingOpen','assessmentOpen'] as const).map(key=><div className="auLine" key={key}>
  {key==='counselingOpen'?'심리상담':'심리검사'}
- {intake&&<button role="switch" aria-label={key==='counselingOpen'?'심리상담 접수':'심리검사 접수'} aria-checked={intake[key]} disabled={busy} onClick={()=>intakeRequest(key)}/>}</div>)}
+ {intake?<><small className="auIntakeState">{intake[key]?'접수 중':'중단'}</small><button role="switch" aria-label={key==='counselingOpen'?'심리상담 접수':'심리검사 접수'} aria-checked={intake[key]} disabled={busy} onClick={()=>intakeRequest(key)}/></>:<small>{busy?'조회 중':'미확인'}</small>}</div>)}
  {error&&<button onClick={()=>intakeRequest()}>{error}</button>}
  </Fold>
  <Fold title={<><Plug/>외부 서비스 연동</>}>
- <div className="auLine"><a href="/admin/meet">Google Meet 계정 설정 ↗</a></div>
- <div className="auLine"><a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud ↗</a></div>
- <div className="auLine"><a href="/admin/system">시스템 현황 ↗</a></div>
+ <a className="auLine auSettingLink" href="/admin/meet"><Video size={18}/> Google Meet <ChevronRight size={17}/></a>
  </Fold>
  <Fold title={<><Users/>구성원 및 권한</>}><div className="auLine">센터장<small>관리자</small></div></Fold>
  </main>

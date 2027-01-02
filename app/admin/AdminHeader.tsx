@@ -103,7 +103,7 @@ export default function AdminHeader() {
             onClick={e=>{if(!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&pathname!==href)setPending(href)}}
             data-pending={pending===href||undefined}
             href={href}
-            aria-current={pathname === href || (key==="applications" && pathname==="/admin/inbox") ? "page" : undefined}
+            aria-current={pathname === href || (key==="settings" && pathname==="/admin/meet") || (key==="applications" && pathname==="/admin/inbox") ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.7} />
             {label}{key==="applications"&&<Count key={pathname}/>}

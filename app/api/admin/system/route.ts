@@ -71,13 +71,15 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
   return {label:c.connected?'계정 인증 정상':c.configured?'인증 필요':'미연결',state:c.connected?'ok':'warn',connected:c.connected}
  }
  if(id==='pay'){
+  if(!env.AUDE_PAYAPP_RELAY_URL||!env.AUDE_PAYAPP_RELAY_TOKEN)return {label:'결제 릴레이 설정 필요',state:'unknown'}
   const h=await payappHealth()
   if(!h.ready)return {label:'릴레이 확인 필요',state:'warn'}
   return {label:h.live&&h.enabled?'결제 활성':'결제 비활성',state:h.live&&h.enabled?'ok':'warn',detail:h.cancelSupported?'취소 지원':'취소 확인 필요'}
  }
  if(id==='sms'){
+  if(!env.AUDE_RELAY_SOLAPI_API_KEY?.trim()||!env.AUDE_RELAY_SOLAPI_API_SECRET?.trim()||!env.AUDE_RELAY_TOKEN?.trim())return {label:'문자 릴레이 설정 필요',state:'unknown'}
   const r=await relay('balance')
-  if(!r.ok)throw Error()
+  if(!r.ok)return {label:r.status===401||r.status===403?'문자 릴레이 인증 확인':'잔액 조회 실패',state:'warn'}
   const {balanceOnly,deposit}=await r.json()
   if(!Number.isFinite(balanceOnly)||!Number.isFinite(deposit))throw Error()
   const balance=Math.round(balanceOnly+deposit)
@@ -89,7 +91,7 @@ async function probe(id:string):Promise<Omit<Result,'time'>>{
   const {cpu,memory,disk}=m
   if(![cpu,memory,disk].every(n=>Number.isFinite(n)&&n>=0&&n<=100))throw Error()
   const services=Object.fromEntries(['aude-relay','aude-payapp','caddy'].flatMap(k=>typeof m.services?.[k]==='boolean'?[[k,m.services[k]]]:[]))
-  return {label:'서버 응답',state:[cpu,memory,disk].some(n=>n>=90)||Object.values(services).includes(false)?'warn':'ok',metrics:{cpu,memory,disk},services}
+  return {label:'서버 응답',state:[cpu,memory,disk].some(n=>n>=90)||Object.values(services).includes(false)?'warn':Object.keys(services).length===3?'ok':'unknown',metrics:{cpu,memory,disk},services}
  }
  if(!env.VERCEL_TOKEN||!env.VERCEL_PROJECT_ID)return {label:env.VERCEL_ENV==='production'?'운영 배포 응답':'배포 조회 미연결',state:env.VERCEL_ENV==='production'?'ok':'unknown',detail:'최근 배포 조회 미연결'}
  const params=new URLSearchParams({projectId:env.VERCEL_PROJECT_ID,target:'production',limit:'1'})

@@ -258,9 +258,7 @@ dialog.officeWelcome::backdrop{background:transparent}
 @keyframes audeDrift{from{opacity:0;transform:translateY(55px)}to{opacity:.68;transform:translateY(-15px)}}
 @keyframes audeOut{from{opacity:1}to{opacity:0}}
 
-/* Keep the office background behind the top spacing of margin-based pages.
-   A fixed sidebar does not prevent the first in-flow child's margin collapsing. */
-.adminShell.adminDesign.officeFrame:has(> .audeAlerts){
- display:flow-root;
- background:#fff;
-}
+
+/* Isolate the office canvas and contain first/last child margins on every route. */
+body:has(> .officeFrame),html:has(body > .officeFrame){background:#fff;color:#192536}
+.adminShell.adminDesign.officeFrame{display:flow-root;min-height:100dvh;background:#fff;color:#192536;--paper:#fff;--paper2:#f5f7fa;--ink:#192536;--copper:#2465df;--line:#e5eaf0}

@@ -1,21 +1,22 @@
-.officeFrame .auSettings{width:min(680px,92%);margin:32px auto;color:#192536}
-.auSettings h1{font-size:25px;margin:0 0 24px}
-.auSettings>section{border:1px solid #e5eaf0;border-radius:16px;margin:12px 0;background:white}
+.officeFrame .auSettings{width:min(740px,calc(100% - 48px));margin:0 auto;padding:40px 0 60px;color:#192536;line-height:1.5}
+.auSettings h1{font-size:27px;font-weight:700;letter-spacing:-.045em;margin:0 0 24px}
+.auSettings>section{border-bottom:1px solid #e8edf1;background:#fff}
 .auSettings button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;padding:8px}
-.auSettings .auFold,.auSettings .auLine{display:flex;align-items:center;gap:12px;width:100%;padding:21px 18px;font-weight:600}
+.auSettings .auFold,.auSettings .auLine{display:flex;align-items:center;gap:12px;width:100%;padding:22px 4px;font-size:15px;font-weight:600;text-align:left}
 .auSettings .auFold small,.auSettings .auLine>:last-child{margin-left:auto}
-.auSettings small{font-size:12px;color:#60738a;font-weight:400}
-.auSettings .auSlide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .24s ease}
-.auSettings .auSlide>div{overflow:hidden;min-height:0;padding:0 15px}
+.auSettings small{font-size:12px;color:#66768a;font-weight:400}
+.auSettings .auSlide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.auSettings .auSlide>div{overflow:hidden;min-height:0;padding:0 12px}
 .auSettings [aria-expanded=true]+.auSlide{grid-template-rows:1fr}
-.auSettings .auFold svg{width:19px;color:#60738a;transition:transform .24s}
+.auSettings .auFold svg{width:20px;color:#63748a;transition:transform .22s}
 .auSettings [aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
-.auSettings section section .auFold,.auSettings .auLine{font-size:14px;padding:14px 6px;border-top:1px solid #eef1f5;font-weight:500}
-.auSettings .auLine{flex-wrap:wrap}
-.auSettings a{color:#2563eb}
-.auSettings button[role=switch]{background:#cbd5e1;border-radius:16px;padding:3px;width:44px;height:26px}
+.auSettings .auLine{font-size:14px;padding:15px 8px;border-top:1px solid #f0f2f5;font-weight:500}
+.auSettings a.auSettingLink{color:#23354c;text-decoration:none}
+.auSettings .auIntakeState{margin-left:auto}
+.auSettings button[role=switch]{background:#cbd5e1;border-radius:16px;padding:3px;width:44px;height:26px;flex:none}
 .auSettings button[role=switch]:before{content:'';display:block;background:white;width:20px;height:20px;border-radius:50%;transition:transform .2s}
 .auSettings button[aria-checked=true]{background:#3182f6}
 .auSettings button[aria-checked=true]:before{transform:translateX(18px)}
-.auSettings button:disabled{opacity:.55}
+.auSettings button[role=switch]:disabled{opacity:.55}
+@media(max-width:600px){.officeFrame .auSettings{width:calc(100% - 28px);padding:25px 0 40px}.auSettings h1{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.auSettings *,.auSettings *:before{transition:none!important}}
