@@ -15,12 +15,57 @@
 .audePolicySection h3{font-size:15px;margin:24px 0 8px;font-weight:650}
 .audePolicySection ul{margin:12px 0 16px;padding-left:22px;list-style:disc}
 .audePolicySection li{margin:8px 0}
-.audePolicy .privacyCopy{margin:0 0 18px;border-top:1px solid #e3e4de}
-.audePolicy .privacyCopy p{font-size:14px;grid-template-columns:100px minmax(0,1fr);gap:16px;padding:14px 0;border-color:#e3e4de}
 .audePolicy table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
 .audePolicy td,.audePolicy th{padding:12px;text-align:left;border-bottom:1px solid #e3e4de}
 .audePolicy th{background:#edeee9;font-weight:650}
 .audePolicy td:last-child,.audePolicy th:last-child{text-align:right;white-space:nowrap}
-.audePolicyContact{display:flex;gap:12px 20px;flex-wrap:wrap;margin-top:28px;font-size:14px}
-.audeFooterLinks{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 @media(max-width:600px){.audePolicy{padding:36px 20px 64px}.audePolicyHeading{padding-top:36px}.audePolicyNav{gap:12px}.audePolicy .privacyCopy p{grid-template-columns:1fr;gap:4px}.audePolicyContact{flex-direction:column;gap:4px}.audePolicySection h2{font-size:18px}.audePolicy td,.audePolicy th{padding:10px 8px}}
+.audeHelp{background:#f8f6f0;color:#27382f;scroll-margin-top:100px;word-break:keep-all}
+.helpInner,.baseInner{width:min(1120px,88%);margin:auto}
+.helpInner{display:grid;grid-template-columns:1.45fr 1fr;align-items:center;gap:8%;padding:clamp(64px,8vw,120px) 0}
+.audeHelp h2{font:600 clamp(26px,2.6vw,36px)/1.4 'Noto Serif KR',serif;letter-spacing:-.055em;margin:0 0 26px}
+.helpFaq details{border-bottom:1px solid #d8dad1}
+.helpFaq summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:21px 0;cursor:pointer;font-weight:500;letter-spacing:-.03em}
+.helpFaq summary::-webkit-details-marker{display:none}
+.audeHelp svg{width:19px;height:19px;flex:none;transition:transform .2s}
+.helpFaq details[open] svg{transform:rotate(45deg)}
+.helpFaq p{margin:0 0 22px;color:#515c54;font-size:15px;line-height:1.9}
+.helpFaq a{text-decoration:underline}
+.helpWays{padding:clamp(22px,3vw,42px);background:#e9ede5;border-radius:22px}
+.helpWays h2{font:600 clamp(20px,1.7vw,25px)/1.45 'Noto Sans KR',sans-serif;margin:0}
+.helpWays p{margin:8px 0 24px;color:#536456;font-size:14px}
+.helpWays a{display:flex;align-items:center;gap:12px;background:#fffefa;color:#284338;border-radius:12px;padding:16px 18px;font-size:15px;font-weight:600;margin-top:10px;transition:transform .16s,box-shadow .16s}
+.helpWays a:first-of-type{background:#304d40;color:white}
+.helpWays svg:last-child{margin-left:auto;width:16px}
+.helpWays a:hover{box-shadow:0 5px 14px #26342e16;transform:translateY(-2px)}
+.helpWays a:active{transform:scale(.985)}
+.audeBase{background:#20352e;color:#f6f3e9;padding:52px 0 36px;word-break:keep-all}
+.baseTop,.baseInfo,.baseTop nav,.baseCompany{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px}
+.baseTop,.baseInfo{justify-content:space-between;gap:24px}
+.baseLogo{font:500 32px/1.2 'DM Sans',sans-serif;letter-spacing:.17em}
+.baseTop nav{font-size:14px}
+.baseTop nav a{padding:8px 0}
+.audeBase a:hover{text-decoration:underline;text-underline-offset:5px}
+.baseInfo{border-top:1px solid #ffffff30;margin:28px 0;padding-top:26px;font-size:13px;line-height:2;color:#ccd5ce}
+.baseCompany{gap:0 14px}
+.baseContact{display:grid;text-align:right}
+.audeBase small{font:12px 'DM Sans',sans-serif;letter-spacing:.07em;color:#aec0b6}
+.audePolicy .audePolicyBody{line-height:1.95;color:#444e47}
+.audePolicy .audePolicySection h2{font-size:21px;margin-bottom:18px;color:#203e31}
+.audePolicy .audePolicySection h3{font-size:16px;margin-top:28px;color:#24372b}
+.audePolicy .audePolicySection{padding:32px 0 20px}
+.audePolicy td:last-child{font-weight:600;color:#254d39}
+.audePolicyShell{max-width:760px}
+@media(max-width:820px){
+.helpInner{grid-template-columns:1fr;gap:36px;padding:56px 0}
+.baseInfo,.baseTop{flex-direction:column;align-items:flex-start;gap:16px}
+.baseContact{text-align:left}
+.baseTop nav{gap:4px 16px;font-size:13px}
+.helpFaq summary{font-size:15px}
+.audeBase{padding:40px 0 30px}
+.baseInfo{margin:20px 0;padding-top:18px}
+.baseCompany b{width:100%}
+.audePolicy .audePolicySection h2{font-size:19px}
+.audePolicyNav>div{gap:14px}
+}
+@media(prefers-reduced-motion:reduce){.helpWays a,.audeHelp svg{transition:none}}

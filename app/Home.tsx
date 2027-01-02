@@ -4,6 +4,7 @@ import {notice,unavailable} from "./intake"
 
 import {Privacy,Sensitive, type Scope} from "./Privacy";
 import "./policy.css";
+import SiteSupport from "./SiteSupport";
 import { preload } from "react-dom";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import "./story-letter.css";
@@ -12,7 +13,7 @@ import "./door-light.css";
 import StoryConfirmation from "./StoryConfirmation";
 import { revealHomeSections } from "./home-scroll";
 
-import {contactEmail} from "./office-contact";
+
 
 function ArrowIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
@@ -430,24 +431,7 @@ export default function Home({journal}:{journal:React.ReactNode}) {
         </div>
       )}
 
-      <section id="support" className="audeSupport">
-        <h2>자주 묻는 질문</h2>
-        <details><summary>신청하면 바로 예약되나요?</summary><p>일정과 비용을 함께 확인한 뒤 예약이 확정됩니다.</p></details>
-        <details><summary>사연을 보내면 개인상담도 신청되나요?</summary><p>사연은 익명 콘텐츠 접수용입니다. 개인상담은 <a href="#counseling">상담 안내</a>에서 신청해 주세요.</p></details>
-        <details><summary>사연을 보내면 답장을 받을 수 있나요?</summary><p>이메일을 남겨 주시면 답장을 드릴 수 있습니다. 모든 사연에 답변드리기는 어렵습니다.</p></details>
-        <a href={`mailto:${contactEmail}`}>이메일로 문의하기 ↗</a>
-        <a href="https://pf.kakao.com/_leZDX/chat" target="_blank" rel="noreferrer">카카오톡 문의 ↗</a>
-      </section>
-      <footer>
-        <div className="footerBrand"><strong>AUDE</strong><span>아우데 심리상담</span></div>
-        <div className="audeFooterLinks"><a href="#support">고객지원</a><a href="/privacy">개인정보처리방침</a><a href="/terms">서비스 이용약관</a></div>
-        <div aria-label="사업자 정보" style={{ gridColumn: "1 / -1", borderTop: "1px solid rgba(128,128,128,.25)", paddingTop: 20, fontSize: 12, lineHeight: 1.9, color: "#86877f", textAlign: "left", overflowWrap: "anywhere" }}>
-          <p style={{ margin: 0 }}>아우데 심리상담센터 | 대표 노재인 | 사업자등록번호 296-94-02291</p>
-          <p style={{ margin: 0 }}>사업장 소재지: 충청북도 청주시 흥덕구 오송읍 오송생명5로 202</p>
-          <p style={{ margin: 0 }}><a href="tel:07045071330" style={{ color: "inherit" }}>전화 070-4507-1330</a> | <a href={`mailto:${contactEmail}`} style={{ color: "inherit" }}>이메일 {contactEmail}</a></p>
-        </div>
-        <div style={{ gridColumn: "1 / -1" }}><p>© {new Date().getFullYear()} AUDE COUNSELING</p></div>
-      </footer>
+      <SiteSupport/>
     </main>
   );
 }
